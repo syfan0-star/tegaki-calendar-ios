@@ -22,6 +22,8 @@ struct ReliefSinkPlace: Equatable {
     var rect: CGRect
     /// The sides where the slab goes on under the header, the band or the screen's edge: they stay where they are.
     var cut: UIRectEdge = []
+    /// How round its corners are (pt); nil: the paper's slabs'. 1.9: a bar of the all-day row has its own.
+    var corner: CGFloat?
 
     /// The sunk form: `scale` about the middle, a cut side left in its place (both sides cut: no scale along that axis).
     static func sunk(_ size: CGSize, cut: UIRectEdge, scale: CGFloat) -> CGAffineTransform {

@@ -184,18 +184,37 @@ enum PaperText {
 
     /// Draws one line of text vertically centred in `rect`, truncated with an ellipsis, and clipped
     /// to `rect` (nothing is drawn outside it, whatever the font size). Without a current graphics
-    /// context (never on the paper) the text is drawn unclipped.
+    /// context (never on the paper) the text is drawn unclipped. `wholeLetters`: a line higher than `rect` is
+    /// cut at its own height instead (`linePlace`), so no letter loses its foot.
     static func drawLine(_ string: String, in rect: CGRect, font: UIFont, color: UIColor,
-                         alignment: NSTextAlignment = .left, kern: CGFloat = 0) {
+                         alignment: NSTextAlignment = .left, kern: CGFloat = 0, wholeLetters: Bool = false) {
         guard !string.isEmpty, rect.width > 0 else { return }
         let attributed = attributedString(string, font: font, color: color, alignment: alignment, kern: kern)
         let lineHeight = font.lineHeight
         let lineRect = CGRect(x: rect.minX, y: rect.midY - lineHeight / 2, width: rect.width, height: lineHeight)
         let ctx = UIGraphicsGetCurrentContext()
         ctx?.saveGState()
-        ctx?.clip(to: rect)
+        ctx?.clip(to: wholeLetters ? linePlace(rect, font) : rect)
         attributed.draw(with: lineRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
         ctx?.restoreGState()
+    }
+
+    /// `rect`, or as high as a line of `font` around the same middle where that is higher.
+    static func linePlace(_ rect: CGRect, _ font: UIFont) -> CGRect {
+        rect.insetBy(dx: 0, dy: min(0, (rect.height - font.lineHeight) / 2))
+    }
+
+    /// Where to draw `string` so that all its letters lie in `rect` from top to bottom, on a page made small, where a line of `font` is higher:
+    /// moved up as far as its feet need (g, p, ç: a third of a point), and smaller only where it has marks above its capitals too (「Übung」).
+    /// A line that lies in it already stays.
+    static func wholeLetters(_ string: String, in rect: CGRect, font: UIFont) -> (font: UIFont, rect: CGRect) {
+        guard !string.isEmpty, rect.height > 0, font.lineHeight > rect.height else { return (font, rect) }
+        let ink = CTLineGetBoundsWithOptions(CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: [.font: font])), .useGlyphPathBounds)
+        guard !ink.isNull, ink.height > 0, ink.height.isFinite else { return (font, rect) }
+        let scale = min(1, rect.height / ink.height), fitted = scale < 1 ? font.withSize(font.pointSize * scale) : font
+        let baseline = rect.midY - fitted.lineHeight / 2 + fitted.ascender
+        let place = min(max(baseline, rect.minY + ink.maxY * scale), rect.maxY + ink.minY * scale)
+        return (fitted, rect.offsetBy(dx: 0, dy: place - baseline))
     }
 
     /// Draws up to `maxLines` wrapped lines from the top of `rect`, the last visible one truncated,

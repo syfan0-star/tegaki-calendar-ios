@@ -241,7 +241,7 @@ final class HolidayGeometryTests: XCTestCase {
         let oct9 = day(2026, 10, 9)
         let taiwan = week(try calendar("TW", .zhHant), focus: oct9).dateLabels.first { $0.day == oct9 }
         XCTAssertEqual(taiwan?.holidayName, "國慶日（補假）")
-        XCTAssertEqual(taiwan?.holidayShortName, "國慶日")
+        XCTAssertEqual(taiwan?.holidayShortName, "補假", "not the name of the 10th")
 
         // Japan: the two are one name on the whole year, so ja's picture cannot depend on it (J-4).
         for first in stride(from: day(2026, 1, 1).dayNumber, through: day(2026, 12, 31).dayNumber, by: 7) {

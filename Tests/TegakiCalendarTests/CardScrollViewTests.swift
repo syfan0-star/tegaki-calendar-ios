@@ -93,6 +93,31 @@ final class CardScrollViewTests: XCTestCase {
         XCTAssertEqual(off.drawing.offs + off.counting.offs, 0)
     }
 
+    /// 1.9: two fingers that land at the same instant, one of them in the margin, and a second finger that lands there beside a first one outside:
+    /// the margin's line is dropped and the two scroll. Two fingers outside, and one, are as before.
+    func testTwoFingersAtOneInstant() {
+        let margin = CGPoint(x: 50, y: 150), beside = CGPoint(x: 50, y: 450)
+        for landed in [[margin, beside], [beside, margin], [margin, margin]] {
+            let card = make(twin: true)
+            card.scroll.touches(1, first: beside, landed: [beside]) // the group before
+            card.scroll.touches(2, first: landed[0], landed: landed)
+            XCTAssertEqual(card.drawing.offs, 1, "\(landed)")
+            XCTAssertEqual(card.twin?.offs, 1, "\(landed)")
+            card.scroll.touches(3, first: landed[0], landed: [margin])
+            XCTAssertEqual(card.drawing.offs, 1, "once")
+        }
+        let second = make(twin: true)
+        second.scroll.touches(1, first: beside, landed: [beside])
+        XCTAssertFalse(second.scroll.startedInMargin)
+        second.scroll.touches(2, first: beside, landed: [margin])
+        XCTAssertEqual(second.drawing.offs, 1)
+        XCTAssertFalse(second.scroll.startedInMargin, "the first finger scrolls on when it is left alone")
+        let outside = make(twin: true)
+        outside.scroll.touches(2, first: beside, landed: [beside, beside])
+        outside.scroll.touches(1, first: margin, landed: [margin])
+        XCTAssertEqual(outside.drawing.offs, 0)
+    }
+
     /// The guard: no twin of the drawing recogniser's type → nothing is turned off; one line, once.
     func testTheGuard() {
         let card = make(twin: false)

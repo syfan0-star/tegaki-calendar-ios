@@ -80,6 +80,94 @@ final class ReliefHeadingTests: XCTestCase {
         XCTAssertNil(ReliefHeading.paperPart(paperWidth: 1_400, viewport: PaperViewport(offsetX: 1_500, zoom: 1, width: 1_000)))
     }
 
+    // MARK: - The clock at the side (1.9)
+
+    /// The closed iPhone Duo's margins as CI measured them (`duo measure: safe=`), upright and turned; an iPhone upright and in landscape,
+    /// an iPad; and the rest of a sum SwiftUI leaves where there is no margin.
+    func testOnlyTheDuosClockStandsAtTheSide() throws {
+        let duo = [EdgeInsets(top: 0, leading: 0, bottom: 34, trailing: 84), EdgeInsets(top: 0, leading: 84, bottom: 34, trailing: 0),
+                   EdgeInsets(top: 0, leading: 84, bottom: 0, trailing: 5.7e-14), EdgeInsets(top: 0, leading: 2.8e-14, bottom: 0, trailing: 84)]
+        let others = [EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0), EdgeInsets(top: 0, leading: 62, bottom: 20, trailing: 62),
+                      EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 0), EdgeInsets(top: 0, leading: 2.8e-14, bottom: 0, trailing: 0), EdgeInsets()]
+        for safe in duo { XCTAssertTrue(ReliefHeading.clockAtTheSide(safe), "\(safe)") }
+        for safe in others { XCTAssertFalse(ReliefHeading.clockAtTheSide(safe), "\(safe)") }
+        // The paper's colour reaches both edges of the content and ends there.
+        for safe in duo {
+            let part = try XCTUnwrap(ReliefHeading.paperPart(paperWidth: 1_400, viewport: PaperViewport(offsetX: 40, zoom: 1, width: 382), safe: safe))
+            XCTAssertEqual(part.x, 0)
+            XCTAssertEqual(part.width, 382)
+        }
+    }
+
+    /// The headings on a screen with one margin of 84 pt: their ground ends with the paper, and the margin keeps the screen's own colour
+    /// (the system's box behind the clock is seen on any other). With the same margin at both sides they fill it, as they always did.
+    func testTheHeadingsLeaveTheClocksColumnAlone() throws {
+        let wide = PaperViewport(offsetX: 0, zoom: 1, width: 382)
+        let headings: [(name: String, paper: PaperContent, span: PaperSpan?)] = [
+            ("month", try month(), nil), ("week", week(), nil),
+            ("months", try month(), try span([try month(), try month()])), ("weeks", week(), try span([week(), week()]))]
+        for heading in headings {
+            for relief in [nil, ReliefStyle()] {
+                let view = StickyHeaderView(paper: heading.paper, now: now, viewport: wide, span: heading.span, onDayTap: { _ in }, onMonthTap: { _ in },
+                                            relief: relief)
+                let name = "\(heading.name), relief \(relief != nil)"
+                let right = try onScreen(view, left: 0, right: 84), left = try onScreen(view, left: 84, right: 0)
+                for x in [383, 420, 465] { XCTAssertEqual(right.hex(x, 103), Self.screen, "\(name): the column at the right, \(x)") }
+                for x in [0, 40, 83] { XCTAssertEqual(left.hex(x, 103), Self.screen, "\(name): the column at the left, \(x)") }
+                XCTAssertNotEqual(right.hex(381, 103), Self.screen, "\(name): over the paper")
+                XCTAssertNotEqual(left.hex(85, 103), Self.screen, "\(name): over the paper")
+                let both = try onScreen(view, left: 42, right: 42)
+                for x in [0, 41, 425, 465] { XCTAssertNotEqual(both.hex(x, 103), Self.screen, "\(name): the same margin at both sides, \(x)") }
+            }
+        }
+    }
+
+    /// The notice under the header, by the same rule.
+    func testTheNoticeLeavesTheClocksColumnAlone() throws {
+        let notice = NoticeRow(text: "notice", buttonTitle: "button", action: {})
+        let right = try onScreen(notice, left: 0, right: 84), left = try onScreen(notice, left: 84, right: 0), both = try onScreen(notice, left: 42, right: 42)
+        for x in [383, 420, 465] { XCTAssertEqual(right.hex(x, 103), Self.screen, "the column at the right, \(x)") }
+        for x in [0, 40, 83] { XCTAssertEqual(left.hex(x, 103), Self.screen, "the column at the left, \(x)") }
+        for (picture, x) in [(right, 1), (right, 381), (left, 85), (left, 465), (both, 0), (both, 41), (both, 425), (both, 465)] {
+            XCTAssertNotEqual(picture.hex(x, 103), Self.screen, "the notice's ground, \(x)")
+        }
+    }
+
+    /// The colour of the screen in `onScreen`: none of the headings'.
+    private static let screen = "#00ff00"
+
+    /// `view`, 382 pt wide, 100 pt under the top of a window of the closed Duo's width (466 pt) with these margins of the safe area.
+    private func onScreen<V: View>(_ view: V, left: CGFloat, right: CGFloat) throws -> Picture {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let size = CGSize(width: 382 + left + right, height: 260), window = UIWindow(windowScene: scene)
+        XCTAssertEqual(size.width, 466)
+        window.frame = CGRect(origin: .zero, size: size)
+        let host = UIHostingController(rootView: GeometryReader { _ in view.frame(maxWidth: .infinity) }.padding(.top, 100).ignoresSafeArea(edges: .vertical))
+        host.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: left, bottom: 0, right: right)
+        host.view.backgroundColor = UIColor(red: 0, green: 1, blue: 0, alpha: 1)
+        window.rootViewController = host
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        format.preferredRange = .standard
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            _ = host.view.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+        }
+        let cg = try XCTUnwrap(image.cgImage)
+        var bytes = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
+        CGContext(data: &bytes, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width * 4,
+                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+            .draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+        return Picture(width: cg.width, bytes: bytes)
+    }
+
     /// Dark mode, a week narrower than the window: the desk beside the heading and the band, the paper over the paper; in light mode
     /// the light desk; with the relief off the paper's colour from edge to edge, as before.
     func testTheDeskIsBesideTheHeadingAndTheBand() throws {

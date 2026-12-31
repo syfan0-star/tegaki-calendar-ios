@@ -200,7 +200,7 @@ enum PlanText11 {
         case .expired: return "サブスクリプションの期限が切れています。"
         case .billingRetry: return "お支払いに問題があります。\(paymentPath)でお支払い方法を確認してください。"
         case .revoked: return "購入が返金または取り消されました。"
-        case .unknown: return "購入の状態を確認できていません。回線が戻ると自動で確認します。"
+        case .unknown: return "購入の状態を確認できていません。インターネットにつながる所でアプリを開き直すと、もう一度確認します。"
         }
     }
 

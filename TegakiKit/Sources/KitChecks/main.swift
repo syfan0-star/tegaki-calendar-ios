@@ -4096,7 +4096,7 @@ do {
     checkEqual(PlanText.readOnlyNote(.billingRetry), "お支払いに問題があります。「設定」›「Apple Account」›「お支払いと配送先」でお支払い方法を確認してください。", "readOnlyNote: billingRetry")
     check(PlanText.readOnlyNote(.billingRetry).contains(PlanText.paymentPath), "readOnlyNote: billingRetry names the payment path")
     checkEqual(PlanText.readOnlyNote(.revoked), "購入が返金または取り消されました。", "readOnlyNote: revoked")
-    checkEqual(PlanText.readOnlyNote(.unknown), "購入の状態を確認できていません。回線が戻ると自動で確認します。", "readOnlyNote: unknown")
+    checkEqual(PlanText.readOnlyNote(.unknown), "購入の状態を確認できていません。インターネットにつながる所でアプリを開き直すと、もう一度確認します。", "readOnlyNote: unknown")
     checkEqual(PlanText.yearlyBadge, "4 か月分お得", "yearlyBadge")
     checkEqual(PlanText.readOnlyBadge, "閲覧専用", "readOnlyBadge")
     checkEqual(PlanText.cancelPath, "「設定」›「Apple Account」›「サブスクリプション」", "cancelPath (0-6)")
@@ -6343,7 +6343,7 @@ do {
     check(japanWeeks.contains { $0.holidayName != nil } && japanWeeks.allSatisfy { $0.holidayShortName == $0.holidayName }, "F-9: Japan's weeks of 2026: the short name is the full name")
     let twOct9 = WeekLayoutEngine.layout(WeekLayoutInput(focus: day(2026, 10, 9), events: [], inkBottoms: [:], now: geometryNow, calendar: tokyo, holidays: store.calendar(for: HolidayRegion(code: "TW"), language: .zhHant))).dateLabels.first { $0.day == day(2026, 10, 9) }
     checkEqual(twOct9?.holidayName, "國慶日（補假）", "F-9: TW's 10/9 in a week column: the full name")
-    checkEqual(twOct9?.holidayShortName, "國慶日", "F-9: TW's 10/9 in a week column: the short name")
+    checkEqual(twOct9?.holidayShortName, "補假", "F-9: TW's 10/9 in a week column: the short name is not the 10th's")
 
     // With the default, Japan's names are there: what the two above must not leave behind.
     check(month(.japan).dateLabels.contains { $0.day == nov3 && $0.holidayName == "文化の日" && $0.tone == .sundayOrHoliday }, "G-4: Japan: 11/3 on the month")

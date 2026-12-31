@@ -65,6 +65,8 @@ enum PaperItemEffect: Equatable {
     case pageEdited(InkPage)
     /// The controller kept an undo frame: the events' frame goes (one frame at a time, the newer wins, §3.1 row 15).
     case keptUndo
+    /// 1.9: what a tap that went as far as a short stroke left on the paper goes, as one step of ↶.
+    case removeStrokes([String])
 }
 
 /// Where a paste goes (§3.5 「貼る先のページ」): the heading's page when 「貼る」 was pressed, the paper seen on the screen (the
@@ -201,7 +203,20 @@ final class PaperItemDragController: ObservableObject {
     var applyEdit: (String, (InkPage) -> InkPage) -> InkPage? = { _, _ in nil }
     /// Where a paste goes now (`PaperItemPasteTarget`); nil when there is no page to paste on.
     var pasteTarget: () -> PaperItemPasteTarget? = { nil }
+    /// 1.9: the tap told now is the finger's second one in the same place (`PencilRecency.tappedAgain`): on the day's page the two are told as
+    /// one, and each drew a dot.
+    var tappedAgain: () -> Bool = { false }
+    /// 1.9: the marks the tap told now at a point (lu) of the canvas may have left (`PencilRecency.marks`): that ink alone is the tap's. nil: they
+    /// are not known here (a test's canvas), and the tap's dot is looked for by its size, its place and its time.
+    var tapsMarks: (CGPoint, CGFloat) -> [TouchMark]? = { _, _ in nil }
+    /// 1.9: the tap told now is a dot of the writing before it (`PencilRecency.Snapshot.followsALine`), as over an event or a day.
+    var tapFollowsALine: () -> Bool = { false }
+    /// 1.9: runs its work when no stroke follows the tap told now (`PencilRecency.whenNoStrokeFollows`).
+    var whenNoStrokeFollows: (@escaping () -> Void) -> Void = { $0() }
     var onEffect: (PaperItemEffect) -> Void = { _ in }
+    /// 1.9: the person did something else on the screen, or another page or no page shows (`leaveForScreen`, `pageWillOpen`, the background): a
+    /// new event's sheet that waits for the next stroke does not come either.
+    var onLeave: () -> Void = {}
     /// The 1.8 door of the menu (`PaperItemMenu.actions(kind:extras:)`); 1.7 gives none.
     var menuExtras: (PaperItem) -> [PaperItemMenuAction] = { _ in [] }
     /// 1.8's door for a chosen extra; 1.7 has none.
@@ -335,6 +350,10 @@ final class PaperItemDragController: ObservableObject {
         var touches = 1
         /// False once the person went on to something else: the item opens no more, only the dot goes.
         var opens = true
+        /// 1.9: what those touches may have left on the page (`tapsMarks`); then nothing else goes.
+        var marks: [TouchMark]?
+        /// 1.9: one of them went as far as a short stroke does: what it left goes with a step of ↶.
+        var leavesStep: Bool { marks?.contains { $0.moved >= WrittenPair.movement } ?? false }
     }
 
     /// The one undo frame (§3.1 row 15): the page and how to bring it back.
@@ -689,6 +708,15 @@ final class PaperItemDragController: ObservableObject {
     /// opens. Ink still on its way is waited for again, and a second tap on the item meanwhile counts with the first. With an
     /// item selected or its menu shown the finger wrote nothing: `tap(at:)`.
     func tapAfterInk(at point: CGPoint, zoom: CGFloat, wait: TimeInterval) {
+        guard selection == nil, menu == nil, let marks = tapsMarks(point, zoom) else { return tapAfterInk(at: point, zoom: zoom, wait: wait, marks: nil) }
+        // 1.9: what opens covers the paper and cannot go again under the next stroke as a card does: a finger that went as far as a short
+        // stroke wrote (as on a day's number, `Snapshot.wroteByTheNumber`), so did a dot right after a stroke, and a tap waits for the
+        // stroke that may follow it.
+        guard !tapFollowsALine(), !marks.contains(where: { $0.moved >= WrittenPair.movement }) else { return dropInkTap() }
+        whenNoStrokeFollows { [weak self] in self?.tapAfterInk(at: point, zoom: zoom, wait: wait, marks: marks) }
+    }
+
+    private func tapAfterInk(at point: CGPoint, zoom: CGFloat, wait: TimeInterval, marks: [TouchMark]?) {
         guard selection == nil, menu == nil, let found = item(at: point), let frame = pageFrame(found.pageId) else {
             dropInkTap()
             _ = tap(at: point)
@@ -697,9 +725,12 @@ final class PaperItemDragController: ObservableObject {
         let touch = Self.inkTapTouch + (wait > 0 ? 0 : Self.inkTapHeld)
         var tap = InkTap(pageId: found.pageId, itemId: found.item.id, point: CGPoint(x: point.x - frame.x, y: point.y),
                          zoom: max(zoom, 0.0001), since: nowMs - Int64(Self.inkTapWindow * 1_000), dotSince: nowMs - Int64(touch * 1_000))
+        if wait == 0, tappedAgain() { tap.touches = 2 }
+        tap.marks = marks?.map { $0.onPage(at: frame.x) }
         if let first = inkTap, first.pageId == tap.pageId, first.itemId == tap.itemId {
             tap.touches = first.touches + 1
             tap.dotSince = min(tap.dotSince, first.dotSince)
+            tap.marks = tap.marks.map { marks in (first.marks ?? []).filter { !marks.contains($0) } + marks }
             stopInkTap()
         } else {
             dropInkTap()
@@ -713,15 +744,46 @@ final class PaperItemDragController: ObservableObject {
 
     /// 1.8 (docs/R1_8_CONTRACT.md §3.2): a tap of a writing finger at `point` opened a card before PencilKit handed over the ink of that
     /// touch (always on the day page, which waits for no double tap; elsewhere on a busy device). The canvas took away the dots it knew;
-    /// this one goes when it comes, with no step of ↶. Every other dot and every line stays.
-    func takeLateDot(at point: CGPoint, zoom: CGFloat) {
-        guard inkAtPenDown == inkCount, let layout else { return }
-        let span = layout as? SpanLayout
-        guard let place = span == nil ? (pageId: layout.pageId, local: point) : span?.eventTarget(at: point) else { return }
-        let since = nowMs - Int64((Self.inkTapTouch + Self.inkTapHeld) * 1_000)
+    /// this one goes when it comes, with no step of ↶. Every other dot and every line stays. (1.9: with `marks` the canvas takes none, so it goes
+    /// now if it is here.)
+    func takeLateDot(at point: CGPoint, zoom: CGFloat, marks: [TouchMark]? = nil) {
+        if marks != nil { return takeTapsDot(at: point, zoom: zoom, since: Self.inkTapTouch + Self.inkTapHeld, touches: 1, marks: marks) }
+        guard inkAtPenDown == inkCount, let tap = tapOnPaper(at: point, zoom: zoom, since: Self.inkTapTouch + Self.inkTapHeld) else { return }
         dropInkTap()
-        waitForInk(InkTap(pageId: place.pageId, itemId: "", point: place.local, zoom: max(zoom, 0.0001), since: since, dotSince: since, opens: false),
-                   after: Self.inkTapWait, waits: Self.inkTapWaits - 1)
+        waitForInk(tap, after: Self.inkTapWait, waits: Self.inkTapWaits - 1)
+    }
+
+    /// 1.9 (§3.2): a tap of a writing finger at `point` opened a card and no stroke followed it (`LateStroke`): the dots it drew go now, or when
+    /// they come, with no step of ↶. The finger came down `seconds` ago; two taps in one place drew two (`touches`). `marks`: theirs, and nothing
+    /// else goes; when one of them went as far as a short stroke does, ↶ brings it back.
+    func takeTapsDot(at point: CGPoint, zoom: CGFloat, since seconds: TimeInterval, touches: Int, marks: [TouchMark]? = nil) {
+        guard var tap = tapOnPaper(at: point, zoom: zoom, since: seconds, marks: marks) else { return }
+        tap.touches = touches
+        dropInkTap()
+        settle(tap, waits: Self.inkTapWaits)
+    }
+
+    /// 1.9: `pages` as they will be then: the card that the tap opens reads them before its dots go, and a dot is no handwriting of the day.
+    func withoutTapsDot(_ pages: [InkPage], at point: CGPoint, zoom: CGFloat, since seconds: TimeInterval, touches: Int, marks: [TouchMark]? = nil) -> [InkPage] {
+        guard var tap = tapOnPaper(at: point, zoom: zoom, since: seconds, marks: marks) else { return pages }
+        tap.touches = touches
+        return pages.map { page in
+            let dots = page.pageId == tap.pageId ? ink(of: tap, in: page).dots : []
+            guard !dots.isEmpty else { return page }
+            var page = page
+            page.remove(ids: dots, at: Int(nowMs))
+            return page
+        }
+    }
+
+    /// A tap that opens no item: only its ink goes, begun at most `seconds` ago.
+    private func tapOnPaper(at point: CGPoint, zoom: CGFloat, since seconds: TimeInterval, marks: [TouchMark]? = nil) -> InkTap? {
+        guard let layout else { return nil }
+        let span = layout as? SpanLayout
+        guard let place = span == nil ? (pageId: layout.pageId, local: point) : span?.eventTarget(at: point) else { return nil }
+        let since = nowMs - Int64(seconds * 1_000)
+        return InkTap(pageId: place.pageId, itemId: "", point: place.local, zoom: max(zoom, 0.0001), since: since, dotSince: since, opens: false,
+                      marks: marks?.map { $0.onPage(at: point.x - place.local.x) })
     }
 
     private func waitForInk(_ tap: InkTap, after seconds: TimeInterval, waits: Int) {
@@ -765,6 +827,7 @@ final class PaperItemDragController: ObservableObject {
             // A stroke begun after the dot came (its ink is not here) is a second tap or writing: not decided yet.
             guard !writing, !near.isEmpty, !onItsWay || !tap.opens else { return page }
             gone = near
+            if tap.leavesStep { return page }
             var out = page
             out.remove(ids: gone, at: Int(now))
             out.updatedAt = max(page.updatedAt + 1, Int(now))
@@ -779,6 +842,9 @@ final class PaperItemDragController: ObservableObject {
             // A dot, then a stroke that is still being written: the person goes on writing.
             if !near.isEmpty { return }
         }
+        if tap.leavesStep, !gone.isEmpty { return onEffect(.removeStrokes(gone)) }
+        // 1.9: the second of two taps is known too: its dot may still come.
+        if onItsWay, !tap.opens, waits > 0, let marks = tap.marks, gone.count < marks.count { waitForInk(tap, after: Self.inkTapWait, waits: waits - 1) }
         // The dots were the only ink after the item's own write: its ↶ stays (§3.1 row 15).
         if let frame = undoFrame, frame.inkCount + gone.count == inkCount { inkCount = frame.inkCount }
         // Dropped for another item's tap: that touch's ink may still be on its way.
@@ -799,7 +865,12 @@ final class PaperItemDragController: ObservableObject {
         var writing = false
         // A time still to come was written while this device's clock was ahead: old ink, not this touch's.
         let recent = tap.since...max(tap.since, nowMs + 1_000)
-        for (id, stroke) in page.strokes where stroke.dev == dev {
+        let mine = tap.marks.map { marks in
+            TouchMark.strokes(of: marks, in: page.strokes.values.compactMap { stroke in
+                stroke.dev == dev ? frame.layout.cells[stroke.cell].flatMap { stroke.start(cellOrigin: $0.origin) } : nil
+            }, zoom: tap.zoom)
+        }
+        for (id, stroke) in page.strokes where stroke.dev == dev && mine?.contains(id) != true {
             // Its end counts: a slow stroke may have begun long before.
             let end = Int64(stroke.t) &+ Int64(stroke.points.last?.dtMs ?? 0)
             guard recent.contains(end), let cell = frame.layout.cells[stroke.cell] else { continue }
@@ -814,7 +885,7 @@ final class PaperItemDragController: ObservableObject {
                 writing = true
             }
         }
-        return (dots.sorted { ($0.t, $0.id) > ($1.t, $1.id) }.prefix(tap.touches).map(\.id), writing)
+        return (mine ?? dots.sorted { ($0.t, $0.id) > ($1.t, $1.id) }.prefix(tap.touches).map(\.id), writing && (tap.marks == nil || tap.opens))
     }
 
     /// A tap on an event while an item is selected or its menu is shown: it only clears them (true), as R3.
@@ -1602,6 +1673,7 @@ final class PaperItemDragController: ObservableObject {
     func leaveForScreen() {
         inkTap?.opens = false
         cancelForScreen()
+        onLeave()
     }
 
     /// A stroke began on the paper (`onPenDown`): the selection and the menu go. (A tap that waits for its ink goes on: the
@@ -1615,6 +1687,7 @@ final class PaperItemDragController: ObservableObject {
     func pageWillOpen(dropsUndo: Bool) {
         dropInkTap()
         cancelForScreen()
+        onLeave()
         if dropsUndo { discardUndo() }
     }
 
@@ -1622,6 +1695,7 @@ final class PaperItemDragController: ObservableObject {
     func appWentToBackground() {
         dropInkTap()
         cancelForScreen()
+        onLeave()
         discardUndo()
     }
 

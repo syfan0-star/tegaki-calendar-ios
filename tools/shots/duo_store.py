@@ -13,8 +13,9 @@ after a boot, at times the same tiles at every launch on one host) could pass un
      within 180 s a job (INK_BUDGET). The verdict of each photo goes into ink-status.tsv and the reference line of the
      photo kept into ink-ref.tsv.
   2. `check` (the job's last check): every photo of the job's sets is there, App Store's outer size, not black, no black
-     band at an edge (tools/duo/shot_checks.py's `edges`: the app fills the screen), and its handwriting verdict is "ok"
-     in mode ref or pair; otherwise the job fails.
+     band at an edge (tools/duo/shot_checks.py's `edges`: the app fills the screen), without the camera's black disc (1.9:
+     its `camera`; the shots step takes such a photo again), and its handwriting verdict is "ok" in mode ref or pair;
+     otherwise the job fails.
   3. `across` (the job store-duo-check, after all the store-duo jobs): the same page of every language compared, for a
      host that loses the same tiles at every launch (that passes the pair check, on all the photos of its job alike).
      The handwriting is the same in every language (ScreenshotStoreInk.swift); the words, the holidays and the week start
@@ -88,6 +89,9 @@ BLACK_MEAN = 10.0                    # tools/duo/shot_checks.py's black (§3.8; 
 MACOS_LOSSES = re.compile(r"27\.2(\.|$)")  # the runner's macOS of D0b's losses (docs/M7D.md, D0b: image 20261119)
 
 
+CAMERA = "camera"                    # among a photo's black edges (shot_checks_look): the camera's black disc is in it (1.9)
+
+
 def name_of(set_id, page):
     return "store-duo/%s/%s.png" % (set_id, page)
 
@@ -137,8 +141,8 @@ def shot_checks():
 
 def shot_checks_look(path):
     """(mean luma, the edges that are a black band, None) of a photo, read as tools/duo/shot_checks.py reads duo-shots'
-    (`black`, §3.8; `edges`, the app fills the screen, §6's C row, C13), or (None, None, why) when it cannot be read.
-    The edges are looked at only when the photo is not black."""
+    (`black`, §3.8; `edges`, the app fills the screen, §6's C row, C13; 1.9: CAMERA with them when the camera's black disc
+    is in it), or (None, None, why) when it cannot be read. The edges are looked at only when the photo is not black."""
     sc = shot_checks()
     try:
         image = sc.load(path)
@@ -147,7 +151,7 @@ def shot_checks_look(path):
         return None, None, str(error)
     if mean < sc.BLACK_MEAN:
         return mean, [], None
-    return mean, [e for e in ("left", "right", "top", "bottom") if image.edge_black(e)], None
+    return mean, [e for e in ("left", "right", "top", "bottom") if image.edge_black(e)] + ([CAMERA] if image.camera_disc() else []), None
 
 
 def read_status(paths, errors):
@@ -242,6 +246,9 @@ def check(store, status_path, sets, look=shot_checks_look, host="", out=sys.stdo
                     mean = "%.1f" % value
                     if value < BLACK_MEAN:
                         why.append("black (mean luma %.1f < %.0f)" % (value, BLACK_MEAN))
+                    elif CAMERA in black_edges:
+                        edges = CAMERA
+                        why.append("the camera's black disc is in it (shot_checks.py camera; 1.9): take that job again")
                     elif black_edges:
                         edges = "black " + ",".join(black_edges)
                         why.append("a black band at the %s edge%s: the app does not fill the screen (shot_checks.py edges; §6's C row, C13)"
@@ -570,6 +577,9 @@ def _self_test(tmp):
     def banded(path):
         return (180.0, ["left", "right"], None) if path.endswith("01-week.jpg") else lit(path)
 
+    def camera(path):
+        return (240.1, [CAMERA], None) if path.endswith("04-year.jpg") else lit(path)
+
     def unreadable(_):
         return None, None, "sips could not read it"
 
@@ -579,6 +589,7 @@ def _self_test(tmp):
     verdict("check: a black photo fails", quiet(check, store, status, job, dark) == 3)
     verdict("check: a photo with a black band at its edges fails (the app does not fill the screen)",
             quiet(check, store, status, job, banded) == 3)
+    verdict("check: a photo with the camera's black disc fails (1.9)", quiet(check, store, status, job, camera) == 3)
     verdict("check: a photo that cannot be read fails", quiet(check, store, status, job, unreadable) == 15)
     got, text = said(check, store, status, job, lit, "27.2")
     warned = [line for line in text if line.startswith("::warning::")]
@@ -611,6 +622,9 @@ def _self_test(tmp):
     verdict("shot_checks_look: a band at the left and right, none on a light page, a black page only black",
             looks == [("band.png", True, ["left", "right"], None), ("light.png", True, [], None), ("black.png", False, [], None)],
             str(looks))
+    path = os.path.join(tmp, "camera.png")
+    sc.paper_photo(path, OUTER[0], OUTER[1], disc=(1255, 143, 55))
+    verdict("shot_checks_look: the camera's black disc (1.9)", shot_checks_look(path)[1:] == ([CAMERA], None), str(shot_checks_look(path)))
     verdict("shot_checks_look: a file that is no photo cannot be read",
             shot_checks_look(os.path.join(tmp, "size.bin"))[0] is None)
     store, status = write_job(os.path.join(tmp, "small"), job, size=(1398, 2033))

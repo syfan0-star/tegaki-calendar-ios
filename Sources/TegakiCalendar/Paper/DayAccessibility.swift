@@ -69,8 +69,16 @@ enum DayAccessibility {
 
     /// The day's name: 「12月19日 土曜日、予定 3、手書きあり、写真 2」, en "Saturday, December 19, 3 events, handwriting,
     /// 2 photos". The holiday's name, when there is one, comes after the date (the heading's date has it too).
-    static func name(_ day: DayKey, holiday: String? = nil, contents: DaySpokenContents, language: UILanguage = L.language) -> String {
-        Words(language: language).name(day, holiday: holiday, contents: contents)
+    /// `early` (1.9): one more part at the end, already in words (`earlyText`).
+    static func name(_ day: DayKey, holiday: String? = nil, contents: DaySpokenContents, early: String? = nil,
+                     language: UILanguage = L.language) -> String {
+        Words(language: language).name(day, holiday: holiday, contents: contents, early: early)
+    }
+
+    /// 1.9: 「6:00より前に予定か手書きか写真などがあります」, what the sign at the top edge of a column says (`EarlyMarks`); `hour` as the
+    /// paper writes it ("6:00").
+    static func earlyText(_ hour: String, language: UILanguage = L.language) -> String {
+        KitStrings.fill(Words.text("day.spoken.early", language), [hour])
     }
 
     // MARK: Contents
@@ -223,7 +231,7 @@ enum DayAccessibility {
             date.setLocalizedDateFormatFromTemplate(language == .ja ? "MMMMd" : "MMMMEEEEd")
         }
 
-        func name(_ day: DayKey, holiday: String?, contents: DaySpokenContents) -> String {
+        func name(_ day: DayKey, holiday: String?, contents: DaySpokenContents, early: String? = nil) -> String {
             var parts = [dateText(day)]
             if let holiday, !holiday.isEmpty { parts.append(holiday) }
             // The card's own words for its chips, so the element and the card it opens say the same.
@@ -233,6 +241,7 @@ enum DayAccessibility {
             if contents.documents > 0 { parts.append(count("card.chip.documents", contents.documents)) }
             if contents.labels > 0 { parts.append(count("card.chip.labels", contents.labels)) }
             if contents.others > 0 { parts.append(count("day.spoken.others", contents.others)) }
+            if let early { parts.append(early) }
             let join = text("day.spoken.join")
             return parts.dropFirst().reduce(parts[0]) { KitStrings.fill(join, [$0, $1]) }
         }
@@ -244,9 +253,13 @@ enum DayAccessibility {
         }
 
         /// The words of `day.spoken.*` and of the card's chips (`card.chip.*`), in the screen's language or, for the tests, another.
-        private func text(_ key: String) -> String {
+        static func text(_ key: String, _ language: UILanguage) -> String {
             // l10n-dynamic: day.spoken.
             language == L.language ? L.text(key) : L.text(key, in: language)
+        }
+
+        private func text(_ key: String) -> String {
+            Self.text(key, language)
         }
 
         private func count(_ key: String, _ n: Int) -> String {
@@ -298,12 +311,16 @@ struct DaySpokenHeader {
     var offersPage: Bool
     var perform: (DayKey, DaySpokenAction) -> Void
 
-    /// The heading's names of `labels` (the dates with contents only).
-    static func names(_ labels: [DateLabel], contents: [DayKey: DaySpokenContents], language: UILanguage = L.language) -> [DayKey: String] {
+    /// The heading's names of `labels` (the dates with contents only). `early` (1.9): the days with something above the start hour
+    /// `hour` ("6:00"), whether their sign is lit or not (`EarlyMarksBoard`); their names end with it.
+    static func names(_ labels: [DateLabel], contents: [DayKey: DaySpokenContents], early: Set<DayKey> = [], hour: String = "",
+                      language: UILanguage = L.language) -> [DayKey: String] {
         var out: [DayKey: String] = [:]
+        let earlyText = early.isEmpty ? nil : DayAccessibility.earlyText(hour, language: language)
         for label in labels {
             guard let contents = contents[label.day], !contents.isEmpty else { continue }
-            out[label.day] = DayAccessibility.name(label.day, holiday: label.holidayName, contents: contents, language: language)
+            out[label.day] = DayAccessibility.name(label.day, holiday: label.holidayName, contents: contents,
+                                                   early: early.contains(label.day) ? earlyText : nil, language: language)
         }
         return out
     }

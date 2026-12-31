@@ -8,7 +8,7 @@ This is a translation for convenience. The Japanese version prevails.
 
 Related documents: [Terms of Service](TERMS.en.md) / [Privacy Policy](PRIVACY.en.md)
 
-Last updated: December 28, 2026
+Last updated: December 30, 2026
 
 ---
 
@@ -223,7 +223,9 @@ The first 14 days are free, with every feature (once per Apple Account).
 2. Apple's purchase confirmation appears, but you are not charged during the free trial.
 3. When the free trial ends, it automatically becomes a paid subscription. If you do not want to continue, cancel at least 24 hours before it ends (see “How do I cancel?”).
 
-Without a subscription or a trial you can view your events and handwriting and export your handwriting. You cannot write or erase, and you cannot create events.
+Without a subscription or a free trial, you can view your events and handwriting and export your handwriting. Writing and erasing, creating, editing and deleting events, and inserting photos, PDFs and text labels come with the subscription (including its first 14 days, which are free). When a subscription ends, your handwriting stays, and you can still view and export it. From version 1.9, a table on the purchase screen also shows what is free and what comes with the subscription.
+
+Subscription fees go toward supporting new versions of iOS and continuing to improve the App. That is why it is not sold as a one-time purchase.
 
 ### How do I cancel?
 
@@ -315,7 +317,7 @@ Moving, resizing and deleting:
 - Touch and hold an inserted item with your finger, and it is picked up (when “Use Finger” is on, hold a little longer). Move it without lifting your finger, and lift your finger where you want to put it. After you put it down, it stays selected.
 - While an item is selected, you can move it with your finger without touching and holding. Drag the round handles at its corners to resize it. Photos and PDFs keep their proportions. For a text label, only the width changes, and the text wraps to fit.
 - The selection goes away when you tap somewhere else on the paper, or after about 10 seconds (then touch and hold the item again).
-- If you touch and hold an item and lift your finger without moving it, a menu with “Open”, “Page to Show” (PDFs only) and “Delete” appears. “Delete” deletes the item right away, without asking.
+- If you touch and hold an item and lift your finger without moving it, a menu with “Open”, “Page to Show” (PDFs only) and “Delete” appears. For an item inserted where there is a date, “Contents of This Day” appears too (it opens that day's card). “Delete” deletes the item right away, without asking.
 - After you move, resize or delete an item, “Undo” appears at the bottom of the screen. Tap it to put the item back. The toolbar's undo button also puts it back (if you write after that, the undo button undoes your writing instead).
 - An item can be moved within the paper of the page it was inserted on (that month, that week or that day). It stops at the edge of the paper and cannot be moved onto the page beside it.
 - Apple Pencil is still for writing. Touching an inserted item with Apple Pencil does not pick it up or open it. If only your palm rests on an inserted item and stays still, the item may, in rare cases, be picked up. If it is picked up and moved, put it back with “Undo” or ↶.
@@ -374,8 +376,10 @@ On a card:
 - Move the row at the very top of the card (where a count such as “2 / 7” is shown) left or right with your finger, or tap “‹” or “›”, to go to the previous or next card. Days with nothing on them are skipped. On a keyboard, use ← and →. You cannot do this on a day card opened from a date on the week or day page, on the card of an all-day event, or on an event card opened from a day card.
 - To close a card, tap “×”, move the row at the very top of the card down, or tap the dim part around the card with your finger. On a keyboard, press Esc.
 - Tap a photo or PDF to see it large, or tap a text label to edit its text. To move or delete one, touch and hold it, choose “Show on the Paper”, and do it on the page where it was inserted.
-- When an event has a place, a small map appears. To find the place and make the picture of the map, the text in the event's location and its coordinates (sometimes only one of them) are sent to Apple's Maps service, only when you open a card (they are not sent to the developer). On a day card, this is for the places of that day's events. The App does not ask for permission to use your location.
-- When there is no connection or the place is not found, the map may not appear, and you may see only “Open in Maps”.
+- When an event has a place, a small map appears. To find the place and make the picture of the map, the text in the event's location and its coordinates (sometimes only one of them) are sent to Apple's Maps service, only when you open a card (they are not sent to the developer). On a day card, this is for the places of that day's events. From version 1.9, the parts of the text that the App recognizes as links, email addresses, phone numbers or meeting passcodes are left out of what is sent. The App does not ask for permission to use your location.
+- When there is no connection or the place is not found, no map appears, and you see only “Open in Maps”.
+- From version 1.9, a map appears only when it is clear which place is meant: for an address with the street, the number and the town (such as “10 Downing Street, London”), and often also for the name of a station or a large building when no other place has the same name (such as “Tower Bridge”). When other places have the same name (such as “City Hall”), or for words like “Meeting Room 1”, no map appears, so that the App does not show a different place. Adding the name of the town, or writing the address, makes it more likely that a map appears.
+- On version 1.8, when the location is only the name of a station or a building, it may not be found, or the map may show a different place.
 - On a card, you can only look at what you wrote on other pages. To change it, touch and hold it and choose “Show on Original Page” to open the page it is on.
 - In View Only, you can also open cards and look at them. You cannot change events or write on cards.
 
@@ -462,6 +466,17 @@ From version 1.4.4, on month and year pages, your handwriting does not change th
 - On year pages, writing in the rows of days near the end of a month (the 26th to the 31st) that you made much taller on an earlier version may now be below the bottom of the paper and not be visible (it has not been deleted, and it is visible on a device with version 1.4.3 or earlier).
 - A PDF of a month page made with “This Page as PDF” still includes what you wrote, as before, including the parts over the notes area. A PDF of a year page goes down to the bottom of the last row (the 31st), as on the screen.
 - On a device with version 1.4.3 or earlier, rows on the same page still get taller to fit writing that goes past a cell, as before, and parts of characters may look out of place (the data is the same). Please update both your iPad and your iPhone to the latest version.
+
+### How do I make week and day pages open at a certain hour?
+
+In the App's Settings > “Day Starts At”, choose “Automatic” or a time from 0:00 to 12:00 (from version 1.9). Week and day pages then open with that time at the top. With “Automatic”, they open in the same way as in version 1.8 and earlier. This setting is remembered on each device (you can choose separately on your iPad and your iPhone).
+
+- To see the hours before the chosen time and the top of the day page's “Notes”, pull the paper down with your finger (with two fingers when “Use Finger” is on).
+- When there are events, handwriting or inserted items such as photos up there, a small ▲ appears at the top edge of the paper. It goes away when you pull the paper down and they come into view. The ▲ is only a sign, and tapping it does nothing.
+- The hours stay the same size, and you see more of what is below: later hours and the “Free Notes” area. To see the hours larger, spread two fingers. Pages then keep opening at that size.
+- When you go to the previous or next page, or come back from another app, the page stays at the time you were looking at (when “Join Neighboring Pages Sideways” is turned off in the App's Settings > Pages, each page you go to opens at the chosen time).
+- When you open a page by tapping a time on a card, it opens at that time, not at the time you chose.
+- The paper and your handwriting stay where they are. PDFs you export and the way pages look on your other devices do not change. The setting has no effect on month and year pages.
 
 ### How do I zoom in and out?
 
@@ -551,6 +566,7 @@ If you have been using the App, it stays on “Japan” after you update to 1.2.
 About holidays outside Japan:
 
 - The holiday data comes from python-holidays (MIT License). The full text of the license is in the App, in Settings > About > “Open Source Licenses”. China's days off and substitute working days for 2027 were added from the Chinese government's announcement of November 5, 2026, because python-holidays does not have them yet (from version 1.4.3).
+- In version 1.8 and earlier, some holidays of Hong Kong and Macao did not appear (such as Good Friday in Hong Kong). This was fixed in version 1.9.
 - Some holidays, such as those based on the lunar calendar or the Islamic calendar, are estimates, and “(est.)” is added after their names. They may fall on a different day from the actual one.
 - In countries where the government decides the days off and the substitute working days in an announcement each year, such as China, the settings row says that a year is an estimate made before the announcement, when that year's announcement is not yet in the data. The days off for that year may differ from the actual announcement.
 - When the settings row says that there is no holiday data, the App has no holiday data for that country or region (no holidays are shown). When it says that there is no data from a certain year on, the holiday data from that year onward is missing.

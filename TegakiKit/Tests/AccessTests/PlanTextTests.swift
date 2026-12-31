@@ -72,7 +72,7 @@ final class PlanTextTests: XCTestCase {
         XCTAssertEqual(PlanText.readOnlyNote(.billingRetry), "お支払いに問題があります。「設定」›「Apple Account」›「お支払いと配送先」でお支払い方法を確認してください。")
         XCTAssertTrue(PlanText.readOnlyNote(.billingRetry).contains(PlanText.paymentPath))
         XCTAssertEqual(PlanText.readOnlyNote(.revoked), "購入が返金または取り消されました。")
-        XCTAssertEqual(PlanText.readOnlyNote(.unknown), "購入の状態を確認できていません。回線が戻ると自動で確認します。")
+        XCTAssertEqual(PlanText.readOnlyNote(.unknown), "購入の状態を確認できていません。インターネットにつながる所でアプリを開き直すと、もう一度確認します。")
         // constants
         XCTAssertEqual(PlanText.readOnlyBadge, "閲覧専用")
         XCTAssertEqual(PlanText.cancelPath, "「設定」›「Apple Account」›「サブスクリプション」")

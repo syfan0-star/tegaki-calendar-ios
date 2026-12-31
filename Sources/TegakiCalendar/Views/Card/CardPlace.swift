@@ -18,33 +18,38 @@ enum CardPlaceAnswer: Equatable {
     case unreachable
 }
 
-/// The geocoded places of this run (memory only, never saved): a text that was answered, with a place or with none, is not asked again.
+/// The places of this run found by their text (memory only, never saved): a text that was answered, with a place or with none, is not
+/// asked again.
 @MainActor
 final class CardGeocoder {
     static let shared = CardGeocoder()
+    /// A service that says nothing at all has failed after this long (s; an answer takes less than 2): a later card asks again.
+    static let patience: TimeInterval = 20
 
     private var known: [String: CardCoordinate] = [:]
     private var nowhere: Set<String> = []
     /// The questions on their way: a second card with the same text waits for the first one's answer.
     private var asking: [String: Task<CardPlaceAnswer, Never>] = [:]
     private let ask: @MainActor (String) async -> CardPlaceAnswer
+    private let sleep: @MainActor (TimeInterval) async -> Void
     /// How often the service was asked (the tests).
     private(set) var asks = 0
 
-    init(ask: @escaping @MainActor (String) async -> CardPlaceAnswer = { await CardGeocoder.geocode($0) }) {
+    init(ask: @escaping @MainActor (String) async -> CardPlaceAnswer = { await CardGeocoder.look($0) },
+         sleep: @escaping @MainActor (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }) {
         self.ask = ask
+        self.sleep = sleep
     }
 
     func place(for text: String) async -> CardPlaceAnswer {
-        let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty, !nowhere.contains(key) else { return .nowhere }
+        // A link, somebody's telephone number, a page of notes: no place, and it is not sent.
+        guard let key = CardPlaceRule.question(text), !nowhere.contains(key) else { return .nowhere }
         if let found = known[key] { return .found(found) }
         if let underWay = asking[key] { return await underWay.value }
         asks += 1
-        let ask = ask
         // Its own task: a card that closes or turns meanwhile does not take the answer from the others.
         let question = Task { @MainActor in
-            let answer = await ask(key)
+            let answer = await inTime(key)
             asking[key] = nil
             switch answer {
             case .found(let place): known[key] = place
@@ -57,19 +62,31 @@ final class CardGeocoder {
         return await question.value
     }
 
-    static func geocode(_ text: String) async -> CardPlaceAnswer {
-        if #available(iOS 26.0, *) {
-            guard let request = MKGeocodingRequest(addressString: text) else { return .nowhere }
-            do {
-                return answer(try await request.mapItems.first?.location.coordinate)
-            } catch {
-                return failure(error)
+    /// The answer, or `.unreachable` when there is none after `patience`; what comes later still is not used.
+    private func inTime(_ key: String) async -> CardPlaceAnswer {
+        await withCheckedContinuation { continuation in
+            var waiting: CheckedContinuation<CardPlaceAnswer, Never>? = continuation
+            func close(_ answer: CardPlaceAnswer) {
+                waiting?.resume(returning: answer)
+                waiting = nil
+            }
+            let clock = Task { @MainActor in
+                await sleep(Self.patience)
+                close(.unreachable)
+            }
+            Task { @MainActor in
+                close(await ask(key))
+                clock.cancel()
             }
         }
-        return await withCheckedContinuation { continuation in
-            CLGeocoder().geocodeAddressString(text) { placemarks, error in
-                continuation.resume(returning: error.map(failure) ?? answer(placemarks?.first?.location?.coordinate))
-            }
+    }
+
+    /// The map service's answer to a place's text, as far as it can be believed (`CardPlaceRule.place`).
+    static func look(_ question: String, _ service: CardPlaceService = .maps) async -> CardPlaceAnswer {
+        do {
+            return answer(try await CardPlaceRule.place(question, service)?.location)
+        } catch {
+            return failure(error)
         }
     }
 
@@ -82,6 +99,87 @@ final class CardGeocoder {
         if let error = error as? CLError, error.code == .geocodeFoundNoResult || error.code == .geocodeFoundPartialResult { return .nowhere }
         if let error = error as? MKError, error.code == .placemarkNotFound { return .nowhere }
         return .unreachable
+    }
+}
+
+extension CardPlaceService {
+    /// Apple's map service, asked with the words of the event's place and nothing else (no region, no place of the person).
+    static let maps = CardPlaceService(search: { text in
+        do {
+            return try await MKLocalSearch(request: MKLocalSearch.Request(naturalLanguageQuery: text)).start().mapItems.compactMap(find)
+        } catch let error as MKError where error.code == .placemarkNotFound {
+            return []
+        }
+    }, names: { try await names($0, [.address, .pointOfInterest]) }, addresses: { try await names($0, .address) })
+
+    @MainActor
+    private static func names(_ text: String, _ kinds: MKLocalSearchCompleter.ResultType) async throws -> [CardPlaceName] {
+        do {
+            return try await CardPlaceNames().list(text, kinds)
+        } catch let error as MKError where error.code == .placemarkNotFound {
+            return []
+        }
+    }
+
+    @MainActor
+    static func find(_ item: MKMapItem) -> CardPlaceFind? {
+        let location: CLLocationCoordinate2D, address: String?
+        if #available(iOS 26.0, *) {
+            (location, address) = (item.location.coordinate, item.address?.fullAddress)
+        } else {
+            (location, address) = (item.placemark.coordinate, item.placemark.title)
+        }
+        guard let name = item.name, let coordinate = CardCoordinate(location) else { return nil }
+        return CardPlaceFind(name: name, address: address ?? "", category: item.pointOfInterestCategory?.rawValue, coordinate: coordinate, isWide: isWide(item))
+    }
+
+    /// The radius (m) of an area that is no town any more: the largest cities of Japan (釧路市, 高山市, 静岡市) are just under it, Cornwall and
+    /// Skye, which the service calls towns, over it.
+    private static let widest = 50_000.0
+
+    /// An area (nothing with a category: a station has no town either now and then) that lies in no town or in the water, or that is too wide.
+    /// (iOS 26 has a new address beside the placemark, but that one calls a prefecture a city.)
+    @MainActor
+    private static func isWide(_ item: MKMapItem) -> Bool {
+        guard item.pointOfInterestCategory == nil else { return false }
+        let mark = item.placemark
+        return mark.locality == nil || mark.inlandWater != nil || mark.ocean != nil || (mark.region as? CLCircularRegion).map { $0.radius > widest } == true
+    }
+}
+
+/// One question to the map service's list of names.
+@MainActor
+private final class CardPlaceNames: NSObject, MKLocalSearchCompleterDelegate {
+    /// The list promises no answer (it has none for an empty text): after this long the question has failed (s; it takes less than 1).
+    private static let patience = 10.0
+
+    private let completer = MKLocalSearchCompleter()
+    private var answer: CheckedContinuation<[CardPlaceName], Error>?
+
+    func list(_ text: String, _ kinds: MKLocalSearchCompleter.ResultType) async throws -> [CardPlaceName] {
+        completer.delegate = self
+        completer.resultTypes = kinds
+        return try await withCheckedThrowingContinuation {
+            answer = $0
+            completer.queryFragment = text
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(Self.patience))
+                self?.close(.failure(URLError(.timedOut)))
+            }
+        }
+    }
+
+    private func close(_ result: Result<[CardPlaceName], Error>) {
+        answer?.resume(with: result)
+        answer = nil
+    }
+
+    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        MainActor.assumeIsolated { close(.success(completer.results.map { CardPlaceName(title: $0.title, place: $0.subtitle) })) }
+    }
+
+    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        MainActor.assumeIsolated { close(.failure(error)) }
     }
 }
 

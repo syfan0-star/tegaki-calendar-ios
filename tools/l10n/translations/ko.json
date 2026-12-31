@@ -325,6 +325,10 @@
       "jaSha1": "1aaec544c9",
       "text": "아직 손글씨가 없어요"
     },
+    "day.spoken.early": {
+      "jaSha1": "d02940ed5c",
+      "text": "%@ 전에 일정이나 손글씨, 사진 등 있음"
+    },
     "day.spoken.ink": {
       "jaSha1": "b279250395",
       "text": "손글씨 있음"
@@ -1294,8 +1298,8 @@
       "text": "구입이 환불되었거나 취소되었어요."
     },
     "kit.plan.note.unknown": {
-      "jaSha1": "9a244ec99d",
-      "text": "구입 상태를 확인하지 못했어요. 인터넷에 다시 연결되면 자동으로 확인해요."
+      "jaSha1": "00e82f866e",
+      "text": "구입 상태를 확인하지 못했어요. 인터넷에 연결된 곳에서 앱을 다시 열면 다시 확인해요."
     },
     "kit.plan.paymentPath": {
       "jaSha1": "f6b64195fa",
@@ -1441,9 +1445,25 @@
       "jaSha1": "95a3390dcc",
       "text": "구독"
     },
+    "notice.readOnly.trial": {
+      "jaSha1": "22ca882f0e",
+      "text": "14일 무료 체험"
+    },
+    "notice.readOnly.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "자세히"
+    },
     "notice.readOnly.text": {
       "jaSha1": "183091940d",
       "text": "보기 전용이에요. 구독하면 손글씨와 일정 만들기를 쓸 수 있어요."
+    },
+    "notice.readOnly.free": {
+      "jaSha1": "1cdd1c471e",
+      "text": "보기 전용이에요. 보기와 내보내기는 그대로 쓸 수 있어요."
+    },
+    "notice.readOnly.unchecked": {
+      "jaSha1": "7f7b5de79a",
+      "text": "보기 전용이에요. 구입 상태를 확인하지 못했어요."
     },
     "onboarding.access.text": {
       "jaSha1": "d52dcfe96c",
@@ -1537,6 +1557,14 @@
       "jaSha1": "31aad514fb",
       "text": "연 페이지에는 삽입할 수 없어요. 일, 주, 월 페이지에서 삽입해 주세요"
     },
+    "paywall.after.kept": {
+      "jaSha1": "7753209f14",
+      "text": "해지해도 이미 쓴 손글씨는 남아 있어요."
+    },
+    "paywall.feeReason": {
+      "jaSha1": "559bf10f1b",
+      "text": "구독료는 새로운 iOS에 맞추고 앱을 계속 개선하는 데 쓰고 있어요. 한 번만 구입하는 방식으로 판매하지 않는 것은 그 때문이에요."
+    },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
       "text": "%@. 자동 갱신돼요. 언제든 해지할 수 있어요."
@@ -1581,21 +1609,13 @@
       "jaSha1": "efebe5cf89",
       "text": "구독은 자동 갱신돼요. 현재 기간이 끝나기 최소 24시간 전까지 해지하지 않으면 같은 기간과 같은 가격으로 갱신되고 Apple 계정으로 청구돼요. 요금은 무료 체험이 끝날 때 청구돼요. 해지는 기기의 %@에서 언제든 할 수 있어요. 해지해도 결제한 기간이 끝날 때까지 쓸 수 있어요."
     },
-    "paywall.feature.events": {
-      "jaSha1": "4a8d61cb9c",
-      "text": "손글씨로 일정 만들기. 일정 만들기와 편집"
-    },
-    "paywall.feature.ink": {
-      "jaSha1": "0180b3f704",
-      "text": "손글씨(펜, 마커, 지우개, 올가미)"
-    },
-    "paywall.feature.sync": {
-      "jaSha1": "11b8cc250d",
-      "text": "iCloud로 iPad, iPhone과 동기화"
-    },
     "paywall.intro": {
-      "jaSha1": "19bd09dd43",
-      "text": "iPad의 캘린더 위에 Apple Pencil로 자유롭게 쓸 수 있는 플래너예요."
+      "jaSha1": "81e0ca6a86",
+      "text": "iPad와 iPhone의 캘린더 위에 Apple Pencil이나 손가락으로 자유롭게 쓸 수 있는 플래너예요."
+    },
+    "paywall.keptLead": {
+      "jaSha1": "0b552a4ec4",
+      "text": "쓴 손글씨는 그대로 남아 있어요. 이어서 쓰려면 구독을 선택해 주세요."
     },
     "paywall.later": {
       "jaSha1": "df045200ae",
@@ -1626,8 +1646,60 @@
       "text": "구입 복원"
     },
     "paywall.revokedLead": {
-      "jaSha1": "d461a8cca5",
-      "text": "구입이 환불되었거나 취소되었어요. 다시 쓰려면 구독해 주세요."
+      "jaSha1": "91ddb8b6be",
+      "text": "구입이 환불되었거나 취소되었어요. 쓰기, 지우기, 일정 만들기는 구독이 필요해요."
+    },
+    "paywall.revokedKeptLead": {
+      "jaSha1": "25c841f06c",
+      "text": "구입이 환불되었거나 취소되었어요. 쓴 손글씨는 그대로 남아 있어요. 이어서 쓰려면 구독을 선택해 주세요."
+    },
+    "paywall.table.events": {
+      "jaSha1": "f54d95fab0",
+      "text": "일정 만들기, 편집, 삭제"
+    },
+    "paywall.table.export": {
+      "jaSha1": "bed7b93489",
+      "text": "손글씨 내보내기"
+    },
+    "paywall.table.sync": {
+      "jaSha1": "6879cfa870",
+      "text": "iCloud 동기화(무료는 받기만)"
+    },
+    "paywall.table.free": {
+      "jaSha1": "501451d6eb",
+      "text": "무료"
+    },
+    "paywall.table.list.paid": {
+      "jaSha1": "28f59ef2e3",
+      "text": "구독 전용"
+    },
+    "paywall.table.note.trial": {
+      "jaSha1": "5323631cc4",
+      "text": "무료 체험에는 모든 기능이 포함돼요."
+    },
+    "paywall.table.paid": {
+      "jaSha1": "44f6b4ba00",
+      "text": "구독"
+    },
+    "paywall.table.paste": {
+      "jaSha1": "012acc8553",
+      "text": "사진, PDF, 텍스트 라벨 삽입"
+    },
+    "paywall.table.see": {
+      "jaSha1": "e435b8716e",
+      "text": "일정과 손글씨 보기"
+    },
+    "paywall.table.spoken.both": {
+      "jaSha1": "ea508029f9",
+      "text": "%@. 무료로도, 구독해도 사용할 수 있어요"
+    },
+    "paywall.table.spoken.paid": {
+      "jaSha1": "3c8af70f6f",
+      "text": "%@. 무료로는 사용할 수 없어요. 구독하면 사용할 수 있어요"
+    },
+    "paywall.table.write": {
+      "jaSha1": "fc157d8af1",
+      "text": "손글씨 쓰기와 지우기"
     },
     "paywall.terms": {
       "jaSha1": "5978cbf78a",
@@ -1638,8 +1710,8 @@
       "text": "Tegaki"
     },
     "paywall.trialIneligible": {
-      "jaSha1": "05b3529c54",
-      "text": "무료 체험 대상이 아니에요(체험은 Apple 계정당 1회)."
+      "jaSha1": "3a92188459",
+      "text": "무료 체험은 Apple 계정당 1회 이용할 수 있어요."
     },
     "paywall.trialLead.one": {
       "jaSha1": "512b357b5c",
@@ -1650,8 +1722,8 @@
       "text": "%@일 동안 무료 체험."
     },
     "paywall.trialRest": {
-      "jaSha1": "5e25c1d75b",
-      "text": " 체험 기간이 끝나면 자동으로 유료가 돼요. 체험 중에 해지하면 요금이 청구되지 않아요."
+      "jaSha1": "e0e47142b6",
+      "text": " 체험 기간이 끝나면 자동으로 유료 구독으로 전환돼요. 체험이 끝나기 최소 24시간 전까지 해지하면 요금이 청구되지 않아요."
     },
     "paywall.yearlyNote.both": {
       "jaSha1": "7f2985ec8f",
@@ -2130,8 +2202,8 @@
       "text": "%@ 보기 전용에서는 일정과 손글씨 보기, 페이지 이동, 확대, iCloud에서 받기, 이 기기의 손글씨 모두 지우기, 손글씨 내보내기, 설정 변경을 할 수 있어요. 새로 쓰기, 지우기, 옮기기, 일정 만들기와 편집, 웹 버전에서 가져오기는 구독하면 쓸 수 있어요."
     },
     "settings.purchase.footer.trial": {
-      "jaSha1": "226bfc1627",
-      "text": "해지는 기기의 %@에서 할 수 있어요. 해지해도 기간이 끝날 때까지 쓸 수 있어요. 체험 중에 해지하면 요금이 청구되지 않아요."
+      "jaSha1": "94b9572674",
+      "text": "해지는 기기의 %@에서 할 수 있어요. 해지해도 기간이 끝날 때까지 쓸 수 있어요. 체험이 끝나기 최소 24시간 전까지 해지하면 요금이 청구되지 않아요."
     },
     "settings.purchase.header": {
       "jaSha1": "234283a496",
@@ -2160,6 +2232,18 @@
     "settings.purchase.trial.other": {
       "jaSha1": "97906f141e",
       "text": "%@일 동안 무료로 체험"
+    },
+    "settings.startHour.auto": {
+      "jaSha1": "9a06880846",
+      "text": "자동"
+    },
+    "settings.startHour.footer": {
+      "jaSha1": "5bf522b8f1",
+      "text": "주 페이지와 일 페이지를 열면 선택한 시간이 맨 위에 와요. 그보다 이른 시간과 일 페이지 ‘메모’의 위쪽은 종이를 손가락으로 아래로 당기면 보여요(‘손가락으로 쓰기’가 켜져 있으면 두 손가락으로). 그곳에 일정이나 손글씨, 삽입한 사진 등이 있으면 위쪽 가장자리에 ▲가 나타나요. 종이와 손글씨의 위치는 그대로예요. 이 설정은 기기마다 따로 저장해요."
+    },
+    "settings.startHour.title": {
+      "jaSha1": "df9cdcfb5e",
+      "text": "하루 시작 시간"
     },
     "settings.sync.header": {
       "jaSha1": "efacc27bc2",
@@ -2580,6 +2664,18 @@
     "toast.readOnly": {
       "jaSha1": "b4a0045460",
       "text": "보기 전용이에요. 쓰기, 지우기, 일정 만들기는 구독이 필요해요"
+    },
+    "toast.readOnly.trial.one": {
+      "jaSha1": "57375e9468",
+      "text": "처음 %@일은 무료로 쓸 수 있어요"
+    },
+    "toast.readOnly.trial.other": {
+      "jaSha1": "57375e9468",
+      "text": "처음 %@일은 무료로 쓸 수 있어요"
+    },
+    "toast.readOnly.kept": {
+      "jaSha1": "a63ced8421",
+      "text": "쓴 손글씨는 그대로 남아 있어요. 이어서 쓰려면 구독을 선택해 주세요"
     },
     "toast.strokeBudget.full": {
       "jaSha1": "6b0edb3d70",

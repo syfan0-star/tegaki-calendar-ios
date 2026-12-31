@@ -325,6 +325,10 @@
       "jaSha1": "1aaec544c9",
       "text": "Pas encore d’écriture manuscrite"
     },
+    "day.spoken.early": {
+      "jaSha1": "d02940ed5c",
+      "text": "évènements, écriture manuscrite ou éléments insérés avant %@"
+    },
     "day.spoken.ink": {
       "jaSha1": "b279250395",
       "text": "écriture manuscrite"
@@ -1294,8 +1298,8 @@
       "text": "Votre achat a été remboursé ou annulé."
     },
     "kit.plan.note.unknown": {
-      "jaSha1": "9a244ec99d",
-      "text": "L’état de votre achat n’a pas pu être vérifié. La vérification se fera automatiquement une fois la connexion rétablie."
+      "jaSha1": "00e82f866e",
+      "text": "L’état de votre achat n’a pas pu être vérifié. Rouvrez l’app avec une connexion Internet et il sera vérifié de nouveau."
     },
     "kit.plan.paymentPath": {
       "jaSha1": "f6b64195fa",
@@ -1441,9 +1445,25 @@
       "jaSha1": "95a3390dcc",
       "text": "S’abonner"
     },
+    "notice.readOnly.trial": {
+      "jaSha1": "22ca882f0e",
+      "text": "Essai gratuit"
+    },
+    "notice.readOnly.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Détails"
+    },
     "notice.readOnly.text": {
       "jaSha1": "183091940d",
       "text": "Lecture seule. Abonnez-vous pour écrire à la main et créer des évènements."
+    },
+    "notice.readOnly.free": {
+      "jaSha1": "1cdd1c471e",
+      "text": "Lecture seule. Consulter et exporter reste possible."
+    },
+    "notice.readOnly.unchecked": {
+      "jaSha1": "7f7b5de79a",
+      "text": "Lecture seule. L’état de votre achat n’a pas pu être vérifié."
     },
     "onboarding.access.text": {
       "jaSha1": "d52dcfe96c",
@@ -1537,6 +1557,14 @@
       "jaSha1": "31aad514fb",
       "text": "Rien ne peut être inséré sur la page de l’année. Utilisez une page du jour, de la semaine ou du mois"
     },
+    "paywall.after.kept": {
+      "jaSha1": "7753209f14",
+      "text": "Si vous résiliez, ce que vous avez écrit est conservé."
+    },
+    "paywall.feeReason": {
+      "jaSha1": "559bf10f1b",
+      "text": "Le prix des abonnements sert à adapter l’app aux nouvelles versions d’iOS et à continuer de l’améliorer. C’est pour cela qu’elle n’est pas proposée en achat unique."
+    },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
       "text": "%@. Renouvellement automatique. Résiliable à tout moment."
@@ -1581,21 +1609,13 @@
       "jaSha1": "efebe5cf89",
       "text": "L’abonnement se renouvelle automatiquement. Sauf résiliation au moins 24 heures avant la fin de la période en cours, il est renouvelé pour la même durée au même prix, et votre compte Apple est débité. Le montant est débité à la fin de l’essai gratuit. Vous pouvez résilier à tout moment dans %@ sur votre appareil. Après la résiliation, vous pouvez utiliser l’app jusqu’à la fin de la période payée."
     },
-    "paywall.feature.events": {
-      "jaSha1": "4a8d61cb9c",
-      "text": "Créer des évènements à partir de l’écriture. Créer et modifier des évènements"
-    },
-    "paywall.feature.ink": {
-      "jaSha1": "0180b3f704",
-      "text": "Écriture manuscrite (stylo, feutre, gomme, lasso)"
-    },
-    "paywall.feature.sync": {
-      "jaSha1": "11b8cc250d",
-      "text": "Synchronisation iCloud avec iPad et iPhone"
-    },
     "paywall.intro": {
-      "jaSha1": "19bd09dd43",
-      "text": "Un agenda où écrire librement avec l’Apple Pencil, directement sur le calendrier de l’iPad."
+      "jaSha1": "81e0ca6a86",
+      "text": "Un agenda où écrire librement avec l’Apple Pencil ou le doigt, directement sur le calendrier de l’iPad et de l’iPhone."
+    },
+    "paywall.keptLead": {
+      "jaSha1": "0b552a4ec4",
+      "text": "Ce que vous avez écrit est toujours là. Pour continuer à écrire, choisissez un abonnement."
     },
     "paywall.later": {
       "jaSha1": "df045200ae",
@@ -1626,8 +1646,60 @@
       "text": "Restaurer les achats"
     },
     "paywall.revokedLead": {
-      "jaSha1": "d461a8cca5",
-      "text": "Votre achat a été remboursé ou annulé. Pour utiliser de nouveau l’app, abonnez-vous."
+      "jaSha1": "91ddb8b6be",
+      "text": "Votre achat a été remboursé ou annulé. Abonnez-vous pour écrire, effacer ou créer des évènements."
+    },
+    "paywall.revokedKeptLead": {
+      "jaSha1": "25c841f06c",
+      "text": "Votre achat a été remboursé ou annulé. Ce que vous avez écrit est toujours là. Pour continuer à écrire, choisissez un abonnement."
+    },
+    "paywall.table.events": {
+      "jaSha1": "f54d95fab0",
+      "text": "Créer, modifier, supprimer des évènements"
+    },
+    "paywall.table.export": {
+      "jaSha1": "bed7b93489",
+      "text": "Exporter l’écriture manuscrite"
+    },
+    "paywall.table.sync": {
+      "jaSha1": "6879cfa870",
+      "text": "Synchro iCloud (gratuit : réception seule)"
+    },
+    "paywall.table.free": {
+      "jaSha1": "501451d6eb",
+      "text": "Gratuit"
+    },
+    "paywall.table.list.paid": {
+      "jaSha1": "28f59ef2e3",
+      "text": "Uniquement avec l’abonnement"
+    },
+    "paywall.table.note.trial": {
+      "jaSha1": "5323631cc4",
+      "text": "L’essai gratuit comprend tout."
+    },
+    "paywall.table.paid": {
+      "jaSha1": "44f6b4ba00",
+      "text": "Abonné"
+    },
+    "paywall.table.paste": {
+      "jaSha1": "012acc8553",
+      "text": "Insérer photos, PDF, étiquettes de texte"
+    },
+    "paywall.table.see": {
+      "jaSha1": "e435b8716e",
+      "text": "Voir évènements et écriture manuscrite"
+    },
+    "paywall.table.spoken.both": {
+      "jaSha1": "ea508029f9",
+      "text": "%@. Disponible gratuitement et avec l’abonnement"
+    },
+    "paywall.table.spoken.paid": {
+      "jaSha1": "3c8af70f6f",
+      "text": "%@. Non disponible gratuitement. Disponible avec l’abonnement"
+    },
+    "paywall.table.write": {
+      "jaSha1": "fc157d8af1",
+      "text": "Écrire à la main et effacer"
     },
     "paywall.terms": {
       "jaSha1": "5978cbf78a",
@@ -1638,8 +1710,8 @@
       "text": "Tegaki"
     },
     "paywall.trialIneligible": {
-      "jaSha1": "05b3529c54",
-      "text": "Vous n’avez pas droit à l’essai gratuit (un seul essai par compte Apple)."
+      "jaSha1": "3a92188459",
+      "text": "L’essai gratuit est disponible une fois par compte Apple."
     },
     "paywall.trialLead.one": {
       "jaSha1": "512b357b5c",
@@ -1650,8 +1722,8 @@
       "text": "Essai gratuit de %@ jours."
     },
     "paywall.trialRest": {
-      "jaSha1": "5e25c1d75b",
-      "text": " À la fin de l’essai, l’abonnement devient automatiquement payant. Si vous résiliez pendant l’essai, rien ne vous est facturé."
+      "jaSha1": "e0e47142b6",
+      "text": " À la fin de l’essai, l’abonnement devient automatiquement payant. Si vous résiliez au moins 24 heures avant la fin de l’essai, rien ne vous est facturé."
     },
     "paywall.yearlyNote.both": {
       "jaSha1": "7f2985ec8f",
@@ -2130,8 +2202,8 @@
       "text": "%@ En lecture seule, vous pouvez voir les évènements et l’écriture manuscrite, changer de page, zoomer, recevoir depuis iCloud, effacer toute l’écriture manuscrite de cet appareil, l’exporter et modifier les réglages. Abonnez-vous pour écrire, effacer ou déplacer, créer ou modifier des évènements et importer depuis la version web."
     },
     "settings.purchase.footer.trial": {
-      "jaSha1": "226bfc1627",
-      "text": "Pour résilier, allez dans %@ sur votre appareil. Après la résiliation, vous pouvez utiliser l’app jusqu’à la fin de la période. Si vous résiliez pendant l’essai, rien ne vous est facturé."
+      "jaSha1": "94b9572674",
+      "text": "Pour résilier, allez dans %@ sur votre appareil. Après la résiliation, vous pouvez utiliser l’app jusqu’à la fin de la période. Si vous résiliez au moins 24 heures avant la fin de l’essai, rien ne vous est facturé."
     },
     "settings.purchase.header": {
       "jaSha1": "234283a496",
@@ -2160,6 +2232,18 @@
     "settings.purchase.trial.other": {
       "jaSha1": "97906f141e",
       "text": "Essayer gratuitement %@ jours"
+    },
+    "settings.startHour.auto": {
+      "jaSha1": "9a06880846",
+      "text": "Automatique"
+    },
+    "settings.startHour.footer": {
+      "jaSha1": "5bf522b8f1",
+      "text": "Les pages de la semaine et du jour s’ouvrent avec l’heure choisie tout en haut. Faites glisser le papier vers le bas avec le doigt (avec deux doigts quand « Écrire au doigt » est activé) pour voir les heures précédentes et le haut des Notes de la page du jour. Un ▲ au bord supérieur indique qu’il y a des évènements, de l’écriture manuscrite ou des éléments insérés plus haut. Le papier et votre écriture manuscrite restent à leur place. Ce réglage est propre à chaque appareil."
+    },
+    "settings.startHour.title": {
+      "jaSha1": "df9cdcfb5e",
+      "text": "Début de la journée"
     },
     "settings.sync.header": {
       "jaSha1": "efacc27bc2",
@@ -2580,6 +2664,18 @@
     "toast.readOnly": {
       "jaSha1": "b4a0045460",
       "text": "Lecture seule. Abonnez-vous pour écrire, effacer ou créer des évènements"
+    },
+    "toast.readOnly.trial.one": {
+      "jaSha1": "57375e9468",
+      "text": "Vous pouvez l’essayer gratuitement le premier jour (%@)"
+    },
+    "toast.readOnly.trial.other": {
+      "jaSha1": "57375e9468",
+      "text": "Vous pouvez l’essayer gratuitement les %@ premiers jours"
+    },
+    "toast.readOnly.kept": {
+      "jaSha1": "a63ced8421",
+      "text": "Ce que vous avez écrit est toujours là. Pour continuer à écrire, choisissez un abonnement"
     },
     "toast.strokeBudget.full": {
       "jaSha1": "6b0edb3d70",

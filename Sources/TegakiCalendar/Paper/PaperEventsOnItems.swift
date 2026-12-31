@@ -139,7 +139,9 @@ struct PaperEventsSplit {
             // A box's ring lies half outside its frame; so does a slab's edge.
             let ring = relief.map { ReliefPaper.edgeReach($0, zoom: zoom) } ?? PaperText.hairline(zoom)
             func ringed(_ frame: CGRect) -> CGRect { frame.isEmpty ? .zero : frame.insetBy(dx: -ring, dy: -ring) }
-            func now(_ line: NowLine?, dot: CGFloat) -> [CGRect] { line.map { [TimeGridPaper.nowLineRect($0, dotRadius: dot, zoom: zoom)] } ?? [] }
+            func now(_ line: NowLine?, dot: CGFloat) -> [CGRect] {
+                line.map { [relief == nil ? TimeGridPaper.nowLineRect($0, dotRadius: dot, zoom: zoom) : ReliefPaper.nowLinePlace($0, kind: page.kind, zoom: zoom)] } ?? []
+            }
             func shaded(_ boxes: [TimedEventBox]) -> [CGRect] {
                 boxes.map { box in
                     guard let relief, !box.frame.isEmpty else { return ringed(box.frame) }
@@ -150,9 +152,9 @@ struct PaperEventsSplit {
             switch page {
             case .month(let month):
                 shapes = month.bars.map(\.frame) + month.chips.map(\.frame)
-                rects = relief.map { relief in
-                    month.bars.map { $0.frame.isEmpty ? .zero : ReliefPaper.barPlace($0.frame, kind: .month, relief: relief, zoom: zoom) } + month.chips.map(\.frame)
-                } ?? shapes
+                rects = month.bars.map { bar in
+                    relief.map { bar.frame.isEmpty ? .zero : ReliefPaper.barPlace(bar.frame, kind: .month, relief: $0, zoom: zoom) } ?? bar.frame
+                } + month.chips.map { MonthPaper.chipPlace($0.frame, zoom: zoom) }
                 nowIndex = nil
             case .week(let week):
                 let line = now(week.layout.nowLine, dot: WeekPaper.nowDotRadius(zoom))
@@ -466,7 +468,7 @@ final class PaperEventsPiece {
     /// drawn after it, lay their ground as wide as these words (`MonthPaper.chipTextBox`), and words never seen before took a
     /// quarter of the time the pictures took. A width that is not kept by then is measured there, the same number.
     static func measureAhead(_ groups: [PaperEventsSplit.Group], zoom: CGFloat) {
-        let chips = groups.flatMap { group in group.look.chips.filter { chip in group.under.contains { $0.intersects(chip.frame) } } }
+        let chips = groups.flatMap { group in group.look.chips.filter { chip in group.under.contains { $0.intersects(MonthPaper.chipPlace(chip.frame, zoom: zoom)) } } }
         guard !chips.isEmpty else { return }
         DispatchQueue.global(qos: .userInteractive).async {
             for chip in chips { _ = MonthPaper.chipTextBox(chip, zoom: zoom) }

@@ -546,6 +546,8 @@ struct SettingsScreen: View {
         } footer: {
             Text(Self.handFooter)
         }
+        // 1.9: 「表示開始時刻」, inside `inputSections` for the same reason.
+        StartHourSettingsSection()
         // 1.8 (docs/R1_8_CONTRACT.md §3.14, §3.11): 「表示」 (「立体のマス」 and the old all-day band's handwriting), right above 「ページ」.
         ReliefSettingsSection(onBandRestore: onBandRestore)
     }
@@ -699,7 +701,8 @@ struct SettingsScreen: View {
 
     // MARK: - 購入 (M5 contract §4.3)
 
-    private var access: AccessState { store.snapshot.access }
+    /// 1.9: 「期限切れ」 only from the App Store's own answer (`ReadOnlyReader`).
+    private var access: AccessState { store.snapshot.accessForWords }
 
     /// 現在のプラン / the date row / 「購読する」 (read only) / サブスクリプションを管理 / 購入を復元, the
     /// footer (`purchaseFooter`) and the last result (`store.snapshot.message`, red when it failed).
@@ -724,7 +727,11 @@ struct SettingsScreen: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            if let title = Self.purchaseButtonTitle(access, eligible: eligible) {
+            if ReadOnlyReader(store.snapshot) == .unchecked {
+                // 1.9: who may be paying asks the App Store again, and is not told to buy. Without an answer the footer says so.
+                Button(PaywallSheet.reloadTitle) { Task { await store.refresh(reason: .check) } }
+                    .disabled(store.snapshot.phase != .idle)
+            } else if let title = Self.purchaseButtonTitle(access, eligible: eligible) {
                 Button(title, action: onShowPaywall)
             }
             // Also while read only: the place to check a cancelled subscription (M5-21).
@@ -913,6 +920,6 @@ extension SettingsScreen {
     /// Red under the footer.
     static func isFailure(_ message: StoreMessage) -> Bool {
         if case .failed = message { return true }
-        return false
+        return message == .unanswered
     }
 }

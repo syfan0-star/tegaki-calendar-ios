@@ -1,3 +1,4 @@
+import InkModel
 import Layout
 import PencilKit
 import SwiftUI
@@ -189,6 +190,209 @@ final class ReliefHeldFlipTests: XCTestCase {
         state.push(event: "a")
         XCTAssertTrue(state.rename(event: "a", to: "b"))
         XCTAssertEqual(state.stack, [.day(day, pressed: nil), .event("b")])
+    }
+
+    // MARK: The days counted later (the day index built after the card opened)
+
+    private func march(_ days: Int...) -> [ReliefCardSubject] { days.map { .day(DayKey(year: 2027, month: 3, day: $0), pressed: nil) } }
+
+    private func all(_ view: UIView) -> [UIView] { view.subviews.flatMap { [$0] + all($0) } }
+
+    /// 「2 / 7」 as the head says it now; nil while it says nothing.
+    private func counter(_ view: FlipCardHostView) -> String? {
+        all(view).compactMap { $0 as? UILabel }.first { $0.font == CardChrome.counterFont && !$0.isHidden }?.text
+    }
+
+    private func said(_ index: Int, of count: Int) -> String { L.format("card.position", L.count(index), L.count(count)) }
+
+    private func until(_ what: String, _ done: () -> Bool) async {
+        for _ in 0..<300 where !done() { try? await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(done(), what)
+    }
+
+    /// The start on a slow device: a day's card opens while the day index is not built, so it counts the shown page's days alone. Once the
+    /// index is there the open card counts the other pages' days too, on the same day with the same face, and › goes to the day it went past.
+    func testACardOpenedBeforeTheDayIndexCountsTheOtherPagesDaysOnceItIsBuilt() async throws {
+        let (window, controller, view) = try rig()
+        defer { window.isHidden = true }
+        controller.reduceMotion = { true }
+        typealias T = ReliefDayIndexTests
+        let days = [3, 10].map { DayKey(year: 2027, month: 3, day: $0) }
+        let shown = T.page("m1-2027-03", days.enumerated().map { T.stroke($0.offset + 1, cell: .day($0.element)) })
+        let others = [T.page("d-2027-03-05", [T.stroke(11, cell: .grid)]), T.page("d-2027-03-20", [T.stroke(12, cell: .grid)])]
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ReliefHeldFlipTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let index = ReliefDayIndex(fileURL: folder.appendingPathComponent("relief-days.json"), source: CountingPages([shown] + others), clock: { 1_900_000_000_000 })
+        let paper = MonthLayoutEngine.layout(MonthLayoutInput(month: YearMonth(year: 2027, month: 3), events: [], inkBottoms: [:], now: Date(timeIntervalSince1970: 1_803_000_000), weekStart: .monday))
+        // As the screen counts them, and as it hears the index (`CalendarRootScreen.reliefSteps`, `reliefObservers`).
+        let steps = { ReliefSteps.days(of: paper, holding: .every(events: [], pages: [shown], table: index.isBuilt ? index.table : nil, weekStart: .monday)) }
+        let told = NotificationCenter.default.addObserver(forName: ReliefDayIndex.didChange, object: index, queue: .main) { _ in
+            MainActor.assumeIsolated { controller.daysChanged { _ in steps() } }
+        }
+        defer { NotificationCenter.default.removeObserver(told) }
+
+        XCTAssertTrue(controller.open(ReliefCardOpening(subject: march(10)[0], source: .slab, from: nil, steps: steps())))
+        await until("the card is open") { controller.state.phase == .open }
+        view.layoutIfNeeded()
+        XCTAssertEqual(counter(view), said(2, of: 2), "the shown page's days alone")
+        await index.start()
+        await until("the other pages' days are counted") { controller.state.steps.count == 4 }
+        view.layoutIfNeeded()
+        XCTAssertEqual(counter(view), said(3, of: 4))
+        XCTAssertEqual(controller.state.stack, march(10), "the same day")
+        XCTAssertEqual(controller.facesMade, 1, "the same face")
+        controller.input(.stepButton(.previous))
+        XCTAssertEqual(controller.state.stack, march(5), "the day ‹ went past")
+        controller.closeNow()
+    }
+
+    /// Nothing changed: nothing is published (the screen is not drawn again), nothing moves. An event's card has no days to count.
+    func testDaysThatAreTheSameTellNobody() async throws {
+        let (window, controller, _) = try rig()
+        defer { window.isHidden = true }
+        controller.reduceMotion = { true }
+        controller.open(ReliefCardOpening(subject: march(3)[0], source: .slab, from: nil, steps: march(3, 5)))
+        await until("the card is open") { controller.state.phase == .open }
+        var told = 0, asked = 0
+        let watch = controller.objectWillChange.sink { told += 1 }
+        defer { watch.cancel() }
+        for _ in 0..<5 { controller.daysChanged { _ in asked += 1; return self.march(3, 5) } }
+        await until("counted") { !controller.countsDays }
+        XCTAssertEqual([asked, told], [1, 0], "many pages at once are counted once")
+        controller.daysChanged { _ in asked += 1; return self.march(5, 7) }
+        await until("counted") { !controller.countsDays }
+        XCTAssertEqual([asked, told], [2, 0], "without the card's day among them the old ones stay")
+        controller.closeNow()
+        controller.daysChanged { _ in self.march(3, 5) }
+        XCTAssertFalse(controller.countsDays, "no card")
+        controller.open(ReliefCardOpening(subject: .event("e"), source: .box, from: nil, steps: [.event("e")]))
+        controller.daysChanged { _ in self.march(3, 5) }
+        XCTAssertFalse(controller.countsDays, "an event's card steps along the page's events")
+        controller.closeNow()
+    }
+
+    /// The days come while the card turns over, while a hand is on it and while it closes: it takes them when it lies still, and a closing
+    /// card not at all. In no frame does it leave its place.
+    func testTheDaysWaitUntilTheCardRests() async throws {
+        let (window, controller, view) = try rig()
+        defer { window.isHidden = true }
+        let slab = CGRect(x: 100, y: 200, width: 120, height: 60)
+        let card = { try XCTUnwrap(view.subviews.first { $0.accessibilityIdentifier == "card.day" }) }
+        controller.open(ReliefCardOpening(subject: march(3)[0], source: .slab, from: slab, steps: march(3, 5)))
+        XCTAssertTrue(controller.isTurning)
+        controller.daysChanged { _ in self.march(1, 3, 5) }
+        var turning = 0
+        while controller.isTurning {
+            XCTAssertEqual(controller.state.steps.count, 2, "not while it turns")
+            turning += 1
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertGreaterThan(turning, 10)
+        await until("it lies still") { controller.state.steps.count == 3 }
+        view.layoutIfNeeded()
+        XCTAssertEqual(counter(view), said(2, of: 3))
+
+        // A finger on the content.
+        let scroll = try XCTUnwrap(all(view).compactMap { $0 as? CardScrollView }.first), place = try card().frame
+        let touch: Set<UITouch> = [UITouch()]
+        scroll.tracker.touchesBegan(touch, with: UIEvent())
+        controller.daysChanged { _ in self.march(1, 2, 3, 5) }
+        try await Task.sleep(for: .seconds(0.4))
+        XCTAssertEqual(controller.state.steps.count, 3, "not under a finger")
+        scroll.tracker.touchesEnded(touch, with: UIEvent())
+        await until("let go") { controller.state.steps.count == 4 }
+        view.layoutIfNeeded()
+        XCTAssertEqual(try card().frame, place, "the card stays where it is")
+        XCTAssertEqual(controller.facesMade, 1)
+
+        // The step to a neighbour runs.
+        controller.step(.next)
+        XCTAssertEqual(view.isAtRest, false)
+        controller.daysChanged { _ in self.march(3, 5) }
+        XCTAssertEqual(controller.state.steps.count, 4)
+        await until("the neighbour lies there") { controller.state.steps.count == 2 }
+        XCTAssertTrue(view.isAtRest)
+        XCTAssertEqual(controller.state.stack, march(5))
+
+        // It closes: nothing. The next card has its own days.
+        controller.daysChanged { _ in XCTFail("a closing card counts nothing"); return self.march(1, 5) }
+        controller.close()
+        XCTAssertEqual(controller.state.phase, .closing)
+        controller.daysChanged { _ in XCTFail("a closing card counts nothing"); return self.march(1, 5) }
+        await until("closed") { controller.state.phase == .closed && !controller.countsDays }
+        controller.open(ReliefCardOpening(subject: march(5)[0], source: .slab, from: nil, steps: march(5, 7, 9)))
+        XCTAssertEqual(controller.state.position?.count, 3)
+        controller.closeNow()
+    }
+
+    // MARK: The first card (its first layout and the keys take long the first time)
+
+    private final class Asked { var count = 0 }
+
+    /// A content that counts how often its size is asked and tells its height, as the card's does.
+    private struct Told: Layout {
+        let asked: Asked
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            asked.count += 1
+            return CGSize(width: proposal.width ?? 300, height: 640)
+        }
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            for view in subviews { view.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+        }
+    }
+
+    /// The face made in the double tap's wait is laid out there, a turn after the finger's own; one a second touch dropped is not. The card
+    /// that opens with it is the card of an opening without it: its content tells its height after the opening, not into the wait.
+    func testTheFaceMadeInTheWaitIsLaidOutThereToo() async throws {
+        let (window, controller, view) = try rig()
+        defer { window.isHidden = true }
+        controller.reduceMotion = { true }
+        let asked = Asked()
+        controller.content = { _, actions in
+            AnyView(Told(asked: asked) { GeometryReader { size in Color.clear.onAppear { actions.contentHeight(size.size.height) } } })
+        }
+        let frame = { try XCTUnwrap(view.subviews.first { $0.accessibilityIdentifier == "card.day" }).frame }
+        controller.open(ReliefCardOpening(subject: march(3)[0], source: .slab, from: nil))
+        await until("open") { controller.state.phase == .open }
+        let without = try frame()
+        XCTAssertGreaterThan(without.height, 640)
+        controller.closeNow()
+
+        controller.uptime = { 5.35 }
+        asked.count = 0
+        controller.prepare(march(3)[0], liftedAt: 5)
+        controller.touchBegan(at: 5.2)
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(asked.count, 0, "a double tap: nothing is laid out for it")
+        controller.uptime = { 6.35 }
+        controller.prepare(march(3)[0], liftedAt: 6)
+        XCTAssertEqual(asked.count, 0, "not in the finger's own turn")
+        await until("laid out in the wait") { asked.count > 0 }
+        XCTAssertTrue(view.isHidden)
+        let made = controller.facesMade
+        controller.open(ReliefCardOpening(subject: march(3)[0], source: .slab, from: nil))
+        await until("open") { controller.state.phase == .open }
+        XCTAssertEqual(controller.facesMade, made)
+        XCTAssertEqual(try frame(), without)
+        controller.closeNow()
+    }
+
+    /// The keys (Esc, ⌘Z) are the card's just after it began to turn, long before it lies: taken before, they kept the first card waiting.
+    func testTheKeysAreTheCardsOnceItTurns() async throws {
+        let (window, controller, view) = try rig()
+        defer { window.isHidden = true }
+        controller.open(ReliefCardOpening(subject: march(3)[0], source: .slab, from: CGRect(x: 100, y: 200, width: 120, height: 60)))
+        XCTAssertFalse(view.isFirstResponder)
+        await until("the card has the keys") { view.isFirstResponder }
+        XCTAssertTrue(controller.isTurning)
+        controller.input(.escape)
+        XCTAssertEqual(controller.state.phase, .closing)
+        controller.closeNow()
+        XCTAssertFalse(view.isFirstResponder)
+        controller.open(ReliefCardOpening(subject: march(3)[0], source: .slab, from: nil))
+        controller.closeNow()
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(view.isFirstResponder, "closed before: nothing is taken")
     }
 
     // MARK: The paper's place

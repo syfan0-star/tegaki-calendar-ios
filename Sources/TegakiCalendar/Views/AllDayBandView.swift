@@ -248,13 +248,15 @@ struct AllDayBandView: View {
         let cover: CGFloat = 0.5
         // The sides where the bar runs over the week's edge (a day's bar ends inside its column).
         let goesOn: Edge.Set = page.band.kind == .day ? [] : [bar.continuesLeft ? .leading : [], bar.continuesRight ? .trailing : []]
-        return Text(bar.title)
-            .font(.system(size: metrics.text, weight: .semibold))
+        let title = Self.barTitle(bar.title, width: barWidth, size: metrics.text, stripe: stripe, least: 1.5)
+        return Text(title.text)
+            .font(.system(size: title.size, weight: .semibold))
             .foregroundStyle(Color(uiColor: tint.text))
             .lineLimit(1)
             .truncationMode(.tail)
-            .padding(.leading, Self.textPad + stripe)
-            .padding(.trailing, Self.textPad)
+            .fixedSize(horizontal: title.isShort, vertical: false)
+            .padding(.leading, title.leading)
+            .padding(.trailing, title.isShort ? 0 : Self.textPad)
             .frame(width: barWidth + 2 * cover, height: max(0, metrics.lane + 2 * cover - side), alignment: .leading)
             .background(alignment: .leading) {
                 Rectangle().fill(Color(uiColor: tint.event)).frame(width: stripe + cover)
@@ -318,21 +320,23 @@ struct AllDayBandView: View {
     /// a language whose word does not fit the gutter takes the short form, or shows nothing; ja is
     /// 1.1's, also where the gutter cuts it. 1.3: in every page's time column of the window, and on the
     /// joined path only where it fits whole (`spanGutterLabel`; a cut 「終日」 in each of 9 narrow gutters
-    /// would be a row of marks).
+    /// would be a row of marks). With the relief on: a whole word or nothing, in every language (`allDayWord`).
     @ViewBuilder
     private func gutterLabel(_ page: PlacedBand, joined: Bool, _ metrics: AllDayBandMetrics.Metrics) -> some View {
         let gutterWidth = max(0, viewport.width(ofPaper: page.band.gutter))
-        let label = joined
-            ? Self.spanGutterLabel(widthPoints: gutterWidth, language: L.language)
-            : PaperWords.allDayLabel(widthPoints: gutterWidth, fontSize: AllDayBandMetrics.labelPoints, L.language)
-        if let label = label {
-            Text(label)
-                .font(.system(size: AllDayBandMetrics.labelPoints))
+        // 1.8: with the relief on the whole word, smaller in a narrow column, as the hours under it are; the same rule joined or not.
+        let pad = relief == nil ? Self.textPad : min(Self.textPad, gutterWidth * 0.12), plain = AllDayBandMetrics.labelPoints
+        let label: (word: String, size: CGFloat)? = relief != nil
+            ? PaperWords.allDayWord(room: gutterWidth - pad, fontSize: plain, L.language)
+            : (joined ? Self.spanGutterLabel(widthPoints: gutterWidth, language: L.language)
+                : PaperWords.allDayLabel(widthPoints: gutterWidth, fontSize: plain, L.language)).map { ($0, plain) }
+        if let label {
+            Text(label.word)
+                .font(.system(size: label.size))
                 .foregroundStyle(ink3)
                 .lineLimit(1)
-                // 1.8: with the relief on the whole word, smaller in a narrow column, as the hours under it are.
-                .minimumScaleFactor(relief == nil ? 1 : 0.5)
-                .padding(.trailing, relief == nil ? Self.textPad : min(Self.textPad, gutterWidth * 0.12))
+                .fixedSize(horizontal: relief != nil, vertical: false)
+                .padding(.trailing, pad)
                 .frame(width: gutterWidth, height: metrics.lane, alignment: .trailing)
                 .clipped()
                 .accessibilityHidden(true)
@@ -358,15 +362,18 @@ struct AllDayBandView: View {
         let shape = Self.barShape(bar)
         let fill = Color(uiColor: PaperPalette.color(hex: bar.colorHex))
         let text = Color(uiColor: PaperPalette.readableText(on: bar.colorHex))
+        let title = Self.barTitle(bar.title, width: barWidth, size: metrics.text)
         return Button {
             onBarTap(bar.eventId)
         } label: {
-            Text(bar.title)
-                .font(.system(size: metrics.text, weight: .semibold))
+            Text(title.text)
+                .font(.system(size: title.size, weight: .semibold))
                 .foregroundStyle(text)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .padding(.horizontal, Self.textPad)
+                .fixedSize(horizontal: title.isShort, vertical: false)
+                .padding(.leading, title.leading)
+                .padding(.trailing, title.isShort ? 0 : Self.textPad)
                 .frame(width: barWidth, height: metrics.lane, alignment: .leading)
                 .background(shape.fill(fill))
                 .clipShape(shape)
@@ -378,6 +385,50 @@ struct AllDayBandView: View {
         .modifier(BandBarSpoken(eventId: bar.eventId, open: onBarSpokenOpen, content: onBarSpokenContent))
         .offset(x: x, y: metrics.laneTop(bar.lane))
     }
+
+    /// What a bar says of its title in `width` pt, the event's `stripe` at its left end.
+    struct BarTitle: Equatable {
+        var text: String
+        var size: CGFloat
+        var leading: CGFloat
+        /// Laid out as wide as it is, not cut to the bar with 「…」.
+        var isShort = false
+    }
+
+    /// The whole title, or cut at the bar's end with 「…」, as ever, unless that leaves hardly a letter of it: under `least` times the type's size
+    /// of letters (0: none at all, as in 1.2.3's bars), or none. Up to 1.8 the bars of a narrow week said 「…」 and nothing else. There the title
+    /// goes to the bar's edges, whole where a little smaller does (`shortTitleLeast`), else as many whole letters as there is room for, without
+    /// a 「…」 that would take the place of two of them; in a bar too narrow for one its first letter, as small as it can be read.
+    static func barTitle(_ title: String, width: CGFloat, size: CGFloat, stripe: CGFloat = 0, least: CGFloat = 0) -> BarTitle {
+        let usual = BarTitle(text: title, size: size, leading: textPad + stripe), room = width - 2 * textPad - stripe
+        func wide(_ text: String, _ size: CGFloat) -> CGFloat { PaperText.keptWidth(of: text, font: .systemFont(ofSize: size, weight: .semibold)) }
+        // A page's bars are asked at every step of a pinch: a wide bar's title is not measured.
+        guard width.isFinite, width > 0, room < size * 6, let first = title.first, wide(title, size) > room else { return usual }
+        // The longest start of the title in `room`, `more` after it.
+        func start(_ room: CGFloat, _ more: String) -> String {
+            var kept = ""
+            for letter in title.prefix(24) {
+                guard wide(kept + String(letter) + more, size) <= room else { break }
+                kept.append(letter)
+            }
+            return kept
+        }
+        let kept = start(room, "…")
+        if !kept.isEmpty, wide(kept, size) >= size * least { return usual }
+        let leading = stripe + shortTitlePad, all = width - leading - 1
+        if let smaller = stride(from: size, through: min(size, shortTitleLeast), by: -0.5).first(where: { wide(title, $0) <= all }) {
+            return BarTitle(text: title, size: smaller, leading: leading, isShort: true)
+        }
+        let whole = start(all, "")
+        if !whole.isEmpty { return BarTitle(text: whole, size: size, leading: leading, isShort: true) }
+        let letter = String(first), small = stride(from: size, to: leastTitle, by: -0.5).first { wide(letter, $0) <= all } ?? leastTitle
+        return BarTitle(text: letter, size: small, leading: leading, isShort: true)
+    }
+
+    /// Before a title that goes to its bar's edges (pt), the least size of a whole one there, and of a single letter.
+    static let shortTitlePad: CGFloat = 2.5
+    static let shortTitleLeast: CGFloat = 9
+    static let leastTitle: CGFloat = 6
 
     // MARK: - Helpers
 

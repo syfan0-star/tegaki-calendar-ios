@@ -1583,8 +1583,8 @@
    "back": "復元する購入がありません。購入に使った Apple アカウントでログインしているか確かめてください"
   },
   "store.offline": {
-   "text": "Keine Verbindung zum App Store. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut",
-   "back": "App Store に接続できません。接続を確かめてもう一度お試しください"
+   "text": "App Store nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut",
+   "back": "App Store に届きません。接続を確かめてもう一度お試しください"
   },
   "store.pending": {
    "text": "Warten auf Genehmigung. Nach der Genehmigung ist die App automatisch nutzbar",

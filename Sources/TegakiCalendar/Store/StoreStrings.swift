@@ -54,6 +54,8 @@ enum StoreStrings {
             return pending
         case .productsUnavailable:
             return productsUnavailable
+        case .unanswered:
+            return offline
         case .failed(let text):
             return text
         }

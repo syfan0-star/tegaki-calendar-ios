@@ -66,7 +66,7 @@
     },
     "allday.label.short": {
       "args": [],
-      "comment": "allday.label が入らないときの短い形。10 pt で 24 pt（2.4 em）以内（F-7）。ja はこの形を使わない（1.1 の道で allday.label を切れたまま出す）",
+      "comment": "allday.label が入らないときの短い形。10 pt で 24 pt（2.4 em）以内（F-7）。切れた語に見える語（英語の All など）は使わず、一語で読める語にする。ja はこの形を使わない（1.1 の道で allday.label を切れたまま出す）",
       "glossary": [
         "終日"
       ],

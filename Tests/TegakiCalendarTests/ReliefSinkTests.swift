@@ -396,6 +396,25 @@ final class ReliefSinkTests: XCTestCase {
         XCTAssertEqual(rig.controller.state.from, long)
     }
 
+    /// 1.9: a bar whose tap waits for the next stroke is pressed in as the finger lifts, with its own corners, and its card comes from the
+    /// middle as before.
+    func testABarIsPressedInAndItsCardComesFromTheMiddle() throws {
+        let slab = self.slab
+        let rig = try rig { _ in ReliefSinkPlace(subject: .event("bar"), rect: slab, corner: AllDayBandView.barCorner) }
+        defer { rig.controller.closeNow(); rig.window.isHidden = true }
+        rig.controller.sink.fingerWrites = { true }
+        rig.finger(.began(id: 1, kind: .finger, at: at, time: rig.clock.now))
+        XCTAssertNil(rig.view.pressed, "a finger that may write sinks by its tap alone")
+        rig.finger(.ended(id: 1, kind: .finger, at: at, time: rig.clock.now + 0.06, cancelled: false))
+        XCTAssertNotNil(rig.view.pressed)
+        XCTAssertEqual(rig.controller.sink.place?.corner, 4)
+        rig.clock.go(to: rig.clock.now + 0.42)
+        XCTAssertNotNil(rig.view.pressed, "until the tap is told")
+        XCTAssertTrue(rig.controller.open(ReliefCardOpening(subject: .event("bar"), source: .bar, from: nil)))
+        XCTAssertNil(rig.controller.state.from)
+        XCTAssertNil(rig.view.pressed)
+    }
+
     // MARK: The watch and the screen
 
     /// The watch tells each change before its signals: a short tap's slab sinks before its card's face is built.
@@ -419,6 +438,9 @@ final class ReliefSinkTests: XCTestCase {
                      "card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }",
                      "ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting), ReliefPaperPlace.rests(in: window)",
                      "card.sink.fingerWrites = { allowFinger && !readOnly }",
+                     // 1.9: a bar sinks, and its face is built, only where its tap waits.
+                     "if tapWaitsForAStroke, let bar = BandInkContainer.bar(at: point, in: window) { return ReliefSinkPlace(subject: .event(bar.eventId), rect: bar.rect, corner: AllDayBandView.barCorner) }",
+                     "if tapWaitsForAStroke, let bar = BandInkContainer.bar(at: point, in: window) { return .event(bar.eventId) }",
                      // The lasso and 予定 with 「指でも書く」 take the fingers' taps: no slab sinks and no face is built ahead (R1 n1).
                      "private var reliefToolTakesFingers: Bool { tool.isOverlayTool && allowFinger && !readOnly }",
                      "guard !reliefToolTakesFingers, ReliefSink.may(", "guard ReliefChoice.buildsFacesAhead, !reliefToolTakesFingers else { return }"] {

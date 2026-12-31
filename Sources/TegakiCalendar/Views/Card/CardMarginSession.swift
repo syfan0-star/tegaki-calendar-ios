@@ -217,7 +217,7 @@ final class CardMarginModel: ObservableObject, MarginUndoSurface {
         let strokes = drawing.strokes
         var keep = [Bool](repeating: true, count: strokes.count)
         var fresh: [Int] = []
-        for (index, stroke) in strokes.enumerated() where ledger.id(of: stroke) == nil {
+        for (index, (stroke, id)) in zip(strokes, ledger.ids(of: strokes)).enumerated() where id == nil {
             let box = StrokeGeometry.paperBounds(of: stroke)
             if CardMarginMetrics.keeps(center: CGPoint(x: box.midX, y: box.midY), maxHeightLu: maxHeightLu) {
                 fresh.append(index)

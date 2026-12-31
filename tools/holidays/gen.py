@@ -57,6 +57,9 @@ What is written (§5.2):
     supplement is deleted after its year has been compared with it.
   - CN and VN: every holiday after lastOfficialYear gets the estimated flag; CN's rule-made
     observed days after lastOfficialYear are not written (0-29).
+  - HK and MO take the library's category of the general holidays, not "public" (CATEGORIES).
+  - Two names of a day: the holiday that keeps its date first, observed days last (sort_days).
+  - Names that a law gives and the library does not have yet are set here (NAMES_BY_LAW).
   - Subdivisions are written only when they differ from the country (add / remove). A code with
     letters outside [A-Za-z0-9 ] (BR "São Paulo Capital") is written folded to ASCII ("Sao Paulo
     Capital", 0-28); its display name keeps the library's spelling.
@@ -109,6 +112,25 @@ PUBLISHED_AND_COMPARED = {"KZ": 2026, "TW": 2027}
 ESTIMATED_AFTER_NOTICE = ["CN", "VN"]
 NO_OBSERVED_AFTER_NOTICE = ["CN"]
 
+# The library's category that is a country's calendar, where that is not "public". For Hong Kong and
+# Macau "public" is only the statutory holidays of their labour laws (no Good Friday); "optional" is
+# the general holidays, the list their governments publish for every year (docs/M7B.md, section "names").
+CATEGORIES = {"HK": ("optional",), "MO": ("optional",)}
+
+# Names that the law gives and the library does not have yet: (from this year on, the library's name in
+# the country's language, only the first day of that name in the year, the names per column; a column
+# that is not listed keeps the library's). The days and their kinds stay the library's
+# (Country.name_by_law). When the library has the names itself, the run stops: delete the entry.
+# TW: the law of 2025-05-28 on memorial days and festivals (紀念日及節日實施條例, articles 5 and 6). The day
+# before New Year's Eve is a day off of its own since 2026, which the government calls 小年夜（農曆除夕前一日）
+# and the library a second 農曆除夕; and the festival of 清明日 is 清明節, no longer 民族掃墓節.
+NAMES_BY_LAW = {
+    "TW": [
+        (2026, "農曆除夕", True, {"zh_TW": "小年夜", "zh_CN": "小年夜", "en_US": "Day Before Chinese New Year's Eve"}),
+        (2026, "民族掃墓節", False, {"zh_TW": "清明節", "zh_CN": "清明节"}),
+    ],
+}
+
 # A notice that the library does not have yet (README.md, "公式の発表で足す"): one file per country,
 # <CC>-<year>.json, merged only into that country's year (Supplement, Country.check_supplement).
 SUPPLEMENTS = os.path.join(HERE, "supplements")
@@ -116,6 +138,20 @@ SUPPLEMENT_FORMAT = "tegaki-holidays-supplement/1"
 SUPPLEMENT_FILE = re.compile(r"([A-Z]{2})-([0-9]{4})\.json\Z")
 # The kinds of a supplement's days off -> the flags that day must have in the data (never an estimate).
 SUPPLEMENT_KINDS = {"holiday": 0, "observed": F_OBSERVED, "rest": F_SUBSTITUTED}
+
+# The columns whose short name of an observed day is the label's own word ("補假", "대체 휴일") and not the
+# holiday's name: these countries' calendars print the word on that day, and with the holiday's name a
+# narrow cell shows the same name on two days (TW 2026-10-09 and 10-10). Elsewhere the short name stays
+# the holiday's: a Latin label's word alone ("observed") says nothing.
+OBSERVED_SHORT_IS_THE_LABEL = {"KR": ["ko"], "TW": ["zh_TW", "zh_CN"]}
+
+# Two holidays on one day: the library sorts their names by the letters. Here a holiday that keeps its
+# date (the same month and day in this share of its years, of at least so many) comes first, then the
+# others, then the observed days and days off, each in the library's order. A narrow cell has room for
+# the first name only, and the governments' lists write them so (IT "Ognissanti" before the unity day of
+# the first Sunday of November, KR "어린이날" before "부처님오신날", CN "国庆节、中秋节").
+FIXED_DATE_SHARE = 0.9
+FIXED_DATE_YEARS = 10
 
 # coverage (0-30): the years whose number of national holidays is at least this share of the
 # median of COVERAGE_BASE.
@@ -389,6 +425,8 @@ def make(cc, subdiv, language, years=range(Y0, Y1 + 1), notes=None, static=None,
     `static` ({"static_holidays_classes": (a class,)}, a supplement's) goes to the country's class
     itself, which is what country_holidays calls with the same defaults."""
     args = dict(years=years, language=language, **kwargs)
+    if cc in CATEGORIES:
+        args["categories"] = CATEGORIES[cc]
     if subdiv is not None:
         args["subdiv"] = subdiv
     with warnings.catch_warnings(record=True) as caught:
@@ -490,6 +528,13 @@ class Labels:
         cut = [i for i in (text.find("（"), text.find(" (")) if i >= 0]
         head = text[:min(cut)].strip() if cut else ""
         return "" if "%" in head else head
+
+    def observed_word(self):
+        """The observed label without the name and the brackets around the rest ("%s（補假）" -> "補假")."""
+        word = (self.observed or "").replace("%s", "").strip(" （）()")
+        if not word:
+            raise GenError(f"the observed label {self.observed!r} has no word of its own")
+        return word
 
     def classify(self, text):
         """(flags, full, short, substituted-from text or None) of a name in this column.
@@ -639,15 +684,21 @@ class Country:
             self.labels[c].plain = frozenset(tr(m) for m in msgids)
         self.translator = Translator(self.national[self.d_col].tr, sorted(msgids))
         self.names, self.name_index, self.flags = [], {}, []
+        self.holidays = []  # name number -> the holiday's own name in the country's language
         self.shorts = {}
 
     # Name rows: (full per column, short per column, flags) -> number.
     def name_id(self, fulls, shorts, flags):
+        holiday = shorts[0]
+        if flags & F_OBSERVED:
+            words = OBSERVED_SHORT_IS_THE_LABEL.get(self.cc, ())
+            shorts = [self.labels[c].observed_word() if c in words else s for c, s in zip(self.cols, shorts)]
         key = (tuple(fulls), tuple(shorts), flags)
         if key not in self.name_index:
             self.name_index[key] = len(self.names)
             self.names.append(list(fulls))
             self.flags.append(flags)
+            self.holidays.append(holiday)
             if list(shorts) != list(fulls):
                 self.shorts[len(self.names) - 1] = list(shorts)
         return self.name_index[key]
@@ -730,6 +781,7 @@ class Country:
                 row.append((text, flags, fulls, shorts, frm))
             if row:
                 out[day] = row
+        self.sort_days(out)
         # Every translated year must hold the same names as the library's own instance of that
         # language (the days may differ: that is the observed-day order, see the docstring).
         for (col, year), counter in sorted(chosen.items()):
@@ -742,6 +794,51 @@ class Country:
                 self.stats["translation year differences"].append(
                     f"{self.cc} {col} {year}: library only {sorted((have - counter).elements())}, here only {sorted((counter - have).elements())}")
         return out
+
+    def sort_days(self, rows):
+        """Puts the names of each day of `rows` in the order of FIXED_DATE_SHARE (stable: equal ones
+        stay in the library's order)."""
+        dates = collections.defaultdict(lambda: collections.defaultdict(set))  # name -> (month, day) -> years
+        for day, row in rows.items():
+            for _, flags, _, shorts, _ in row:
+                if not flags & (F_OBSERVED | F_SUBSTITUTED):
+                    dates[shorts[0]][(day.month, day.day)].add(day.year)
+
+        def moves(name):
+            years = set().union(*dates[name].values()) if name in dates else set()
+            return len(years) < FIXED_DATE_YEARS or max(map(len, dates[name].values())) < FIXED_DATE_SHARE * len(years)
+
+        for day, row in rows.items():
+            if len(row) > 1:
+                before = [r[0] for r in row]
+                row.sort(key=lambda r: (bool(r[1] & (F_OBSERVED | F_SUBSTITUTED)), moves(r[3][0])))
+                self.stats["days whose names are in another order than the library's"] += [r[0] for r in row] != before
+
+    def name_by_law(self, raw):
+        """`raw` (region) with the names of NAMES_BY_LAW, the observed days of a renamed day too. The
+        library observes the weekend days of one name in date order (TW's New Year: the first one's
+        observed day comes first), so a name for "only the first day" goes to that day and, when it is
+        on a weekend, to the first observed day."""
+        for since, old, first, new in NAMES_BY_LAW.get(self.cc, ()):
+            years = collections.defaultdict(lambda: ([], []))  # year -> (its days of that name, their observed days)
+            for day in sorted(raw):
+                for i, (_, flags, _, shorts, _) in enumerate(raw[day]):
+                    if day.year >= since and shorts[0] == old and not flags & F_SUBSTITUTED:
+                        years[day.year][1 if flags & F_OBSERVED else 0].append((day, i))
+            for year in range(since, Y1 + 1):
+                own, observed = years[year]
+                weekend = [x for x in own if x[0].weekday() >= 5]
+                if len(own) != (2 if first else 1) or len(observed) != len(weekend):
+                    raise GenError(f"{self.cc} {year}: NAMES_BY_LAW expects {old!r} otherwise than the library has it "
+                                   f"({[str(d) for d, _ in own]}, observed {[str(d) for d, _ in observed]})")
+                for day, i in own[:1] + [o for w, o in zip(weekend, observed) if w == own[0]]:
+                    _, flags, fulls, shorts, frm = raw[day][i]
+                    shorts = [new.get(c, s) for c, s in zip(self.cols, shorts)]
+                    fulls = [(self.labels[c].observed % s if flags & F_OBSERVED else s) if c in new else f
+                             for c, f, s in zip(self.cols, fulls, shorts)]
+                    raw[day][i] = (fulls[0], flags, fulls, shorts, frm)
+                    self.stats["names set by NAMES_BY_LAW"] += 1
+        return raw
 
     def finish(self, raw):
         """Applies 0-29 (estimated after the notice; no CN observed days) and makes name numbers.
@@ -811,6 +908,7 @@ class Country:
         cc = self.cc
         raw_national = self.region(self.national)
         self.check_estimated(raw_national)
+        raw_national = self.name_by_law(raw_national)
         national = self.finish(raw_national)
         nat_default = self.national[self.d_col]
         workdays = sorted(d for d in nat_default.weekend_workdays if Y0 <= d.year <= Y1)
@@ -833,7 +931,7 @@ class Country:
             insts = self.instances(library_code)
             if sorted(d for d in insts[self.d_col].weekend_workdays if Y0 <= d.year <= Y1) != workdays:
                 self.stats["subdivisions whose working weekends differ (not written)"].append(f"{cc}-{data_code}")
-            sub = self.finish(self.region(insts))
+            sub = self.finish(self.name_by_law(self.region(insts)))
             add, add_from, remove = [], [], []
             for day in sorted(set(sub) | set(national)):
                 n_texts = [t for t, _, _ in national.get(day, [])]
@@ -865,9 +963,9 @@ class Country:
                                        "local": not bool(ISO_LIKE.match(data_code))})
 
         per_year = collections.Counter(day.year for day, row in national.items() for _ in row)
-        # coverage counts the holidays of a year, not its days: the distinct short names in the
-        # default language, without the substituted days off (an observed day has the short name
-        # of its holiday, a three-day festival is one holiday). Counting days would end the
+        # coverage counts the holidays of a year, not its days: the distinct names in the default
+        # language, without the substituted days off (an observed day counts as its holiday, a
+        # three-day festival is one holiday). Counting days would end the
         # coverage of a notice country at its last official year (its working-weekend swaps are
         # known only up to there, so CN 2028 would read "no data" instead of "before the notice",
         # 0-29) and of TW at 2021 (2022 simply had fewer swapped days).
@@ -875,7 +973,7 @@ class Country:
         for day, row in national.items():
             for _, nid, _ in row:
                 if not self.flags[nid] & F_SUBSTITUTED:
-                    holidays_per_year[day.year].add(self.shorts.get(nid, self.names[nid])[0])
+                    holidays_per_year[day.year].add(self.holidays[nid])
         coverage = coverage_range(collections.Counter({y: len(v) for y, v in holidays_per_year.items()}))
 
         record = {

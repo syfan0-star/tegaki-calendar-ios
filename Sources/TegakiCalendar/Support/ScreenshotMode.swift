@@ -122,6 +122,10 @@ import UIKit
 /// store-shots.yml passes it, on its week and day photos, which it opens scrolled to 7:30 with `--screenshot-offset`): the
 /// store's week and day pages add handwriting in the free memo below 24:00, and the day a little in its memo column at
 /// 9:00–13:00, after the store's own strokes (`storeInkPage(…memo:)`, `ScreenshotStoreInk.swift`). Nothing else changes.
+/// 1.9: `--screenshot-store-whole-year` (`storeWholeYear`, a flag, read only with `--screenshot-store-ink`; only store-shots.yml
+/// passes it, on all its photos): on the year's photo the 16th has two of its four all-day events, so the year's rows are all of
+/// one height and the last one, the 31st's, is whole (`wholeYearLeavesOut`). The other photos keep the four: the store's
+/// handwriting stands beside them (`Config.wholeYear`).
 ///
 /// 1.5 (docs/R1_5_CONTRACT.md §2.1, §5.6, §6.5, 0i-24): two arguments, both off unless given, so without them every photo, UI
 /// test and fixture is what 1.4.4 made: `--screenshot-event-writes` (`eventWrites`, the UI tests of the finger only: the demo
@@ -165,6 +169,10 @@ import UIKit
 /// `Sheet` (its 11 cases are fixed, F-4). No tip of TipKit shows in the screenshot procedure (`launchConfig`). Nor does the row that
 /// offers the former all-day band's handwriting, but with `--screenshot-band-restore` (`bandRestore`, `ofTheOldBand`).
 /// `--screenshot-ink-stall <ms>` (`inkStall`, `InkStaysUITests` alone): the main thread stands still that long after each stroke.
+///
+/// 1.9: one argument, off unless given, so without it every photo, UI test and fixture is what 1.8 made: `--screenshot-start-hour
+/// <0-12>` (`startHour`): 設定 「表示開始時刻」 in memory for this launch (`StartHourChoice.atLaunch`; the device's own is never read).
+/// `--screenshot-offset` and `--screenshot-offset-x` place the paper whatever it says. The demo then has one event at 5:00 (`demoEvents`).
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -510,6 +518,12 @@ enum ScreenshotMode {
         /// below 24:00 (and the day in its memo column at 9:00–13:00), after their own strokes (`storeInkPage(…memo:)`). Without
         /// `storeInk` it changes no page.
         var storeMemo: Bool = false
+        /// 1.9: `--screenshot-store-whole-year`, a flag: with `storeInk`, the demo of the year's photo leaves out two of the 16th's four
+        /// all-day events (`wholeYearLeavesOut`). Without `storeInk` it changes no event.
+        var storeWholeYear: Bool = false
+        /// `storeWholeYear` on the year's own photo. On the month's the other events of that week would move up two lanes, the 13th's
+        /// under the store's handwriting, and the span's page would show less of the days.
+        var wholeYear: Bool { storeWholeYear && page == .year }
 
         // 1.5 (docs/R1_5_CONTRACT.md §2.1, §5.6, §6.5, 0i-24). Off by default: the Config of every earlier argument is the same
         // value as before.
@@ -543,6 +557,10 @@ enum ScreenshotMode {
         /// `--screenshot-ink-stall <ms>`: how long the main thread stands still after PencilKit's End (`InkStays.lifted`), at most 1 s; 0
         /// (no value or a wrong one) = not at all.
         var inkStall: TimeInterval = 0
+
+        // 1.9. Nil by default: the Config of every earlier argument is the same value as before.
+        /// `--screenshot-start-hour <0-12>`: the hour a week or a day opens at (`StartHourChoice`); nil (no value or a wrong one) = 「自動」.
+        var startHour: Int? = nil
 
         /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`) with `--screenshot-event-writes` only
         /// (docs/R1_5_CONTRACT.md §2.1, §3.10, 0i-24; `--screenshot-drag` alone does not make it, so `demoEventState` and
@@ -759,6 +777,8 @@ enum ScreenshotMode {
         let overflow = arguments.contains("--screenshot-overflow")
         // r15: the store's free memo (a flag; it acts only with --screenshot-store-ink).
         let storeMemo = arguments.contains("--screenshot-store-memo")
+        // 1.9: the store's year with its last row whole (a flag; it acts only with --screenshot-store-ink).
+        let storeWholeYear = arguments.contains("--screenshot-store-whole-year")
 
         // 1.5 (docs/R1_5_CONTRACT.md §2.1, §6.5): the writable demo (a flag) and the finger's photo state (an unknown value is nil).
         let eventWrites = arguments.contains("--screenshot-event-writes")
@@ -794,14 +814,21 @@ enum ScreenshotMode {
         if let index = arguments.firstIndex(of: "--screenshot-ink-stall"), index + 1 < arguments.count, let ms = Int(arguments[index + 1]) {
             inkStall = TimeInterval(min(max(ms, 0), 1000)) / 1000
         }
+        // 1.9: the hour a week or a day opens at. A missing or unknown value is nil.
+        var startHour: Int?
+        if let index = arguments.firstIndex(of: "--screenshot-start-hour"), index + 1 < arguments.count,
+           let hour = Int(arguments[index + 1]), StartHourChoice.hours.contains(hour) {
+            startHour = hour
+        }
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
                       hand: hand, palette: palette, paletteDrag: paletteDrag, zoomFit: zoomFit, paletteMenu: paletteMenu,
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
-                      spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo,
+                      spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo, storeWholeYear: storeWholeYear,
                       eventWrites: eventWrites, drag: drag, repeatShot: repeatShot, dateShot: dateShot,
-                      relief: relief, card: card, bandInk: bandInk, bandRestore: bandRestore, inkStall: inkStall)
+                      relief: relief, card: card, bandInk: bandInk, bandRestore: bandRestore, inkStall: inkStall,
+                      startHour: startHour)
     }
 
     /// 1.6 (docs/R1_6_CONTRACT.md §3.12, 0m-12): the count `create-weekly` starts with (the sheet's default count, 回数 10).
@@ -1054,8 +1081,13 @@ enum ScreenshotMode {
     /// `monthTall` (1.4.3, docs/R1_4_3_CONTRACT.md §2.1, §12.5; by default `--screenshot-month-tall`, so false in normal use
     /// and in the tests) adds, after every event above (so no id moves), `monthTallEvents`: all-day events on the 18th of
     /// the next month, a day no grid of `month` holds (neither week start), so only the right neighbour's row grows.
+    /// `startHour` (1.9; by default `--screenshot-start-hour`, so nil in normal use and in the tests): with an hour one more event, last,
+    /// 5:00–5:30 of the 7th: every other one begins at 9:00 or later, and something has to lie above the hour for its sign to show.
+    /// `wholeYear` (1.9; by default `--screenshot-store-whole-year` on the year's photo, so false in normal use and in the tests): read
+    /// only with `storeInk`, the events of `wholeYearLeavesOut` are not there; the others keep their ids.
     static func demoEvents(for month: YearMonth, empty: Bool = ScreenshotMode.current?.empty ?? false, language: UILanguage = L.language, storeInk: Bool = ScreenshotMode.current?.storeInk ?? false,
-                           monthTall: Bool = ScreenshotMode.current?.monthTall ?? false) -> [LayoutEvent] {
+                           monthTall: Bool = ScreenshotMode.current?.monthTall ?? false, startHour: Int? = ScreenshotMode.current?.startHour,
+                           wholeYear: Bool = ScreenshotMode.current?.wholeYear ?? false) -> [LayoutEvent] {
         if empty { return [] }
         let calendar = DayKey.deviceCalendar
         let demoCalendars = calendars(language: language)
@@ -1129,8 +1161,17 @@ enum ScreenshotMode {
         if monthTall {
             out += monthTallEvents(after: month, firstId: out.count + 1, calendars: demoCalendars, language: language)
         }
+        if startHour != nil {
+            timed(L.text("demo.event.trashDay", in: language), 7, 5, minutes: 30, in: family)
+        }
+        if storeInk && wholeYear { out.removeAll { wholeYearLeavesOut.contains($0.id) } }
         return out
     }
+
+    /// 1.9 (`--screenshot-store-whole-year`): the 16th's report and rubbish day. A row of the year holds two all-day events in its
+    /// 60 lu (`YearLayoutEngine.rowHeight`); the 16th's four made it 96, and the 13-inch photo of 1.8 ended in the 31st's numbers.
+    /// The check-up and the birthday stay.
+    static let wholeYearLeavesOut: Set<String> = ["demo-4", "demo-6"]
 
     /// 1.4.3 (`--screenshot-month-tall`, docs/R1_4_3_CONTRACT.md §2.1, §12.5): five all-day events on the 18th of the month
     /// after `month` (ids from "demo-<firstId>", titles of the demo's own words, so no new text), so that month's row of

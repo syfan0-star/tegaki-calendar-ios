@@ -133,6 +133,21 @@ enum PaperWords {
         return PaperText.naturalWidth(of: short, font: font) <= room ? short : nil
     }
 
+    /// The relief's word for the gutter of the all-day row, one rule for every language: the full form in `room` pt, at `fontSize` or a little
+    /// smaller (`allDayFullLeast`), else the short form, no smaller than can be read (`allDayLeast`; the hours under it are smaller there), else nil: never a part of a word.
+    static func allDayWord(room: CGFloat, fontSize: CGFloat, _ language: UILanguage) -> (word: String, size: CGFloat)? {
+        for (key, least) in [("allday.label", allDayFullLeast), ("allday.label.short", allDayLeast)] {
+            // l10n-dynamic: allday.label
+            let word = language == L.language ? L.text(key) : L.text(key, in: language)
+            let size = stride(from: fontSize, through: least, by: -0.5).first { PaperText.keptWidth(of: word, font: .systemFont(ofSize: $0)) <= room }
+            if let size { return (word, size) }
+        }
+        return nil
+    }
+
+    static let allDayFullLeast: CGFloat = 8
+    static let allDayLeast: CGFloat = 6
+
     /// `AllDayBandView.textPad` and `PDFPageRenderer.barTextPad`.
     static let allDayLabelPad: CGFloat = 6
 

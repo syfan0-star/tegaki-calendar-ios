@@ -481,6 +481,16 @@ final class FlipCardController: ObservableObject {
     private var origin: ReliefSlabPlace?
     private var near: CGPoint?
     private var looking: Task<Void, Never>?
+    /// Runs its work after so many seconds (the tests run it by hand).
+    var after: (TimeInterval, @escaping @MainActor () -> Void) -> Void = { delay, work in
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated { work() } }
+    }
+    /// 1.9: the writing finger's tap that opened the card, while its next stroke may come, and who is told how it ended (true: it was a tap).
+    private var late: (stroke: LateStroke, settled: (Bool) -> Void)?
+    /// The time of the touch that asked last (`letsThrough`).
+    private var lateAsked: TimeInterval?
+    /// The days are counted again once the card rests (`daysChanged`).
+    private(set) var countsDays = false
     /// The paper point the canvas last asked about (`reliefSlabAt` at a finger's touch-down, `target` at a tap), its zoom, the
     /// slab's subject there and when it was asked (the touches' clock): the flip's start on the screen and the face built in the
     /// double tap's wait read it.
@@ -571,7 +581,13 @@ final class FlipCardController: ObservableObject {
     func prepare(_ subject: ReliefCardSubject, liftedAt time: TimeInterval) {
         guard !state.isShown else { return }
         if prebuild.candidate(subject, liftedAt: time) {
-            builtFace = (subject, makeFace(subject))
+            let made = makeFace(subject)
+            builtFace = (subject, made)
+            // The first card's first layout takes 70 ms and more: done in the wait too, a turn later, for the wait's clock starts after this one.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.builtFace?.view === made else { return }
+                self.host?.measure(made)
+            }
         }
     }
 
@@ -618,18 +634,68 @@ final class FlipCardController: ObservableObject {
         host?.nod(at: rect, level: level, plan: MotionPlan.make(reduceMotion: reduceMotion()))
     }
 
-    /// Opens a card (false while one is shown: one at a time).
+    // MARK: The next stroke that comes late (1.9, `LateStroke`)
+
+    /// Does a touch at `point` (window pt) at `time` go to the paper under the card that has just begun to turn? Without a time (a view that
+    /// asks what lies at a point): as the last touch, the clock before any.
+    func letsThrough(_ point: CGPoint, at time: TimeInterval?) -> Bool {
+        guard let late else { return false }
+        if let time { lateAsked = time }
+        return late.stroke.lets(point, at: lateAsked ?? uptime())
+    }
+
+    /// One change of the window's touches (the watch's).
+    func receive(_ change: PencilRecencyObserver.Change) {
+        guard var stroke = late?.stroke else { return }
+        let step = stroke.receive(change)
+        late?.stroke = stroke
+        switch step {
+        case .none: break
+        case .tap: settleTap(true)
+        case .stroke, .others:
+            settleTap(step == .others)
+            closeNow()
+        }
+    }
+
+    /// The app goes to the background: no stroke comes to the card that just opened, and what its tap drew goes before the pages are saved.
+    func tapEnds() { settleTap(true) }
+
+    private func settleTap(_ wasATap: Bool) {
+        guard let settled = late?.settled else { return }
+        late = nil
+        lateAsked = nil
+        settled(wasATap)
+    }
+
+    /// The card is up and no finger came through it: the tap was one.
+    private func waitForAStroke(_ stroke: LateStroke, settled: @escaping (Bool) -> Void) {
+        late = (stroke, settled)
+        lateAsked = nil
+        stroke.after(LateStroke.within, now: uptime(), timer: after) { [weak self] in
+            guard let self, let late = self.late, late.stroke.lifted == stroke.lifted, late.stroke.id == nil else { return }
+            self.settleTap(true)
+        }
+    }
+
+    /// Opens a card (false while one is shown: one at a time). `late`: the writing finger's tap that opens it; `settled` hears whether it was a
+    /// tap (true: what it drew goes) or the first stroke of a letter (false: the card has gone again, 1.9).
     @discardableResult
-    func open(_ opening: ReliefCardOpening) -> Bool {
+    func open(_ opening: ReliefCardOpening, late: LateStroke? = nil, settled: @escaping (Bool) -> Void = { _ in }) -> Bool {
         var opening = opening
         if let sunk = sink.take(opening.subject) {
-            opening.from = sunk.rect
+            // A bar's card comes from the middle: the sunk bar fades as it comes.
+            if opening.source != .bar { opening.from = sunk.rect }
         } else if [.box, .slab, .lift].contains(opening.source) {
             opening.from = opening.from.flatMap(onPaper)
         }
         opening.level = level(opening.subject)
         if [.box, .slab, .lift].contains(opening.source) { opening.corner = corner() }
-        guard state.open(opening) else { return false }
+        guard state.open(opening) else {
+            if late != nil { settled(true) }
+            return false
+        }
+        if let late { waitForAStroke(late, settled: settled) }
         self.opening = opening.from.map { ReliefSlabPlace(rect: $0, corner: opening.corner) }
         near = opening.from.map { CGPoint(x: $0.midX, y: $0.midY) }
         origin = opening.from == nil ? nil : ReliefWayBack.nearest(places?(opening.subject) ?? [], to: near)
@@ -750,6 +816,28 @@ final class FlipCardController: ObservableObject {
         moveHollow(within: 0)
     }
 
+    /// The days that hold something changed while a day's card shows (the day index was built after the card had opened, or iCloud brought a
+    /// page): the card takes its neighbours as they are then, once it lies still and no hand is on it. Only 「2 / 7」 and ‹ › change; the face
+    /// stays and VoiceOver is told nothing. Asked again meanwhile, they are still counted once.
+    func daysChanged(_ steps: @escaping (ReliefCardSubject) -> [ReliefCardSubject]) {
+        guard !countsDays, state.phase == .opening || state.phase == .open, case .day? = state.stack.first else { return }
+        countsDays = true
+        Task { @MainActor [weak self] in
+            repeat { try? await Task.sleep(for: .milliseconds(60)) } while self?.daysWait == true
+            guard let self else { return }
+            self.countsDays = false
+            guard self.state.phase == .open, let base = self.state.stack.first, case .day = base else { return }
+            var now = self.state
+            now.restep(steps(base))
+            if now != self.state { self.restep(now.steps) }
+        }
+    }
+
+    /// The card still opens, moves or is held.
+    private var daysWait: Bool {
+        state.phase == .opening || (state.phase == .open && host?.isAtRest == false)
+    }
+
     /// The events changed: a card whose event is gone closes (or goes back to its day).
     func keep(where exists: (ReliefCardSubject) -> Bool) {
         let wasClosing = state.phase == .closing
@@ -764,6 +852,7 @@ final class FlipCardController: ObservableObject {
     /// Everything stops (the account changed, 全て消す, the app went to the background with the card opening): the card goes
     /// at once, without motion.
     func closeNow() {
+        settleTap(true)
         sink.stop()
         bouncer.stop()
         host?.stopPlaying()
@@ -982,7 +1071,9 @@ final class FlipCardHostView: UIView {
     // MARK: Touches pass through while nothing is shown
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard !isHidden, controller?.takesTouches == true else { return nil }
+        guard !isHidden, let controller, controller.takesTouches else { return nil }
+        // 1.9: a writing finger's next stroke may come as the card begins to turn.
+        if event.map({ $0.type == .touches }) ?? true, controller.letsThrough(convert(point, to: nil), at: event?.timestamp) { return nil }
         guard let hit = super.hitTest(point, with: event) else { return curtain }
         // What the section's title hides takes no touch (a link or the margin under it); the scroll does.
         if hit !== scroll, hit.isDescendant(of: scroll), stripHides(convert(point, to: card)) { return scroll }
@@ -1199,6 +1290,12 @@ final class FlipCardHostView: UIView {
 
     var isTurning: Bool { animating }
 
+    /// The card lies still (no turn, no step to a neighbour, no bounce at an end) and no hand is on it, on its head neither.
+    var isAtRest: Bool {
+        !animating && !isHeld && card.layer.animationKeys() == nil && face?.view.layer.animationKeys() == nil
+            && header.gestureRecognizers?.contains { [.began, .changed].contains($0.state) } != true
+    }
+
     var arrivalSlides: Bool {
         !animating && CardAnchor.part(marks, inView) == nil
     }
@@ -1258,7 +1355,7 @@ final class FlipCardHostView: UIView {
         let frame = convert(place.rect, from: nil)
         isHidden = false
         superview?.bringSubviewToFront(self)
-        let shape = SlabShape(corner: controller?.corner() ?? 0, cut: place.cut)
+        let shape = SlabShape(corner: place.corner ?? controller?.corner() ?? 0, cut: place.cut)
         showHollow(at: frame, shape: shape)
         hollow.alpha = 1
         picture.frame = frame
@@ -1547,6 +1644,9 @@ final class FlipCardHostView: UIView {
         view === curtain || view === hollow || view === card || view === light
     }
 
+    /// The face's height, asked ahead of the opening (`FlipCardController.prepare`): the opening asks again and has it at once.
+    func measure(_ face: UIViewController) { _ = Self.fitted(face, width: cardFrame.width) }
+
     private func install(_ face: UIViewController) {
         self.face?.view.removeFromSuperview()
         self.face = face
@@ -1583,11 +1683,15 @@ final class FlipCardHostView: UIView {
         let from = opening.from.map { convert($0, from: nil) }
         let shape = opening.from.map { slabShape(corner: opening.corner, at: $0) } ?? SlabShape()
         if let from, !from.isEmpty { showHollow(at: from, shape: shape) }
-        becomeFirstResponder()
         animating = true
         motion += 1
         let mine = motion
         isOpening = true
+        // The keys (Esc, ⌘Z) once the turn has begun: the first time this takes 50 ms and more (every view of the screen is asked).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1 / 30) { [weak self] in
+            guard let self, self.motion == mine else { return }
+            self.becomeFirstResponder()
+        }
         closePaperMenus(paperMenus, opening: mine)
         let finish: () -> Void = { [weak self] in
             guard let self, self.motion == mine else { return }

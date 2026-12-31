@@ -77,15 +77,34 @@ final class InkStays {
 
     /// PencilKit's End: a stroke may be on its way.
     func lifted() {
+        dropOldEnds()
         ends.append(uptime())
         // `InkStaysUITests`: the stroke's change call comes late, as on a busy machine (`--screenshot-ink-stall`).
         if let stall = ScreenshotMode.current?.inkStall, stall > 0 { DispatchQueue.main.async { Thread.sleep(forTimeInterval: stall) } }
     }
 
+    private func dropOldEnds() {
+        ends.removeAll { uptime() - $0 > Self.flight }
+    }
+
+    /// 1.9: a stroke whose touch lifted at `since` or later is on its way: PencilKit has not told of it.
+    func isWaiting(since: TimeInterval) -> Bool {
+        ends.contains { $0 >= since }
+    }
+
+    /// 1.9: the end of the settle wait: a drawing set before PencilKit told of a stroke takes that stroke along. It is still to come as long as
+    /// PencilKit's live picture shows (from the End until it is told; after a touch that leaves no stroke the picture is gone within 0.2 s). A
+    /// busy machine told of one a second after the lift; no longer than `PencilRecency.inkWait`.
+    func strokeOnItsWay() async {
+        let until = uptime() + PencilRecency.inkWait
+        while uptime() < until, let view = host.view(), live(view), isWaiting(since: PencilRecency.on(view.window)?.book.writingSince ?? 0) { await sleep(0.05) }
+    }
+
     /// The canvas told of a change and the ledger has it: `ids`, the new lines of it.
     func arrived(_ ids: [String]) {
+        // The newest: what a scroll's touch left (it makes no stroke) stays the oldest.
+        ends.removeLast(min(ends.count, ids.count))
         guard !ids.isEmpty, !Self.isBlind else { return }
-        ends.removeFirst(min(ends.count, ids.count))
         fresh.formUnion(ids)
         start(after: Self.pause)
     }
@@ -147,7 +166,7 @@ final class InkStays {
     private var mayLook: Bool {
         guard let view = host.view(), !host.isBusy(), !view.isDragging, !view.isDecelerating, !view.isZooming, !view.isZoomBouncing,
               !live(view), !isAway() else { return false }
-        ends.removeAll { uptime() - $0 > Self.flight }
+        dropOldEnds()
         return ends.isEmpty
     }
 
@@ -180,9 +199,9 @@ final class InkStays {
 
     private func repaint(_ ids: Set<String>, emptyFirst: Bool) -> Bool {
         // The canvas holds a line the ledger has not heard of: it is not set over (its own change starts the looks anew).
-        guard let view = host.view(), let ledger = host.ledger(), view.drawing.strokes.allSatisfy({ ledger.id(of: $0) != nil }) else { return false }
-        let whole = ledger.drawing()
-        let rest = emptyFirst ? [] : whole.strokes.filter { stroke in ledger.id(of: stroke).map { !ids.contains($0) } ?? true }
+        guard let view = host.view(), let ledger = host.ledger(), !ledger.ids(of: view.drawing.strokes).contains(nil) else { return false }
+        let whole = ledger.drawing(), all = whole.strokes
+        let rest = emptyFirst ? [] : zip(all, ledger.ids(of: all)).filter { !($1.map(ids.contains) ?? false) }.map(\.0)
         host.show(PKDrawing(strokes: rest), whole)
         repainted += ids.count
         InkTrace.note("Y\(ids.count)\(emptyFirst ? "e" : "")")
@@ -198,9 +217,10 @@ final class InkStays {
         return layer is CAMetalLayer || (layer.sublayers ?? []).contains(where: showsLivePicture)
     }
 
-    /// PencilKit draws nothing of a pen line below about 1.6 (measured on iOS 27.3: 1.6 is not there on an iPad's zoom, 1.75 is): a place that thin says
-    /// nothing. The app's thin pen is 2; lines from the web version may be thinner.
-    static let thinnest: CGFloat = 1.75
+    /// PencilKit draws a pen point of size s 2s - 4 lu wide (`WebInkWidth`): nothing below 2, and little more than a pixel of a phone's month at 2.6, where
+    /// a level or an upright line falls between the places looked at. A place that thin says nothing. The app's own pens begin at 2.67; the thin lines of
+    /// the web version are drawn at 2.6.
+    static let thinnest: CGFloat = 2.65
 
     /// Whether each stroke is on the canvas's picture (its tiles as they are, `CALayer.render`; PencilKit's live picture is not in
     /// it, `showsLivePicture`): nil when nothing of the stroke is in view, or all of it is too thin to be drawn. A place every 8 pt along the line, looked at

@@ -132,6 +132,25 @@ final class ReliefWiringTests: XCTestCase {
         }
     }
 
+    /// 1.9: on the day's page two taps in one place on an item are told as one, as the second lifts: the item opens and both dots go, an older
+    /// one stays.
+    func testBothDotsOfTwoTapsToldAsOneGo() throws {
+        let day = ItemHitTests.dayLayout(14)
+        let photo = PaperItem(id: ItemHitTests.id(1), kind: .photo, cell: "grid", rect: CGRect(x: 100, y: 200, width: 200, height: 150), t: 1_790_000_000_000,
+                              dev: "tests", day: day.day.description, img: String(repeating: "a", count: 64), iw: 400, ih: 300, ib: 1_000)
+        for again in [true, false] {
+            let page = PaperItemEdit.add(photo.jsonValue, id: photo.id, to: InkPage(pageId: day.pageId), now: photo.t)
+            let rig = ItemDragRig(layout: day, pages: [page])
+            let rect = try XCTUnwrap(rig.controller.placements().last).rect, center = CGPoint(x: rect.midX, y: rect.midY)
+            let old = try ink(rig, on: day, at: center, dx: 1, ago: 1.5), first = try ink(rig, on: day, at: center, dx: 1, ago: 0.6)
+            _ = try ink(rig, on: day, at: CGPoint(x: center.x + 3, y: center.y), dx: 1, ago: 0.1)
+            rig.controller.tappedAgain = { again }
+            rig.controller.tapAfterInk(at: center, zoom: 1, wait: 0)
+            XCTAssertNotNil(rig.controller.presentation)
+            XCTAssertEqual(rig.pages[day.pageId].map { Set($0.strokes.keys) }, again ? [old] : [old, first])
+        }
+    }
+
     /// Nothing is taken when the tap's ink had come (the canvas has taken it), when the touch drew a line, or when no ink comes at all.
     func testOnlyTheTapsOwnLateDotGoes() throws {
         let day = ItemHitTests.dayLayout(14), place = CGPoint(x: 200, y: 600)
@@ -159,7 +178,23 @@ final class ReliefWiringTests: XCTestCase {
         XCTAssertEqual(known.writes + writing.writes + none.writes, [])
         // The screen asks for it where a card opens under a writing finger, before the card.
         let code = try Self.code(Self.screen)
-        XCTAssertTrue(code.contains("if target.opensCard, let tap = flipCard.anchor, PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: false) != nil { itemDrag.takeLateDot(at: tap.paper, zoom: tap.zoom) } switch target {"))
+        XCTAssertTrue(code.contains("if target.opensCard, let tap = flipCard.anchor, PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: false) != nil { itemDrag.takeLateDot(at: tap.paper, zoom: tap.zoom, marks: pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom)) } switch target {"))
+    }
+
+    /// 1.9 (§3.2): the day's page waits for a writing finger's next stroke by the canvas's double tap, on the one page and on the window; not
+    /// with VoiceOver or Switch Control, and with no other tool.
+    func testTheDaysPageWaitsForTheNextStroke() throws {
+        let code = try Self.code(Self.screen)
+        XCTAssertEqual(Self.count("doubleTapEnabled: kind != .day || tapWaitsForAStroke,", in: code), 2)
+        XCTAssertEqual(try Self.block("var tapWaitsForAStroke: Bool {", in: code),
+                       "var tapWaitsForAStroke: Bool { PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: false) != nil && !voiceOverOn && !switchControlOn }")
+        XCTAssertEqual(Self.count("onlyWaits: kind == .day && tapWaitsForAStroke)", in: code), 1)
+        XCTAssertEqual(Self.count("itemDrag.tappedAgain = { [pencilRecency] in pencilRecency.tappedAgain }", in: code), 1)
+        for (tool, finger, readOnly, waits) in [(CanvasTool.ink(InkPresets.defaultPen), true, false, true), (.ink(InkPresets.defaultMarker), true, false, true),
+                                                (.ink(InkPresets.defaultPen), false, false, false), (.ink(InkPresets.defaultPen), true, true, false),
+                                                (.eraser, true, false, false), (.lasso, true, false, false), (.eventRect, true, false, false)] {
+            XCTAssertEqual(PaperItemRouting.inkWait(tool: tool, allowFinger: finger, readOnly: readOnly, doubleTap: false) != nil, waits, "\(tool)")
+        }
     }
 
     func testThePhoneMayDrawAtItsFullRate() throws {
@@ -304,7 +339,7 @@ final class ReliefWiringTests: XCTestCase {
         XCTAssertTrue(code.contains("pencilRecency.fingerWrites = { allowFinger && !readOnly }"))
         XCTAssertTrue(code.contains("pencilRecency.writesAt = { [weak window] point in window.map { ReliefPaperPlace.takesInk(at: point, in: $0) } ?? false }"))
         XCTAssertTrue(code.contains("card.sink.dotFollowsALine = { [pencilRecency] in pencilRecency.dotFollowsALine }"))
-        XCTAssertTrue(code.contains("selecting: reliefSelecting, recency: pencilRecency.snapshot(), readOnly: readOnly)"), "read only it writes nothing")
+        XCTAssertTrue(code.contains("selecting: reliefSelecting, recency: pencilRecency.snapshot(), readOnly: readOnly, onlyWaits: kind == .day && tapWaitsForAStroke)"), "read only it writes nothing")
     }
 
     /// Only the page's canvases take ink: the paper's and the all-day row's, whatever lies in them; not the header, a bar or a card.

@@ -66,6 +66,7 @@ KitChecks の「holidays (1.2)」の節（`TegakiKit/Sources/KitChecks/HolidayCh
 5. `python3 -I tools/holidays/summarize.py /tmp/hol-old TegakiKit/HolidayData` の日本語の要約を本人とリードが読む。必ず出るもの: 消えた州・地域のコード（選んでいた端末は国全体になる）、改名された州・地域のコード（旧 → 新）、全国の祝日の件数が 20% 以上変わった年、`lastOfficialYear`（公式の表の最後の年）・`coverage`（データの揃っている年）の変化。
 5b. `notice` の 7 か国（0-29）の、今年と来年の政府の公表を 1 次資料で確かめ、データと日ごとに照らす。合っていて、ライブラリの表がその年に届いていない国（調整の日が無い年は表に年が載らない）は、`gen.py` の `PUBLISHED_AND_COMPARED` の年を上げ、`HolidayChecks.swift` の同じ名前の表に公表の日を足して作り直す。照らせない国と合わない国は上げない（その年は「発表前の推定」のまま）。公表があるのにライブラリに無く、調整の日（週末との入れ替え）がある年は、本人の了承をもらってから下の「公式の発表で足す」で足せる。
 5c. `supplements/` にファイルがあるとき、新しい版がその年を持っていれば `gen.py` は止まる（下の「ライブラリに入ったら」）。
+5d. `gen.py` の頭の表を見る。`CATEGORIES`（香港とマカオは、政府が毎年公表する公眾假期・公眾假日の全部をライブラリの "optional" から取る）: 両政府の今年と来年の表と日ごとに照らし、`HolidayChecks.swift` の `officialDays` にその年を足す。`NAMES_BY_LAW`（台湾の「小年夜」「清明節」）: ライブラリの名前が変わると `gen.py` が止まるので、法律の名前になっていれば行を消す。
 6. 改名された州が `index.json` の `renamed` に入っていることを確かめる（記録済みの "XX-旧コード" が何の表示もなく国全体に戻らないように）。消えた州で、本当は改名なのに `renamed` に入っていないもの（新しい版の別名に旧コードが無い）は、`gen.py` を直してから作り直す。
 7. `HolidayDataLicense.swift` の `mitText` を新しい `LICENSE-python-holidays.txt` と同じにし、`contributorsURL` の版を直す。`HolidayChecks.swift` と `WorldHolidaysTests.swift` の「0.107 の値」の期待を新しい版で確かめ直す。
 8. KitChecks（日本との一致・答えの分かっている日）と CI が緑になってから、アプリの更新として出す。データだけを通信で更新することはしない。
@@ -98,6 +99,8 @@ KitChecks の「holidays (1.2)」の節（`TegakiKit/Sources/KitChecks/HolidayCh
 
 - `langs`: 名前の列の言語（`langs[0]` はその国の言語。ライブラリに無ければ "en"）。`ui`: アプリの 10 言語 → 列の番号（その言語の名前がある物だけ）。
 - `names`（列ごとの名前）・`flags`（1 推定、2 振替、4 週末と入れ替えた休み）・`short`（年のマス用の短い名前。違う物だけ。4 の名前はどの画面でもこの字で、`names` の型の `%s` は埋めない）・`substFmt`（入れ替えた日付の書き方。`%Y` `%m` `%d` だけ。読むときの検査にだけ使う）。
+- 台湾の中国語と韓国語では、振替（2）の `short` は「補假」「대체 휴일」の語だけ（`OBSERVED_SHORT_IS_THE_LABEL`）。ほかの国と言語は祝日の名前。
+- 同じ日の 2 つの名前は、毎年同じ月日の祝日、日が動く祝日、振替の順（`sort_days`）。
 - `days`（`[日, 名前の番号, …]`）・`substFrom`（入れ替えた休みの日 → 入れ替えた週末の日）・`workdays`（出勤日になる週末）・`subdivisions`（全国と差のある州・地域だけ。`add`・`addFrom`・`remove`）。
 - `index.json`: 国ごとに `code`・`langs`・`ui`・`subdivisions`（`code`・`display`・`names`・`local`）・`renamed`・`lastOfficialYear`・`notice`・`coverage`。
 - `coverage`（データの揃っている年、0-30）: その年の祝日の数（名前の種類。週末と入れ替えた休みは数えない）が 2015〜2024 年の中央値の 80% 以上の年が続く範囲のうち、2020 年を含むもの（無ければいちばん長いもの）。基準を下回る年が 1 年だけで、0 件でなく、前後の年が基準以上のときは範囲を切らない（スロバキアの 2026 年）。今年がこの外だと、設定の行に「<年> 年以降のデータがありません」と出る。作り直したら、`summarize.py` の出す `coverage` の変化を必ず読む。

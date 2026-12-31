@@ -299,9 +299,9 @@ struct InkCanvasView: UIViewRepresentable {
         paperView.zoomScale = 1
         paperView.isUserInteractionEnabled = false
 
-        // 1.3 (§3.6 the palm): the band's canvas asks before its pan begins; the one page keeps a plain PKCanvasView.
+        // 1.3 (§3.6 the palm): the band's canvas asks before its pan begins; the one page's does not. 1.9: both take nothing read only.
         let container = span == nil
-            ? InkCanvasContainerView(paperView: paperView)
+            ? InkCanvasContainerView(paperView: paperView, canvasView: PaperCanvasView())
             : InkCanvasContainerView(paperView: paperView, canvasView: InkBandCanvasView())
         // 1.8 (R8-10): with the relief on, the desk darkens in dark mode; without, today's desk (set by the container).
         if paperRelief != nil { container.backgroundColor = ReliefLift.desk }
@@ -327,7 +327,7 @@ struct InkCanvasView: UIViewRepresentable {
 @MainActor
 final class InkCanvasContainerView: UIView {
     let paperView: PaperView
-    /// A plain `PKCanvasView` (the one page); 1.3: `InkBandCanvasView` for the window of joined pages.
+    /// `PaperCanvasView` (the one page; 1.9); 1.3: `InkBandCanvasView` for the window of joined pages.
     let canvasView: PKCanvasView
     let overlayView = InkOverlayView()
     var onLayout: (() -> Void)?
@@ -374,6 +374,7 @@ final class InkCanvasContainerView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        let before = (page: paperView.content.layout.pageId, size: canvasView.bounds.size, content: canvasView.contentSize, zoom: canvasView.zoomScale, offset: canvasView.contentOffset)
         if canvasView.frame != bounds {
             offsetBeforeNewFrame = (offset: canvasView.contentOffset, size: canvasView.bounds.size)
             canvasView.frame = bounds
@@ -381,7 +382,24 @@ final class InkCanvasContainerView: UIView {
         if overlayView.frame != bounds {
             overlayView.frame = bounds
         }
+        let laid = bounds.size
         onLayout?()
+        // 1.9: the zoom that pass sets scrolls the canvas; PencilKit then lets its own selection (「すべてを選択」) go, the
+        // keyboard with it, and SwiftUI gives this view its old size back inside the pass. UIKit sends no pass for that:
+        // the canvas stayed short, and nothing written below it arrived. One more pass, never a third.
+        guard bounds.size != laid else { return }
+        offsetBeforeNewFrame = (offset: canvasView.contentOffset, size: canvasView.bounds.size)
+        canvasView.frame = bounds
+        overlayView.frame = bounds
+        onLayout?()
+        // The first pass clamped y with two sizes mixed and took joined pages to their middle: all as it was before both, so the place
+        // too, clamped (a bounce, the bottom's clearance gone). Another page keeps its own; a window never shifts inside a pass.
+        let content = canvasView.contentSize, inset = canvasView.contentInset
+        if bounds.size == before.size, paperView.content.layout.pageId == before.page, abs(canvasView.zoomScale - before.zoom) < 0.0005,
+           abs(content.width - before.content.width) < 0.5, abs(content.height - before.content.height) < 0.5 {
+            canvasView.contentOffset = CGPoint(x: min(max(before.offset.x, -inset.left), max(-inset.left, content.width + inset.right - bounds.width)),
+                                               y: min(max(before.offset.y, -inset.top), max(-inset.top, content.height + inset.bottom - bounds.height)))
+        }
     }
 }
 
@@ -1011,6 +1029,7 @@ extension InkCanvasView {
             if !reliefLift, reliefLiftRecognizer.isEnabled { reliefLiftRecognizer.cancel(liftToolOff ? .tool : .sheet) }
             if reliefLiftRecognizer.isEnabled != reliefLift { reliefLiftRecognizer.isEnabled = reliefLift }
             if let canvas {
+                (canvas as? PaperCanvasView)?.readOnly = parent.readOnly // 1.9: and no way of PencilKit's in
                 let drawing = !parent.tool.isOverlayTool && !parent.readOnly
                 if canvas.drawingGestureRecognizer.isEnabled != drawing {
                     canvas.drawingGestureRecognizer.isEnabled = drawing
@@ -2386,6 +2405,7 @@ extension InkCanvasView {
             let delay = InkCanvasView.settleDelay
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(delay))
+                await self?.inkStays.strokeOnItsWay() // 1.9: what waits here may set the drawing, and that stroke would go
                 guard let self else { return }
                 guard self.settleGeneration == generation, !self.isUsingTool else {
                     self.probeNote("r")
@@ -2559,6 +2579,12 @@ extension InkCanvasView {
                 probeNote("c")
                 return false
             }
+            // 1.9: read only, a change that came all the same is not taken: the canvas shows the page as it was.
+            if let paper = canvasView as? PaperCanvasView, paper.refusesChange {
+                probeNote("Cx")
+                paper.putBack(ledger) { spanState != nil ? setWindowDrawing($0, on: paper) : setDrawing($0, on: paper) }
+                return false
+            }
             if spanState != nil { return applyBandDrawing(canvasView) }
             // History is the ledger's; never let the system (3-finger swipe) undo through PencilKit.
             canvasView.undoManager?.removeAllActions()
@@ -2635,7 +2661,7 @@ extension InkCanvasView {
             var refusedAt: Int?
         }
 
-        /// Screens the strokes the canvas holds that the ledger did not build (`id(of:) == nil`: drawn
+        /// Screens the strokes the canvas holds that the ledger did not build (`ids(of:)` nil: drawn or pasted
         /// on this canvas just now — never one that came from iCloud, an import or undo, which the
         /// ledger built). Such a stroke never reaches the ledger and leaves the canvas at once, with
         /// no undo, when:
@@ -2652,7 +2678,7 @@ extension InkCanvasView {
             let strokes = canvasView.drawing.strokes
             var keep = [Bool](repeating: true, count: strokes.count)
             var newIndices: [Int] = []
-            for (index, pk) in strokes.enumerated() where ledger.id(of: pk) == nil {
+            for (index, (pk, id)) in zip(strokes, ledger.ids(of: strokes)).enumerated() where id == nil {
                 let box = StrokeGeometry.paperBounds(of: pk)
                 if let reason = PaperGrowth.drop(center: CGPoint(x: box.midX, y: box.midY), in: appliedLayout) {
                     keep[index] = false
@@ -2880,9 +2906,8 @@ extension InkCanvasView {
             let scale = container?.traitCollection.displayScale ?? 2
             guard let image = InkSnapshot.image(strokes: strokes, cells: ledger.layout.cells, bounds: bbox, zoom: canvas.zoomScale, scale: scale > 0 ? scale : 2) else { return nil }
             let hidden = Set(selectedIds)
-            let kept = canvas.drawing.strokes.filter { pk in
-                ledger.id(of: pk).map { !hidden.contains($0) } ?? true
-            }
+            let held = canvas.drawing.strokes
+            let kept = zip(held, ledger.ids(of: held)).filter { !($1.map(hidden.contains) ?? false) }.map(\.0)
             isMovingSelection = true
             isApplyingDrawing = true
             canvas.drawing = PKDrawing(strokes: kept)
@@ -2948,10 +2973,10 @@ extension InkCanvasView {
 
 /// 1.3 (§3.6 the palm, B_DESIGN.md:354-360): the band's `PKCanvasView`. Its scroll pan asks `panMayBegin`
 /// before it begins (the scroll view stays the pan's delegate, so the question is the view's own
-/// `gestureRecognizerShouldBegin`). Only the window of joined pages makes one; the one page keeps a plain
-/// `PKCanvasView`.
+/// `gestureRecognizerShouldBegin`). Only the window of joined pages makes one; the one page has a plain
+/// `PaperCanvasView` (1.9).
 @MainActor
-final class InkBandCanvasView: PKCanvasView {
+final class InkBandCanvasView: PaperCanvasView {
     /// nil, or true, lets the pan begin; false keeps the paper where it is for this touch.
     var panMayBegin: ((UIPanGestureRecognizer) -> Bool)?
 
@@ -3310,7 +3335,7 @@ extension InkCanvasView.Coordinator {
     /// canvas is being taken away inside SwiftUI's update). No watch, no slide and no window after this.
     fileprivate func detachSpan() {
         guard let state = spanState else { return }
-        if let canvas, !isApplyingDrawing, !isMovingSelection, !resetScroll {
+        if let canvas, !isApplyingDrawing, !isMovingSelection, !resetScroll, (canvas as? PaperCanvasView)?.refusesChange != true {
             _ = screenNewStrokesInBand(on: canvas)
             // 1.7 (the wide erase): with the eraser's ways, as every change.
             let change = ledger.applyCanvasChange(canvas.drawing, allowRemovals: parent.tool.isEraser || touchBeganWithEraser, ways: state.eraserWay.ways)
@@ -4155,7 +4180,7 @@ extension InkCanvasView.Coordinator {
         let strokes = canvasView.drawing.strokes
         var keep = [Bool](repeating: true, count: strokes.count)
         var newIndices: [String: [Int]] = [:]
-        for (index, pk) in strokes.enumerated() where ledger.id(of: pk) == nil {
+        for (index, (pk, id)) in zip(strokes, ledger.ids(of: strokes)).enumerated() where id == nil {
             let box = StrokeGeometry.paperBounds(of: pk)
             let center = CGPoint(x: box.midX, y: box.midY)
             switch band.drop(center: center) {

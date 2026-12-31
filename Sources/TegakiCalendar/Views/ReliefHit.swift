@@ -97,9 +97,10 @@ enum ReliefTap {
     /// - `selecting`: an event or an item is selected (or its menu is up): no card opens, the tap only clears it (1.7's R2, R3).
     /// - `recency`: the window's watch of this tap (the same value for `tapLeavesPage` and `onTap`, §3.2).
     /// - `readOnly`: 「指でも書く」 writes nothing there, a finger that went far scrolled.
+    /// - `onlyWaits`: 1.9: the tap waited for a finger's next stroke on a page without a double tap (the day's).
     static func target(layout: any PageLayout, point: CGPoint, zoom: CGFloat, smallScreen: Bool, allowFinger: Bool,
                        currentMonth: Int, event: EventHit?, placed: [ItemHit.Placed], days: ReliefDayMap,
-                       selecting: Bool, recency: PencilRecency.Snapshot, readOnly: Bool = false) -> ReliefTarget {
+                       selecting: Bool, recency: PencilRecency.Snapshot, readOnly: Bool = false, onlyWaits: Bool = false) -> ReliefTarget {
         let answer = relief(layout: layout, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
                             currentMonth: currentMonth, event: event, placed: placed, days: days)
         // 「指でも書く」: a short line on a slab is writing (「1」, a stroke of a letter), and so are the dot right after a line (「い」, a
@@ -109,7 +110,7 @@ enum ReliefTap {
         if case .dateLabel = answer, writes, !selecting, recency.wroteByTheNumber { return .quiet }
         guard answer.opensCard else { return answer }
         if selecting { return .paper }
-        if recency.quiet || (writes && recency.wrote) { return .quiet }
+        if (onlyWaits ? recency.quietWhereOnlyWaiting : recency.quiet) || (writes && recency.wrote) { return .quiet }
         return answer
     }
 

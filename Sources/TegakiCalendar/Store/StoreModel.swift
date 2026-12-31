@@ -18,13 +18,18 @@ enum StorePhase: Equatable, Sendable {
     case idle, loadingProducts, purchasing(Plan), restoring
 }
 
-/// refresh() の起点。message を触るのは .paywall（ペイウォールの「再読み込み」）だけ
+/// refresh() の起点。message を触るのは、人が「再読み込み」を押した時だけ:
+/// .paywall = ペイウォール（価格を取れなければ価格の文）、.check（1.9）= 設定と iPhone の案内の行（そこに価格は無い）。
+/// 1.9: 答えが来た時は、誰が聞いたのでも、「再読み込み」が失敗して出した文だけを消す
 enum RefreshReason: Equatable, Sendable {
-    case automatic, paywall
+    case automatic, paywall, check
 }
 
 enum StoreMessage: Equatable, Sendable {
     case purchased(Plan), restored, nothingToRestore, pending, productsUnavailable, failed(String)
+    /// 1.9: a 「再読み込み」 got no answer. In the words of a purchase without a connection (`failed`), and apart from it: an answer that
+    /// comes later takes this one off, as `productsUnavailable`; the purchase has still not gone through.
+    case unanswered
 }
 
 /// Everything the views read (§2.3). `access` is the only input of the gated operations (§3.1).
@@ -40,6 +45,9 @@ struct StoreSnapshot: Equatable, Sendable {
     var storeReachable: Bool
     /// 最初の refresh() が 1 回完了した（§4.2 の初回ペイウォールの判定に使う）
     var refreshed: Bool
+    /// 1.9: a read-only `access` is the App Store's own answer: every question of the last refresh was answered, or, before the
+    /// first one, the state was kept from such an answer. false: a guess from a date that has passed (`ReadOnlyReader`).
+    var confirmed: Bool
 }
 
 /// The one object the views read the store through (M5_CONTRACT §2.3, §2.4, D2). It asks the
@@ -93,13 +101,15 @@ final class StoreModel: ObservableObject {
         self.client = client
         self.cache = cache
         self.now = now
+        let kept = cache.load()
         snapshot = StoreSnapshot(
-            access: AccessCache.stateForLaunch(cached: cache.load(), now: now()),
+            access: AccessCache.stateForLaunch(cached: kept, now: now()),
             offers: [],
             phase: .idle,
             message: nil,
             storeReachable: false,
-            refreshed: false
+            refreshed: false,
+            confirmed: Self.keptAnswer(kept)
         )
     }
 
@@ -137,7 +147,8 @@ final class StoreModel: ObservableObject {
             phase: .idle,
             message: nil,
             storeReachable: true,
-            refreshed: true
+            refreshed: true,
+            confirmed: true
         )
         return model
     }
@@ -178,7 +189,9 @@ final class StoreModel: ObservableObject {
     func start() {
         guard !inactive, !started else { return }
         started = true
-        snapshot.access = AccessCache.stateForLaunch(cached: cache.load(), now: now())
+        let kept = cache.load()
+        snapshot.access = AccessCache.stateForLaunch(cached: kept, now: now())
+        snapshot.confirmed = Self.keptAnswer(kept)
         let client = self.client
         updatesTask = Task { @MainActor [weak self] in
             for await input in client.updates() {
@@ -201,7 +214,7 @@ final class StoreModel: ObservableObject {
         guard !inactive else { return }
         if refreshing {
             needsRerun = true
-            if reason == .paywall { rerunReason = .paywall }
+            if reason != .automatic { rerunReason = reason }
             await withCheckedContinuation { continuation in
                 refreshWaiters.append(continuation)
             }
@@ -257,6 +270,7 @@ final class StoreModel: ObservableObject {
             case .success(let input):
                 recentUpdates[input.id] = input
                 snapshot.access = AccessPolicy.resolve(entitlements: mergedEntitlements(), renewals: knownRenewals, now: now())
+                snapshot.confirmed = true
                 snapshot.message = .purchased(plan)
                 await refresh()
             case .pending:
@@ -302,11 +316,14 @@ final class StoreModel: ObservableObject {
     // MARK: - The refresh (§2.4 2)
 
     private func performRefresh(reason: RefreshReason) async {
-        // 1. Products: only when there are none or the last fetch is an hour old (M5-38). Only a
-        //    paywall's 「再読み込み」 may put a failure into `message` (a normal refresh never
-        //    overwrites `.purchased` or `.nothingToRestore`).
+        if reason != .automatic { takeBackFailure() }
+        // 1. Products: only when there are none or the last fetch is an hour old (M5-38), or (1.9) the kept right has run out: the
+        //    device's own copy of the renewals must not be the only one to say so. Only a paywall's 「再読み込み」 may put a
+        //    failure into `message` (a normal refresh never overwrites `.purchased` or `.nothingToRestore`).
         let productsAge = lastProductsAt.map { now().timeIntervalSince($0) } ?? .infinity
-        if snapshot.offers.isEmpty || productsAge >= Self.productsMaxAge {
+        let kept = cache.load()
+        var productsFailed = false
+        if snapshot.offers.isEmpty || productsAge >= Self.productsMaxAge || Self.hasRunOut(kept, now: now()) {
             if snapshot.offers.isEmpty, snapshot.phase == .idle {
                 snapshot.phase = .loadingProducts
             }
@@ -319,6 +336,7 @@ final class StoreModel: ObservableObject {
                 }
                 snapshot.storeReachable = true
             } catch {
+                productsFailed = true
                 snapshot.storeReachable = false
                 if reason == .paywall {
                     snapshot.message = .productsUnavailable
@@ -350,19 +368,50 @@ final class StoreModel: ObservableObject {
             }
         }
         // 4. Decide, reconcile with the cache, keep (never `.unknown`, never an unreachable answer).
+        // The renewals may come from the device's own copy while the products cannot be had: that is no answer of the App Store,
+        // so what it says against the person takes nothing away before the three days of `stateForLaunch` are over (they count from
+        // the end of the kept period, so nothing makes them longer), and is neither told (`ReadOnlyReader`) nor kept for the next launch.
+        let answered = snapshot.storeReachable && !productsFailed
         let live = AccessPolicy.resolve(entitlements: mergedEntitlements(), renewals: renewals, now: now())
-        let access = AccessPolicy.reconcile(live: live, cached: cache.load(), storeReachable: snapshot.storeReachable, now: now())
+        let access = AccessPolicy.reconcile(live: live, cached: kept, storeReachable: answered, now: now())
         snapshot.access = access
-        if access != .readOnly(.unknown), snapshot.storeReachable {
+        snapshot.confirmed = answered
+        // What a failed 「再読み込み」 said is no longer true, whoever asked: the person may have gone to turn the Wi-Fi on.
+        if answered, snapshot.message == .productsUnavailable || snapshot.message == .unanswered { snapshot.message = nil }
+        if access != .readOnly(.unknown), snapshot.storeReachable, answered || access.canEdit {
             cache.save(AccessSnapshot(state: access, savedAt: now()))
         }
         if snapshot.phase == .loadingProducts {
             snapshot.phase = .idle
         }
         snapshot.refreshed = true
+        // 1.9: a person asked, and still nobody knows: said once, by the prices' own sentence or by this one.
+        if reason != .automatic, snapshot.message == nil, ReadOnlyReader(snapshot) == .unchecked {
+            snapshot.message = .unanswered
+        }
         let waiters = firstRefreshWaiters
         firstRefreshWaiters = [:]
         for waiter in waiters.values { waiter.resume() }
+    }
+
+    /// A new 「再読み込み」 takes back what the last one said: with an answer it is no longer true.
+    private func takeBackFailure() {
+        switch snapshot.message {
+        case .productsUnavailable, .unanswered, .failed: snapshot.message = nil
+        case .purchased, .restored, .nothingToRestore, .pending, .none: break
+        }
+    }
+
+    /// The kept right is over by its own date.
+    private static func hasRunOut(_ kept: AccessSnapshot?, now: Date) -> Bool {
+        guard let kept, kept.state.canEdit, let until = kept.state.until else { return false }
+        return until <= now
+    }
+
+    /// Only an answer of the App Store is ever kept as read only; a kept right that ran out is a guess.
+    private static func keptAnswer(_ kept: AccessSnapshot?) -> Bool {
+        if case .readOnly = kept?.state { return true }
+        return false
     }
 
     /// The last `currentEntitlements()` plus everything seen on `updates()` / returned by

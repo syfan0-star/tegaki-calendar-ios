@@ -325,6 +325,10 @@
       "jaSha1": "1aaec544c9",
       "text": "Ancora nessuna scrittura a mano"
     },
+    "day.spoken.early": {
+      "jaSha1": "d02940ed5c",
+      "text": "eventi, scrittura a mano o elementi inseriti prima delle ore %@"
+    },
     "day.spoken.ink": {
       "jaSha1": "b279250395",
       "text": "scrittura a mano"
@@ -1294,8 +1298,8 @@
       "text": "L’acquisto è stato rimborsato o annullato."
     },
     "kit.plan.note.unknown": {
-      "jaSha1": "9a244ec99d",
-      "text": "Non è stato possibile verificare l’acquisto. La verifica sarà automatica quando la connessione tornerà disponibile."
+      "jaSha1": "00e82f866e",
+      "text": "Non è stato possibile verificare l’acquisto. Riapra l’app con una connessione a internet e la verifica verrà ripetuta."
     },
     "kit.plan.paymentPath": {
       "jaSha1": "f6b64195fa",
@@ -1441,9 +1445,25 @@
       "jaSha1": "95a3390dcc",
       "text": "Abbonarsi"
     },
+    "notice.readOnly.trial": {
+      "jaSha1": "22ca882f0e",
+      "text": "Prova gratis"
+    },
+    "notice.readOnly.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Dettagli"
+    },
     "notice.readOnly.text": {
       "jaSha1": "183091940d",
       "text": "Sola lettura. Si abboni per scrivere a mano e creare eventi."
+    },
+    "notice.readOnly.free": {
+      "jaSha1": "1cdd1c471e",
+      "text": "Sola lettura. Può ancora vedere ed esportare."
+    },
+    "notice.readOnly.unchecked": {
+      "jaSha1": "7f7b5de79a",
+      "text": "Sola lettura. Non è stato possibile verificare l’acquisto."
     },
     "onboarding.access.text": {
       "jaSha1": "d52dcfe96c",
@@ -1537,6 +1557,14 @@
       "jaSha1": "31aad514fb",
       "text": "Nella pagina dell’anno non si può inserire nulla. Usi una pagina del giorno, della settimana o del mese"
     },
+    "paywall.after.kept": {
+      "jaSha1": "7753209f14",
+      "text": "Se disdice, ciò che ha scritto non viene cancellato."
+    },
+    "paywall.feeReason": {
+      "jaSha1": "559bf10f1b",
+      "text": "Il ricavato degli abbonamenti serve ad adattare l’app alle nuove versioni di iOS e a continuare a migliorarla. Per questo non è proposta come acquisto una tantum."
+    },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
       "text": "%@. Rinnovo automatico. Può disdire in qualsiasi momento."
@@ -1581,21 +1609,13 @@
       "jaSha1": "efebe5cf89",
       "text": "L’abbonamento si rinnova automaticamente. Salvo disdetta almeno 24 ore prima della fine del periodo in corso, viene rinnovato per lo stesso periodo allo stesso prezzo e addebitato sul Suo Apple Account. L’importo viene addebitato alla fine della prova gratuita. Può disdire in qualsiasi momento in %@ sul dispositivo. Dopo la disdetta, può usare l’app fino alla fine del periodo pagato."
     },
-    "paywall.feature.events": {
-      "jaSha1": "4a8d61cb9c",
-      "text": "Creare eventi dalla scrittura a mano. Creare e modificare eventi"
-    },
-    "paywall.feature.ink": {
-      "jaSha1": "0180b3f704",
-      "text": "Scrittura a mano (penna, marker, gomma, lazo)"
-    },
-    "paywall.feature.sync": {
-      "jaSha1": "11b8cc250d",
-      "text": "Sincronizzazione con iPad e iPhone tramite iCloud"
-    },
     "paywall.intro": {
-      "jaSha1": "19bd09dd43",
-      "text": "Un’agenda su cui scrivere liberamente con Apple Pencil, direttamente sul calendario di iPad."
+      "jaSha1": "81e0ca6a86",
+      "text": "Un’agenda su cui scrivere liberamente con Apple Pencil o con il dito, direttamente sul calendario di iPad e iPhone."
+    },
+    "paywall.keptLead": {
+      "jaSha1": "0b552a4ec4",
+      "text": "Ciò che ha scritto è ancora qui. Per continuare a scrivere, scelga un abbonamento."
     },
     "paywall.later": {
       "jaSha1": "df045200ae",
@@ -1626,8 +1646,60 @@
       "text": "Ripristina acquisti"
     },
     "paywall.revokedLead": {
-      "jaSha1": "d461a8cca5",
-      "text": "L’acquisto è stato rimborsato o annullato. Per usare di nuovo l’app, si abboni."
+      "jaSha1": "91ddb8b6be",
+      "text": "L’acquisto è stato rimborsato o annullato. Si abboni per scrivere, cancellare o creare eventi."
+    },
+    "paywall.revokedKeptLead": {
+      "jaSha1": "25c841f06c",
+      "text": "L’acquisto è stato rimborsato o annullato. Ciò che ha scritto è ancora qui. Per continuare a scrivere, scelga un abbonamento."
+    },
+    "paywall.table.events": {
+      "jaSha1": "f54d95fab0",
+      "text": "Creare, modificare, eliminare eventi"
+    },
+    "paywall.table.export": {
+      "jaSha1": "bed7b93489",
+      "text": "Esportare la scrittura a mano"
+    },
+    "paywall.table.sync": {
+      "jaSha1": "6879cfa870",
+      "text": "Sincronizzazione iCloud (gratis: solo ricezione)"
+    },
+    "paywall.table.free": {
+      "jaSha1": "501451d6eb",
+      "text": "Gratis"
+    },
+    "paywall.table.list.paid": {
+      "jaSha1": "28f59ef2e3",
+      "text": "Solo con l’abbonamento"
+    },
+    "paywall.table.note.trial": {
+      "jaSha1": "5323631cc4",
+      "text": "La prova gratuita comprende tutto."
+    },
+    "paywall.table.paid": {
+      "jaSha1": "44f6b4ba00",
+      "text": "Abbonato"
+    },
+    "paywall.table.paste": {
+      "jaSha1": "012acc8553",
+      "text": "Inserire foto, PDF, etichette di testo"
+    },
+    "paywall.table.see": {
+      "jaSha1": "e435b8716e",
+      "text": "Vedere eventi e scrittura a mano"
+    },
+    "paywall.table.spoken.both": {
+      "jaSha1": "ea508029f9",
+      "text": "%@. Disponibile gratis e con l’abbonamento"
+    },
+    "paywall.table.spoken.paid": {
+      "jaSha1": "3c8af70f6f",
+      "text": "%@. Non disponibile gratis. Disponibile con l’abbonamento"
+    },
+    "paywall.table.write": {
+      "jaSha1": "fc157d8af1",
+      "text": "Scrivere a mano e cancellare"
     },
     "paywall.terms": {
       "jaSha1": "5978cbf78a",
@@ -1638,8 +1710,8 @@
       "text": "Tegaki"
     },
     "paywall.trialIneligible": {
-      "jaSha1": "05b3529c54",
-      "text": "Non può usare la prova gratuita (una prova per Apple Account)."
+      "jaSha1": "3a92188459",
+      "text": "La prova gratuita è disponibile una volta per Apple Account."
     },
     "paywall.trialLead.one": {
       "jaSha1": "512b357b5c",
@@ -1650,8 +1722,8 @@
       "text": "Prova gratuita di %@ giorni."
     },
     "paywall.trialRest": {
-      "jaSha1": "5e25c1d75b",
-      "text": " Alla fine della prova diventa automaticamente a pagamento. Se disdice durante la prova, non paga nulla."
+      "jaSha1": "e0e47142b6",
+      "text": " Al termine, la prova diventa automaticamente un abbonamento a pagamento. Se disdice almeno 24 ore prima della fine della prova, non paga nulla."
     },
     "paywall.yearlyNote.both": {
       "jaSha1": "7f2985ec8f",
@@ -2130,8 +2202,8 @@
       "text": "%@ In sola lettura può vedere eventi e scrittura a mano, cambiare pagina, ingrandire, ricevere da iCloud, cancellare tutta la scrittura a mano su questo dispositivo, esportarla e cambiare le impostazioni. Si abboni per scrivere, cancellare o spostare, creare o modificare eventi e importare dalla versione web."
     },
     "settings.purchase.footer.trial": {
-      "jaSha1": "226bfc1627",
-      "text": "Per disdire, vada in %@ sul dispositivo. Dopo la disdetta, può usare l’app fino alla fine del periodo. Se disdice durante la prova, non paga nulla."
+      "jaSha1": "94b9572674",
+      "text": "Per disdire, vada in %@ sul dispositivo. Dopo la disdetta, può usare l’app fino alla fine del periodo. Se disdice almeno 24 ore prima della fine della prova, non paga nulla."
     },
     "settings.purchase.header": {
       "jaSha1": "234283a496",
@@ -2160,6 +2232,18 @@
     "settings.purchase.trial.other": {
       "jaSha1": "97906f141e",
       "text": "Prova gratis per %@ giorni"
+    },
+    "settings.startHour.auto": {
+      "jaSha1": "9a06880846",
+      "text": "Automatico"
+    },
+    "settings.startHour.footer": {
+      "jaSha1": "5bf522b8f1",
+      "text": "Le pagine della settimana e del giorno si aprono con l’ora scelta in alto. Trascini la carta verso il basso con un dito (con due dita se “Scrivi con il dito” è attivo) per vedere le ore precedenti e la parte alta di Note nella pagina del giorno. Un ▲ sul bordo superiore indica che più in alto ci sono eventi, scrittura a mano o elementi inseriti. La carta e la Sua scrittura a mano restano al loro posto. Questa impostazione vale per ogni singolo dispositivo."
+    },
+    "settings.startHour.title": {
+      "jaSha1": "df9cdcfb5e",
+      "text": "Inizio della giornata"
     },
     "settings.sync.header": {
       "jaSha1": "efacc27bc2",
@@ -2580,6 +2664,18 @@
     "toast.readOnly": {
       "jaSha1": "b4a0045460",
       "text": "Sola lettura. Si abboni per scrivere, cancellare o creare eventi"
+    },
+    "toast.readOnly.trial.one": {
+      "jaSha1": "57375e9468",
+      "text": "Può provarla gratis per il primo giorno (%@)"
+    },
+    "toast.readOnly.trial.other": {
+      "jaSha1": "57375e9468",
+      "text": "Può provarla gratis per i primi %@ giorni"
+    },
+    "toast.readOnly.kept": {
+      "jaSha1": "a63ced8421",
+      "text": "Ciò che ha scritto è ancora qui. Per continuare a scrivere, scelga un abbonamento"
     },
     "toast.strokeBudget.full": {
       "jaSha1": "6b0edb3d70",

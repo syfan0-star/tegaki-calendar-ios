@@ -216,6 +216,9 @@ final class ScreenPaths: ObservableObject {
     var yearEventSource: ((DayKey, DayKey) -> [LayoutEvent])? = nil
     /// This device's setting 「前後のページを横につなげる」 (`AppSettings.pageSpan`).
     var settingOn: () -> Bool
+    /// 1.9: 設定 「表示開始時刻」 (`StartHourChoice.current`, given by the screen); nil (「自動」, and the tests' default) leaves every answer
+    /// here as 1.8's.
+    var startHour: () -> Int? = { nil }
     /// Screenshot mode's own setting (memory only, the plan §5.1): off unless `--screenshot-span on`
     /// (`ScreenshotMode.pageSpanAtLaunch`), so the photos stay 1.2.3's; then what 設定 › ページ was switched to
     /// (`ScreenshotMode.pageSpan`, which the screen copies here when the switch tells it).
@@ -283,6 +286,10 @@ final class ScreenPaths: ObservableObject {
     /// first-layout rect (`reopenedToday(now:)`, taken once), so that rect is made from the inputs the decision was made
     /// from and the screen passes the fit once, to `today`. Every 「今日」 sets or clears it.
     private var reopenInputs: (area: CGSize, ratio: CGFloat, fit: Bool)?
+    /// 1.9: 「今日」 opened the page on the screen (a far 「今日」's new window, or the one page: `noteOpenedByToday()`), so with a start hour
+    /// it may open above that hour (`openingStart`). Every opening clears it, and so does a canvas made anew on the same page (全て消す, the
+    /// account's answer); the call right after an opening sets it, before the canvas is made.
+    private(set) var openedByToday = false
     /// `windowVersion` right after the window opened (stage 2 at a stop needs the reads done, C3-m6).
     private var openedVersion = 0
     /// `EventStoreModel.revision` when the events of the window were read (C3-m8).
@@ -501,6 +508,7 @@ final class ScreenPaths: ObservableObject {
         saveCurrent()
         // 1.4.3 (UX-3): a page opened anew (another page, a kind or a week start switched, far 「今日」) ends 「今日」's mark.
         forgetToday()
+        openedByToday = false
         let joined = Self.joins(kind: o.kind, setting: settingOn(), screenshot: screenshot, screenshotSpan: screenshotSpan,
                                 singlePage: shot?.singlePage ?? false, fallenBack: fallenBack)
         retire()
@@ -858,6 +866,7 @@ final class ScreenPaths: ObservableObject {
     /// canvas's last deltas are dropped) and let go; on the joined path a new window opens at `o` reading empty pages
     /// until the engine removed the files (its task, on a later turn) or `eraseDidFinish()` (`erasingStore`).
     func eraseAll(reopen o: Opening?) {
+        openedByToday = false
         onePage.eraseAll()
         for c in closing {
             c.session.cancelAll()
@@ -937,6 +946,7 @@ final class ScreenPaths: ObservableObject {
 
     /// `reloadShownPage` (§2 #13): the one page read again (1.2.3: `onePage.reload(sync.load(pageId))`), or a new window.
     func reloadShown(_ o: Opening) {
+        openedByToday = false
         if path == .onePage {
             onePage.reload(sync.load(PageNavigation.pageId(o.kind, focus: o.focus, weekStart: o.weekStart)))
         } else {
@@ -1017,6 +1027,7 @@ final class ScreenPaths: ObservableObject {
         switch path {
         case .onePage:
             guard pageId == shownPageId, onePage.remoteDeleted(pageId) else { return false }
+            openedByToday = false
             return true
         case .joined:
             span?.remoteDeleted(pageId)
@@ -1201,6 +1212,8 @@ final class ScreenPaths: ObservableObject {
     /// when the bottom of today's cell is off the screen. The capped overview is asked first for every kind (the month has no
     /// cap, so its answers are the same; the week and the day have no `monthTodayRequest`, so theirs are the same too):
     /// `todayRequest`, the one rule of today's page already the focus.
+    /// 1.9: with a start hour the week and the day at an overview that holds the whole day have a request too (`startHourTodayRequest`)
+    /// where they answered `.stay`, and their slide lands with it as the month's does (`TodayMark`, `todayArrival`).
     /// 1.4.3 (§3.7: 「今日のマスが画面に入るように縦も合わせる」; the lead's decision of 11/28, in place of review UX-2 (b)): a slide
     /// of a window of months or years keeps y (the canvas's now-line request does nothing while the band moves), so its mark
     /// keeps the inputs given here (`TodayMark.arrival`), and the stop on today's month or year hands the screen the request
@@ -1221,9 +1234,7 @@ final class ScreenPaths: ObservableObject {
             return .reopen(focus)
         case .slide(let pages):
             let kind = session.layout.kind
-            let zoomed = kind == .month || kind == .year
-                ? Self.zoomedPastFit(layout: session.layout, viewport: viewport, area: area, ratio: ratio, fit: fit)
-                : Self.zoomedIn(layout: session.layout, viewport: viewport, area: area, ratio: ratio, fit: fit)
+            let zoomed = Self.zoomedForToday(layout: session.layout, viewport: viewport, area: area, ratio: ratio, fit: fit)
             let shown = viewport.flatMap { $0.width > 0 ? $0 : nil }
                 ?? Self.bandViewport(layout: session.layout, focusPageId: session.focusPageId, now: now,
                                      calendar: session.context.calendar, area: area, ratio: ratio, fit: fit)
@@ -1236,6 +1247,7 @@ final class ScreenPaths: ObservableObject {
             if !zoomed {
                 guard let rect = Self.todayRequest(layout: session.layout, pageId: session.focusPageId, now: now,
                                                    calendar: session.context.calendar, shown: shown)
+                    ?? startHourTodayRequest(on: session.focusPageId, in: session, now: now)
                 else { return .stay }
                 // Review F1: the last 「今日」's slide still on its way here (its mark held, its stop on today's page not come).
                 if let running, running.arrival != nil, running.today == day, running.to == session.focusIndex {
@@ -1263,11 +1275,20 @@ final class ScreenPaths: ObservableObject {
     /// 1.4.3 (review UX-3): `today`'s mark on a window of months or years whose answer sends the paper `pages` pages away, to
     /// today's page (a slide, or zoomed in past the fit the reveal of the cell); nothing for the focus page itself
     /// (`todayFocus`) and for the week and the day (their focus keeps 1.3's carry). A slide's mark keeps `arrival` (§3.7, the
-    /// lead's decision of 11/28: `todayArrival`).
+    /// lead's decision of 11/28: `todayArrival`). 1.9: a slide of the week and the day too with a start hour, for its `arrival` alone.
     private func markToday(_ day: DayKey, pages: Int, in session: SpanSession, arrival: TodayMark.Arrival? = nil) {
-        guard session.kind == .month || session.kind == .year, pages != 0 else { return }
+        guard session.kind == .month || session.kind == .year || (arrival != nil && startHour() != nil), pages != 0 else { return }
         todayMark = TodayMark(windowId: session.id, today: day, from: session.focusIndex, to: session.focusIndex + pages,
                               since: clock(), arrival: arrival)
+    }
+
+    /// 1.9: 「今日」 on today's week or day `pageId` at an overview that holds the whole day, with a start hour: the canvas's now-line request
+    /// (`InkCanvasView.nowLineRevealRect`, as the capped week's), so nothing moves while the now line is on the screen, and else y alone
+    /// goes to the start hour, or before that hour to an hour before now. nil without a start hour (1.8: nothing moves).
+    private func startHourTodayRequest(on pageId: String, in session: SpanSession, now: Date) -> CGRect? {
+        guard let hour = startHour(), let slot = session.layout.slot(ofPage: pageId),
+              let lines = StartHourOpening.todayLines(hour, in: session.layout.pages[slot], now: now, calendar: session.context.calendar) else { return nil }
+        return InkCanvasView.nowLineRevealRect(top: lines.top, nowLine: lines.nowLine)
     }
 
     /// 1.4.3 (review UX-3): 「今日」's mark goes — at every stop but one on the way (`todayStopped(on:)`), at ◀ ▶ (`move`), at
@@ -1313,9 +1334,11 @@ final class ScreenPaths: ObservableObject {
     /// where the cell is on screen and nothing moves.
     /// The screen's call (goToday's `.reopen`, right after its `show`): the rect below from the inputs `today` kept with its
     /// `.reopen` (`reopenInputs`), taken once. nil when the last 「今日」 did not answer `.reopen`.
+    /// 1.9: it also says that 「今日」 opened this window (`openedByToday`), the week's and the day's too, whose rect stays nil.
     func reopenedToday(now: Date) -> CGRect? {
         guard let inputs = reopenInputs else { return nil }
         reopenInputs = nil
+        openedByToday = true
         return reopenedToday(now: now, area: inputs.area, ratio: inputs.ratio, fit: inputs.fit)
     }
 
@@ -1326,6 +1349,11 @@ final class ScreenPaths: ObservableObject {
                                                     calendar: session.context.calendar, pastFit: pastFit) else { return nil }
         revealWindowId = session.id
         return rect
+    }
+
+    /// 1.9: 「今日」 opened today on the one page (the screen's call, right after its `show`): `openedByToday`.
+    func noteOpenedByToday() {
+        openedByToday = true
     }
 
     /// 1.4.3 (review UX-2 (a)): the rect (band lu) a window of months opened by 「今日」 brings on screen at its first layout
@@ -1413,6 +1441,14 @@ final class ScreenPaths: ObservableObject {
         guard !fit else { return false }
         let bounds = layout.plan.zoomBounds(overview: overview, viewport: area)
         return ZoomPolicy.zoom(forRatio: ratio, bounds: bounds) > bounds.clamped(bounds.fit) * overviewRatio
+    }
+
+    /// Whether 「今日」 finds the paper zoomed in: a window of months or years past the fit (`zoomedPastFit`), a week or a day past the
+    /// opening zoom (`zoomedIn`: 1.4.1's 等倍 counts).
+    private static func zoomedForToday(layout: SpanLayout, viewport: PaperViewport?, area: CGSize, ratio: CGFloat, fit: Bool) -> Bool {
+        layout.kind == .month || layout.kind == .year
+            ? zoomedPastFit(layout: layout, viewport: viewport, area: area, ratio: ratio, fit: fit)
+            : zoomedIn(layout: layout, viewport: viewport, area: area, ratio: ratio, fit: fit)
     }
 
     /// The rect (band lu) 「今日」 reveals on `pageId` zoomed in (§4.1): today's column (the week's, or the day page's width)
@@ -1663,13 +1699,15 @@ final class ScreenPaths: ObservableObject {
     /// `todayLandingSlack`: a finger took the paper on the way (the canvas does not tell of it: its touch ends the slide,
     /// `scrollViewWillBeginDragging`) and left it on today's page, say after a vertical drag, whose y must stay. Without a
     /// report or the middle at the press, nothing tells of a finger and the request goes.
+    /// 1.9: with a start hour the week and the day have a mark too, and the request a second 「今日」 gives there (`startHourTodayRequest`,
+    /// or `cappedTodayRect` on an iPhone on its side): the paper may stand in the memo, where the slide would arrive without the now line.
     private func todayArrival(on pageFirstDay: DayKey) -> (rect: CGRect, windowId: String)? {
         guard let mark = heldTodayMark, let arrival = mark.arrival, let session = span,
               session.plan.index(containing: pageFirstDay) == mark.to else { return nil }
         todayMark?.arrival = nil
         let viewport = heading?.viewport
-        guard !Self.zoomedPastFit(layout: session.layout, viewport: viewport, area: arrival.area, ratio: arrival.ratio,
-                                  fit: arrival.fit) else { return nil }
+        guard !Self.zoomedForToday(layout: session.layout, viewport: viewport, area: arrival.area, ratio: arrival.ratio,
+                                   fit: arrival.fit) else { return nil }
         if let pressed = arrival.middle, let shownHeading = heading, let reported = shownHeading.viewport,
            let middle = Self.planMiddle(firstIndex: shownHeading.firstIndex, viewport: reported, pageWidth: session.plan.pageWidth),
            abs(middle - pressed - CGFloat(mark.to - mark.from)) * session.plan.pageWidth * reported.zoom > Self.todayLandingSlack {
@@ -1681,6 +1719,7 @@ final class ScreenPaths: ObservableObject {
             ?? Self.bandViewport(layout: session.layout, focusPageId: pageId, now: arrival.now, calendar: calendar,
                                  area: arrival.area, ratio: arrival.ratio, fit: arrival.fit)
         guard let rect = Self.todayRequest(layout: session.layout, pageId: pageId, now: arrival.now, calendar: calendar, shown: shown)
+            ?? startHourTodayRequest(on: pageId, in: session, now: arrival.now)
         else { return nil }
         return (rect, session.id)
     }

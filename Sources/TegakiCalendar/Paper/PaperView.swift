@@ -177,6 +177,7 @@ final class PaperView: UIView {
         didSet {
             setNeedsDisplay()
             itemsDidChange(redrawing: true)
+            earlyMarksDidChange()
         }
     }
 
@@ -199,6 +200,7 @@ final class PaperView: UIView {
         didSet {
             if span != oldValue { setNeedsDisplay() }
             if span != oldValue { itemsDidChange(redrawing: true) }
+            if span != oldValue { earlyMarksDidChange() }
         }
     }
 
@@ -225,6 +227,7 @@ final class PaperView: UIView {
             // 1.7's pictures of the events that lie on items show the relief too (`PaperEventsSplit.Look.relief`).
             madeSplit = nil
             setNeedsDisplay()
+            earlySigns?.follow(self, live: shownLive)
         }
     }
 
@@ -277,6 +280,22 @@ final class PaperView: UIView {
     /// 1.7 (§3.10, 0q-60): `eventsSplit()` when `draw` made the picture this view holds; nil: it was made without items.
     private var drawnSplit: PaperEventsSplit?
 
+    /// 1.9 (the start hour): where this view reads which columns of its pages hold something above the start hour. Read by page id,
+    /// as the items are; nothing is made for an empty board. The tests hand another.
+    var earlyBoard: EarlyMarksBoard = .shared {
+        didSet {
+            if earlyBoard !== oldValue { earlyMarksDidChange() }
+        }
+    }
+
+    /// 1.9: the signs over the paper while a page shown here has a mark; nil otherwise, and in a view `show` was never called for
+    /// (the PDF's).
+    private(set) var earlySigns: EarlyMarksLayer?
+
+    /// `live` of the last `show`; nil before the first.
+    private var lastShowLive: Bool?
+    private var shownLive: Bool { lastShowLive ?? false }
+
     /// - Parameter zoomScale: the initial zoom (the owner sets it again whenever the scroll view zooms).
     /// The frame starts at `.zero`: the first `show` decides it.
     init(content: PaperContent, zoomScale: CGFloat = 1) {
@@ -294,6 +313,9 @@ final class PaperView: UIView {
                                                name: PaperItemImages.didArrive, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(itemImageDidArrive(_:)),
                                                name: PaperItemImages.statusDidChange, object: nil)
+        // 1.9: the marks of the pages shown here.
+        NotificationCenter.default.addObserver(self, selector: #selector(earlyBoardDidChange(_:)),
+                                               name: EarlyMarksBoard.didChange, object: nil)
         isOpaque = true
         backgroundColor = PaperPalette.paper
         contentMode = .redraw
@@ -424,6 +446,40 @@ final class PaperView: UIView {
         }
     }
 
+    /// 1.9: `EarlyMarksBoard.didChange` of this view's board, for a page shown here.
+    @objc private func earlyBoardDidChange(_ notification: Notification) {
+        guard (notification.object as AnyObject?) === earlyBoard else { return }
+        let changed = notification.userInfo?[EarlyMarksBoard.pageIdsKey] as? Set<String> ?? []
+        guard !changed.isDisjoint(with: shownPageIds()) else { return }
+        earlyMarksDidChange()
+    }
+
+    /// 1.9: the marks of the pages shown here read again: the layer of the signs comes with the first mark and goes with the last.
+    /// The paper is never drawn again for them (`displayRequestCount` unchanged).
+    private func earlyMarksDidChange() {
+        guard lastShowLive != nil, earlySigns != nil || !earlyBoard.isEmpty else { return }
+        var marks: [(mark: EarlyMarks.Mark, pageX: CGFloat)] = []
+        if let span = span {
+            for (slot, page) in span.pages.enumerated() {
+                marks += earlyBoard.marks(pageId: page.layout.pageId).map { ($0, span.origin(ofSlot: slot)) }
+            }
+        } else {
+            marks = earlyBoard.marks(pageId: content.layout.pageId).map { ($0, 0) }
+        }
+        guard !marks.isEmpty else {
+            earlySigns?.layer.removeFromSuperlayer()
+            earlySigns = nil
+            return
+        }
+        let signs = earlySigns ?? EarlyMarksLayer()
+        if earlySigns == nil {
+            earlySigns = signs
+            layer.addSublayer(signs.layer)
+        }
+        signs.set(marks, kind: content.kind)
+        signs.follow(self, live: shownLive)
+    }
+
     /// 1.4.2 (§4.3): `MemoPaperStyle.didChange`, posted on the main thread by `MemoPaperStyle.set`: the pattern in force now
     /// (the same one asks for no redraw, `memoPaper`'s `didSet`).
     @objc private func memoPaperDidChange(_ notification: Notification) {
@@ -438,6 +494,7 @@ final class PaperView: UIView {
             setNeedsDisplay()
             // 1.7 (§3.10): the item and events layers take the new scale at the next layout.
             if itemStage != nil { setNeedsLayout() }
+            earlySigns?.follow(self, live: shownLive)
         }
     }
 
@@ -457,6 +514,7 @@ final class PaperView: UIView {
         setNeedsDisplay()
         // 1.7 (§3.10): the item and events layers take the new scale at the next layout.
         if itemStage != nil { setNeedsLayout() }
+        earlySigns?.follow(self, live: shownLive)
     }
 
     /// Tells the view what is visible (content coordinates). When the window already holds
@@ -475,7 +533,7 @@ final class PaperView: UIView {
     /// then updates `zoomScale` and does the usual work (a zoom that differs from `windowZoom` makes
     /// and draws a new window once).
     func show(visible: CGRect, zoom: CGFloat, contentSize: CGSize, live: Bool = false) {
-        defer { screenMoved(to: visible, zoom: zoom) }
+        defer { screenMoved(to: visible, zoom: zoom, live: live) }
         if live, windowZoom > 0, !contentWindow.isEmpty {
             let s = zoom / windowZoom
             if s.isFinite, s > 0 {
@@ -529,11 +587,18 @@ final class PaperView: UIView {
         screenPart?.intersects(place) ?? true
     }
 
-    private func screenMoved(to visible: CGRect, zoom: CGFloat) {
+    private func screenMoved(to visible: CGRect, zoom: CGFloat, live: Bool) {
         let s = windowZoom > 0 ? zoom / windowZoom : 1
         let part = CGRect(x: visible.minX / s - contentWindow.minX, y: visible.minY / s - contentWindow.minY, width: visible.width / s, height: visible.height / s)
         screenPart = s.isFinite && s > 0 && !part.isEmpty ? part : nil
         itemStage?.screenMoved(in: self)
+        let isFirst = lastShowLive == nil
+        lastShowLive = live
+        if isFirst {
+            earlyMarksDidChange()
+        } else {
+            earlySigns?.follow(self, live: live)
+        }
     }
 
     /// `visible` grown by half its width to the left and right and half its height above and below

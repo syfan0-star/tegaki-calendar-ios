@@ -820,6 +820,157 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertEqual(opened, ["trip", "trip"], "read only: one may look")
     }
 
+    /// 1.9 (§3.2): with a finger that writes the bar's tap, and the tap of a day's column, wait for the next stroke; a pointer's click does not.
+    /// Else both are told at once as before.
+    func testATapWaitsForTheNextStrokeOfAWritingFinger() {
+        func day(_ waits: Bool, week: Bool = false, tool: CanvasTool = .ink(InkPresets.defaultPen)) -> AllDayInkCoordinator.Settings {
+            var s = settings(tool: tool, finger: waits)
+            (s.doubleTap, s.tapWaits) = (week, waits)
+            return s
+        }
+        start(day(true))
+        coordinator.bars = bars()
+        let bar = coordinator.barTapRecognizer, pair = coordinator.barPairRecognizer, double = coordinator.doubleTapRecognizer
+        let on = CGPoint(x: 80, y: 10), beside = CGPoint(x: 30, y: 10)
+        XCTAssertEqual(pair.numberOfTapsRequired, 2)
+        XCTAssertTrue(container.canvas.gestureRecognizers?.contains(pair) == true)
+        XCTAssertTrue(pair.isEnabled && pair.onlyWaits && pair.fingerWrites)
+        XCTAssertTrue(double.isEnabled && double.onlyWaits && double.fingerWrites, "a day's column")
+        XCTAssertTrue(coordinator.takes(pair, .direct, at: on) && coordinator.takes(double, .direct, at: beside))
+        XCTAssertFalse(coordinator.takes(pair, .direct, at: beside) || coordinator.takes(double, .direct, at: on))
+        for type in [UITouch.TouchType.indirectPointer, .pencil] {
+            XCTAssertFalse(coordinator.takes(pair, type, at: on), "a click waits for nothing")
+            XCTAssertFalse(coordinator.takes(double, type, at: beside))
+        }
+        XCTAssertTrue(coordinator.takes(bar, .indirectPointer, at: on))
+        XCTAssertTrue(coordinator.gestureRecognizer(pair, shouldRecognizeSimultaneouslyWith: container.canvas.drawingGestureRecognizer))
+        coordinator.update(day(true, week: true))
+        XCTAssertTrue(double.isEnabled && !double.onlyWaits, "a week's column has its double tap")
+        XCTAssertTrue(coordinator.takes(double, .indirectPointer, at: beside))
+        XCTAssertTrue(pair.isEnabled && pair.onlyWaits, "its bars have none")
+        for off in [day(false), day(false, tool: .eraser), settings(readOnly: true)] {
+            coordinator.update(off)
+            XCTAssertFalse(pair.isEnabled)
+            XCTAssertEqual(double.isEnabled, off.doubleTap)
+        }
+        // The screen's host tells it, and what kind of band it is.
+        XCTAssertFalse(BandInkHost(model: model, tool: .lasso, allowFinger: true, readOnly: false).tapWaits)
+    }
+
+    /// Which bar a finger touches on the window, and what of it shows; none beside it, nor under what lies over the band.
+    func testTheBarUnderAFingerOnTheWindow() {
+        start(settings(finger: true))
+        coordinator.bars = bars()
+        container.frame.origin.y = 100
+        let on = CGPoint(x: 80, y: 110)
+        XCTAssertEqual(BandInkContainer.bar(at: on, in: window), BandBars.Place(eventId: "trip", rect: CGRect(x: 60, y: 104, width: 100, height: 22)))
+        XCTAssertNil(BandInkContainer.bar(at: CGPoint(x: 30, y: 110), in: window))
+        XCTAssertNil(BandInkContainer.bar(at: CGPoint(x: 80, y: 300), in: window), "the paper")
+        coordinator.bars.at = { _ in BandBars.Place(eventId: "trip", rect: CGRect(x: 60, y: -8, width: 100, height: 22)) }
+        XCTAssertEqual(BandInkContainer.bar(at: on, in: window)?.rect, CGRect(x: 60, y: 100, width: 100, height: 14), "scrolled half away")
+        let over = UIView(frame: window.bounds)
+        window.rootViewController?.view.addSubview(over)
+        XCTAssertNil(BandInkContainer.bar(at: on, in: window))
+    }
+
+    /// A bar whose tap waited opens for one tap and for two in one place; one of two strokes (the next one may be beside the bar) opens nothing
+    /// and stays. The same on a day's column.
+    func testWhatATapThatWaitedOpens() {
+        var s = settings(finger: true)
+        (s.doubleTap, s.tapWaits) = (false, true)
+        start(s)
+        var opened: [String] = [], two = true, again = false
+        coordinator.bars = bars { opened.append($0) }
+        coordinator.pencil = BandPencil(twoStrokes: { two }, tappedAgain: { again })
+        write(at: CGPoint(x: 150, y: 20), count: 1)
+        coordinator.barTapped(at: CGPoint(x: 90, y: 12), paper: CGPoint(x: 151, y: 21))
+        coordinator.fingerTapped(at: CGPoint(x: 151, y: 21))
+        XCTAssertEqual(opened, [])
+        XCTAssertEqual(tapped, [])
+        XCTAssertEqual(live("wa-2026-11-09"), 1, "the stroke stays")
+        again = true
+        coordinator.barTapped(at: CGPoint(x: 90, y: 12), paper: CGPoint(x: 151, y: 21))
+        coordinator.fingerTapped(at: CGPoint(x: 151, y: 21))
+        XCTAssertEqual(opened, ["trip"])
+        XCTAssertEqual(tapped.count, 1)
+        XCTAssertEqual(live("wa-2026-11-09"), 0)
+        s.doubleTap = true
+        coordinator.update(s)
+        coordinator.fingerTapped(at: CGPoint(x: 151, y: 21))
+        XCTAssertEqual(tapped.count, 1, "on the week the two are a double tap: the third of three dots opens nothing")
+        // Where nothing waits a bar opens as before, whatever came before it.
+        (again, s.tapWaits) = (false, false)
+        coordinator.update(s)
+        coordinator.barTapped(at: CGPoint(x: 90, y: 12), paper: CGPoint(x: 151, y: 21))
+        XCTAssertEqual(opened, ["trip", "trip"])
+    }
+
+    /// 1.9: a bar's card may be turned back by the next stroke, so the tap's dot stays until the screen says that none came; a line does not go
+    /// with it. The column's sheet cannot, so it opens when none came (`PencilRecency.whenNoStrokeFollows`).
+    func testTheDotStaysUntilNoStrokeCame() {
+        var s = settings(finger: true)
+        (s.doubleTap, s.tapWaits) = (false, true)
+        start(s)
+        var opened: [String] = [], waiting: [() -> Void] = [], dot: BandInkModel.TapsDot?
+        coordinator.bars = bars({ [model] in
+            opened.append($0)
+            dot = model?.tapsDot
+        })
+        coordinator.pencil = BandPencil(whenNoStrokeFollows: { waiting.append($0) }, tapped: { 1.3 })
+        write(at: CGPoint(x: 150, y: 20), count: 20)
+        time += 0.3
+        write(at: CGPoint(x: 150, y: 20), second: 0.3, count: 1)
+        coordinator.barTapped(at: CGPoint(x: 90, y: 12), paper: CGPoint(x: 151, y: 21))
+        XCTAssertEqual(opened, ["trip"])
+        XCTAssertEqual(live("wa-2026-11-09"), 2)
+        XCTAssertNil(model.tapsDot, "the tap's card has it, and no later tap")
+        time += 1.5
+        model.takeTapsDot()
+        XCTAssertEqual(live("wa-2026-11-09"), 2)
+        model.take(dot)
+        XCTAssertEqual(live("wa-2026-11-09"), 1)
+        write(at: CGPoint(x: 150, y: 20), second: 1.8, count: 1)
+        model.takeTapsDot()
+        XCTAssertEqual(live("wa-2026-11-09"), 2, "once")
+        coordinator.fingerTapped(at: CGPoint(x: 151, y: 21))
+        XCTAssertEqual(tapped, [])
+        XCTAssertEqual(live("wa-2026-11-09"), 2)
+        time += 1.2
+        write(at: CGPoint(x: 152, y: 20), second: 3, count: 1)
+        waiting.forEach { $0() }
+        XCTAssertEqual(tapped.count, 1)
+        XCTAssertEqual(live("wa-2026-11-09"), 1, "two slow taps in one place drew two dots")
+    }
+
+    /// 1.9: a finger that went as far as a short stroke wrote on the day's column: no sheet waits for it, and its ink stays. One that stood still opens
+    /// the sheet, and where nothing waits (no pen in the finger) the way it went asks nothing, as before.
+    func testAShortStrokeOnTheColumnOpensNoSheet() {
+        var s = settings(finger: true)
+        (s.doubleTap, s.tapWaits) = (false, true)
+        start(s)
+        var moved: CGFloat = WrittenPair.movement, waiting: [() -> Void] = []
+        let place = CGPoint(x: 150, y: 20)
+        coordinator.pencil = BandPencil(whenNoStrokeFollows: { waiting.append($0) }, tapped: { 1.3 },
+                                        marks: { point, _, taps in
+                                            XCTAssertEqual(taps, 1)
+                                            return [TouchMark(began: BandBed.nowMs, told: BandBed.nowMs, places: [point], moved: moved)]
+                                        })
+        write(at: place, count: 2)
+        coordinator.fingerTapped(at: place)
+        waiting.forEach { $0() }
+        XCTAssertEqual(tapped, [])
+        XCTAssertEqual(live("wa-2026-11-09"), 1)
+        moved = WrittenPair.movement - 0.1
+        coordinator.fingerTapped(at: place)
+        XCTAssertEqual(waiting.count, 1, "the sheet waits for a stroke")
+        waiting.forEach { $0() }
+        XCTAssertEqual(tapped.count, 1)
+        (moved, s.tapWaits) = (WrittenPair.movement, false)
+        coordinator.update(s)
+        coordinator.fingerTapped(at: place)
+        XCTAssertEqual(tapped.count, 2)
+    }
+
     /// Held, a bar shows its menu to a finger and a pointer; the Pencil held on a bar writes.
     func testAHeldBarShowsItsMenu() {
         start(settings())

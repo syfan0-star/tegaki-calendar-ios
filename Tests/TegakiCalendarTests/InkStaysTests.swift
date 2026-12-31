@@ -261,6 +261,73 @@ final class InkStaysTests: XCTestCase {
         rig.coordinator.detach()
     }
 
+    /// 1.9: a stroke is on its way from its End until it is told, the newest End first; a scroll's touch ends without one, and stays the oldest.
+    func testTheStrokesOnTheirWay() async {
+        let rig = await october(), stays = rig.coordinator.inkStays
+        var now: TimeInterval = 100
+        stays.uptime = { now }
+        XCTAssertFalse(stays.isWaiting(since: 0))
+        stays.lifted() // a scroll's touch: no stroke comes
+        now = 101
+        for _ in 0..<2 { stays.lifted() }
+        XCTAssertTrue(stays.isWaiting(since: 101))
+        XCTAssertFalse(stays.isWaiting(since: 101.1))
+        stays.arrived(["a"])
+        XCTAssertTrue(stays.isWaiting(since: 101))
+        stays.arrived(["b"])
+        XCTAssertFalse(stays.isWaiting(since: 101), "both are here")
+        XCTAssertTrue(stays.isWaiting(since: 100), "and what is left is the scroll's")
+        // A canvas whose picture cannot be read tells of its strokes all the same.
+        InkStays.isBlind = true
+        defer { InkStays.isBlind = false }
+        stays.lifted()
+        stays.arrived(["c"])
+        XCTAssertFalse(stays.isWaiting(since: 101))
+        stays.stop()
+    }
+
+    /// 1.9: another device's stroke waits for the end of the settle wait; it does not set the drawing before PencilKit has told of the stroke
+    /// whose live picture still shows, for that one would go with the old drawing. Without that picture nothing comes: it lands as before.
+    func testNoDrawingIsSetBeforeAStrokeOnItsWayIsTold() async throws {
+        for live in [true, false] {
+            let rig = await october(), stays = rig.coordinator.inkStays
+            stays.uptime = { 100 }
+            stays.live = { _ in live }
+            write(rig, told: false, settled: false)
+            var page = rig.written.page
+            page.add(InkStroke(id: "theirs", cell: .day(DayKey(year: 2026, month: 10, day: 8)), tool: .pen, color: "#1f2937", t: 1_790_000_000_100, dev: "ipad-2", points: page.strokes["a"]!.points))
+            let builds = rig.coordinator.setDrawingCount
+            rig.coordinator.update(from: view(month(10), PageWrites(page)))
+            XCTAssertEqual(rig.coordinator.setDrawingCount, builds, "the settle wait")
+            for _ in 0..<(live ? 12 : 200) where rig.coordinator.setDrawingCount == builds { try await Task.sleep(for: .milliseconds(50)) }
+            XCTAssertEqual(rig.coordinator.setDrawingCount, live ? builds : builds + 1, "live \(live)")
+            if live {
+                tell(rig, at: CGPoint(x: 300, y: 600))
+                for _ in 0..<200 where rig.coordinator.setDrawingCount == builds { try await Task.sleep(for: .milliseconds(50)) }
+                XCTAssertEqual(rig.coordinator.setDrawingCount, builds + 1)
+                XCTAssertEqual(rig.canvas.drawing.strokes.count, 4, "both are there")
+            }
+            rig.coordinator.detach()
+        }
+    }
+
+    /// How long that is: until the stroke is told, `PencilRecency.inkWait` at most, and not at all when nothing is on its way.
+    func testHowLongAStrokeOnItsWayIsWaitedFor() async {
+        let rig = await october(), stays = rig.coordinator.inkStays
+        for (comes, shows, waits) in [(9, 9, 1.5), (0.2, 9, 0.2), (9, 0.2, 0.2), (0, 9, 0), (9, 0, 0)] as [(TimeInterval, TimeInterval, TimeInterval)] {
+            var now: TimeInterval = 100
+            stays.uptime = { now }
+            stays.live = { _ in now - 100 < shows - 0.001 }
+            stays.stop()
+            stays.lifted()
+            stays.sleep = { now += $0; if now - 100 >= comes - 0.001 { stays.arrived(["c"]) } }
+            if comes == 0 { stays.arrived(["c"]) }
+            await stays.strokeOnItsWay()
+            XCTAssertEqual(now - 100, waits, accuracy: 0.06, "comes after \(comes) s, shows for \(shows) s")
+        }
+        stays.stop()
+    }
+
     /// The eraser lifted and PencilKit has not told what it took (1.7 waits for that until `EraserWayRecorder.lateness` after the settle
     /// wait): nothing is looked at or painted meanwhile, or the erased lines would come back.
     func testItWaitsAsLongAsALateEraseMayCome() async {
@@ -703,7 +770,7 @@ final class InkStaysTests: XCTestCase {
             return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: Date()), transform: .identity, mask: nil)
         }
         // 500...700 x 400 lu is 250...350 x 200 pt of the content, 50...150 x 100 on the screen.
-        let here = line(500, 700, 400), dot = line(600, 600, 600), away = line(20, 200, 40), hair = line(500, 700, 400, 1.6), thin = line(500, 700, 400, 2)
+        let here = line(500, 700, 400), dot = line(600, 600, 600), away = line(20, 200, 40), hair = line(500, 700, 400, 1.6), web = line(500, 700, 400, WebInkWidth.thinnest), thin = line(500, 700, 400, 2.67)
         func painted(_ rects: [CGRect], _ colour: UIColor = .black) -> [Bool?] {
             let tiles = CALayer()
             tiles.frame = CGRect(x: 0, y: 0, width: 1000, height: 1000)
@@ -718,7 +785,7 @@ final class InkStaysTests: XCTestCase {
             return InkStays.painted([here, dot, away], on: canvas)
         }
         XCTAssertEqual(painted([]), [false, false, nil])
-        XCTAssertEqual(InkStays.painted([hair, thin], on: canvas), [nil, false], "PencilKit draws no line that thin: it is not missing")
+        XCTAssertEqual(InkStays.painted([hair, web, thin], on: canvas), [nil, nil, false], "PencilKit draws no line that thin, or hardly: it is not missing")
         XCTAssertEqual(painted([CGRect(x: 248, y: 199, width: 104, height: 2)]), [true, false, nil])
         XCTAssertEqual(painted([CGRect(x: 299, y: 299, width: 2, height: 2)]), [false, true, nil])
         XCTAssertEqual(painted([CGRect(x: 248, y: 199, width: 52, height: 2)]), [false, false, nil], "the right half has no picture")

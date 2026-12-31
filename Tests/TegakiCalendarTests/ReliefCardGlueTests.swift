@@ -602,6 +602,8 @@ final class ReliefCardGlueTests: XCTestCase {
             XCTAssertTrue(lifted.contains(line), line)
         }
         XCTAssertEqual(Self.count(".onChange(of: model.revision) { Task { @MainActor in reliefEventsChanged() } }", in: code), 1)
+        XCTAssertEqual(Self.count(".onReceive(NotificationCenter.default.publisher(for: ReliefDayIndex.didChange)) { _ in "
+            + "flipCard.daysChanged { reliefSteps(for: $0, joined: paths.path != .onePage) } }", in: code), 1, "the day index built after the card opened")
         let changed = try Self.body(of: "private func reliefEventsChanged() {", in: code)
         for line in ["reliefLive.follow(id, to: now) flipCard.rename(event: id, to: now)", "flipCard.keep {", "flipCard.restep("] {
             XCTAssertTrue(changed.contains(line), line)

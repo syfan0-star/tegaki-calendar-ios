@@ -100,6 +100,14 @@ final class WorldHolidaysTests: XCTestCase {
             ("KR", .en, day(2026, 9, 25), "Chuseok"),
             ("TW", .zhHant, day(2026, 10, 9), "國慶日（補假）"),
             ("TW", .zhHant, day(2026, 10, 10), "國慶日"),
+            // Names of the law of 2025 (gen.py, NAMES_BY_LAW), and the general holidays of Hong Kong and Macau (CATEGORIES).
+            ("TW", .zhHant, day(2026, 2, 15), "小年夜"),
+            ("TW", .zhHant, day(2026, 2, 16), "農曆除夕"),
+            ("TW", .zhHant, day(2026, 2, 20), "小年夜（補假）"),
+            ("TW", .zhHant, day(2026, 4, 5), "清明節"),
+            ("HK", .zhHant, day(2026, 4, 3), "耶穌受難節"),
+            ("HK", .zhHant, day(2026, 4, 6), "清明節翌日"),
+            ("MO", .zhHant, day(2026, 12, 22), "冬至"),
             ("BR", .ptBR, day(2026, 4, 21), "Tiradentes"),
             ("BR", .ptBR, day(2026, 11, 20), "Dia Nacional de Zumbi e da Consciência Negra"),
             ("BR-SP", .ptBR, day(2026, 7, 9), "Revolução Constitucionalista"),
@@ -142,9 +150,11 @@ final class WorldHolidaysTests: XCTestCase {
     }
 
     func testTwoHolidaysOnOneDayAreJoined() {
-        XCTAssertEqual(calendar("KR", .ko).name(of: day(2025, 5, 5)), "부처님오신날 · 어린이날")
-        XCTAssertEqual(calendar("KR", .ko).names(for: [day(2025, 5, 5)])[day(2025, 5, 5)], "부처님오신날 · 어린이날")
+        XCTAssertEqual(calendar("KR", .ko).name(of: day(2025, 5, 5)), "어린이날 · 부처님오신날")
+        XCTAssertEqual(calendar("KR", .ko).names(for: [day(2025, 5, 5)])[day(2025, 5, 5)], "어린이날 · 부처님오신날")
         XCTAssertEqual(HolidayCalendar.separator, " · ")
+        // The holiday that keeps its date comes first (tools/holidays/gen.py, sort_days).
+        XCTAssertEqual(calendar("IT", .it).name(of: day(2026, 11, 1)), "Ognissanti · Giorno dell'unità nazionale")
     }
 
     func testWorkdays() {
@@ -319,7 +329,11 @@ final class WorldHolidaysTests: XCTestCase {
         XCTAssertEqual(us.name(of: day(2026, 7, 3)), "Independence Day (observed)")
         XCTAssertEqual(us.name(of: day(2026, 7, 3), style: .short), "Independence Day")
         XCTAssertEqual(us.entries(forYear: 2026)[day(2026, 7, 3)]?.first?.flags, [.observed])
-        XCTAssertEqual(calendar("TW", .zhHant).name(of: day(2026, 10, 9), style: .short), "國慶日")
+        // Where the calendars print the word for an observed day, that is its short name (gen.py, OBSERVED_SHORT_IS_THE_LABEL).
+        XCTAssertEqual(calendar("TW", .zhHant).name(of: day(2026, 10, 9), style: .short), "補假")
+        XCTAssertEqual(calendar("TW", .en).name(of: day(2026, 10, 9), style: .short), "National Day")
+        XCTAssertEqual(calendar("KR", .ko).name(of: day(2026, 10, 5), style: .short), "대체 휴일")
+        XCTAssertEqual(calendar("KR", .ko).name(of: day(2025, 5, 6), style: .short), "대체 휴일", "two observed days, the word once")
         // Switzerland's observed label is only "%s": nothing there is marked observed (§5.2).
         XCTAssertEqual(calendar("CH", .de).entries(forYear: 2026)[day(2026, 1, 1)]?.first?.flags, [])
     }

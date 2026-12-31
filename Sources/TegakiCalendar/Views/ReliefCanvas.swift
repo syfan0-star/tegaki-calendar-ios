@@ -27,6 +27,9 @@ struct ReliefCanvasWiring {
     /// Opens what `target` answered: an event's or a day's card (true), nothing for `.quiet` (true); false otherwise (the
     /// screen's tap goes on).
     var open: (ReliefTarget) -> Bool
+    /// 1.9: the tap is a writing finger's, whose next stroke may turn a card back (`LateStroke`): the tap's dot stays until then, and the
+    /// screen takes it away (`PaperItemDragController.takeTapsDot`), as an item's.
+    var keepsDot: () -> Bool = { false }
     /// The days' VoiceOver entries (`day:YYYY-MM-DD`, §3.15; role Y's `DayAccessibility`): before the events'.
     var daySpoken: [EventSpokenItem] = []
     /// The days' elements for their entries (role Y); the others go to the screen's maker as before.
@@ -55,11 +58,11 @@ struct ReliefCanvasWiring {
 @MainActor
 enum ReliefRouting {
     /// `tapLeavesPage`: a card's tap is a command (true), a quiet one is not (false); otherwise the screen's closure (today's
-    /// `CalendarRootScreen.leavesPage`).
-    static func tapLeavesPage(base: @escaping (CGPoint, CGFloat) -> Bool,
-                              target: @escaping (CGPoint, CGFloat) -> ReliefTarget) -> (CGPoint, CGFloat) -> Bool {
+    /// `CalendarRootScreen.leavesPage`). `keepsDot`: false for a card too, its dot is the screen's to take.
+    static func tapLeavesPage(base: @escaping (CGPoint, CGFloat) -> Bool, target: @escaping (CGPoint, CGFloat) -> ReliefTarget,
+                              keepsDot: @escaping () -> Bool = { false }) -> (CGPoint, CGFloat) -> Bool {
         { point, zoom in
-            ReliefTap.leavesPage(target(point, zoom)) ?? base(point, zoom)
+            ReliefTap.leavesPage(target(point, zoom)).map { $0 && !keepsDot() } ?? base(point, zoom)
         }
     }
 
@@ -101,7 +104,7 @@ extension InkCanvasView {
         canvas.reliefSlabAt = wiring.slabAt
         canvas.reliefLiftMode = wiring.liftMode
         canvas.onReliefLift = wiring.onLift
-        canvas.tapLeavesPage = ReliefRouting.tapLeavesPage(base: tapLeavesPage, target: wiring.target)
+        canvas.tapLeavesPage = ReliefRouting.tapLeavesPage(base: tapLeavesPage, target: wiring.target, keepsDot: wiring.keepsDot)
         canvas.onTap = ReliefRouting.onTap(base: onTap, target: wiring.target, open: wiring.open)
         canvas.eventSpoken = ReliefRouting.spoken(days: wiring.daySpoken, events: eventSpoken)
         canvas.makeEventElements = ReliefRouting.elements(base: makeEventElements, days: wiring.makeDayElements)

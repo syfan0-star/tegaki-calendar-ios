@@ -136,6 +136,16 @@ public enum DateText {
         return formatted(day, template: "MMMEd", language, region: region)
     }
 
+    /// A day and its month as two numbers, as short as they can be (the first of a month in the week's day row): the month first with
+    /// a stroke in ja, Chinese and Korean ("10/1"), the others in the order of the region's own `Md`, the week title's compact form
+    /// (en_US "10/1", en_GB and fr "1/10", de "1.10.").
+    public static func dayAndMonth(_ day: DayKey, _ language: UILanguage, region: String? = Locale.current.region?.identifier) -> String {
+        let pattern = language.isCJK ? "M/d" : Formatters.shared.date(template: "Md", formattingLocale(language, region: region)).dateFormat ?? "M/d"
+        let dayFirst = pattern.firstIndex(of: "d").flatMap { d in pattern.firstIndex { $0 == "M" || $0 == "L" }.map { d < $0 } } ?? false
+        let (first, last) = dayFirst ? (day.day, day.month) : (day.month, day.day)
+        return pattern.contains(".") ? "\(first).\(last)." : "\(first)/\(last)"
+    }
+
     /// The month page's title: ja 「2026年10月」 (compact too); others `yMMMM` ("October 2026",
     /// es "septiembre de 2026"), compact `yMMM` ("Oct 2026").
     public static func monthTitle(_ month: YearMonth, _ language: UILanguage, compact: Bool = false, region: String? = Locale.current.region?.identifier) -> String {

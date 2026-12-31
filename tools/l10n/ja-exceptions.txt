@@ -22,6 +22,43 @@ Calendar/EventKitService.swift|節假日|購読している祝日カレンダー
 Calendar/EventKitService.swift|假日|購読している祝日カレンダーを見分ける語（§5.8）。画面に出ない
 Calendar/EventKitService.swift|공휴일|購読している祝日カレンダーを見分ける語（§5.8）。画面に出ない
 
+# ── アプリ: 予定の場所の文字を住所や名前として読む語（R1_9_CONTRACT 0s-21。画面に出ない）──
+Views/Card/CardPlaceRule.swift|(?<=[0-9０-９])[‐-―−－ー~〜](?=[0-9０-９])|予定の場所を読む語（0s-21）: 番地のハイフンの字の揺れ。画面に出ない
+Views/Card/CardPlaceRule.swift|\p{Han}[都道府県市區区町村郡][\p{Han}\p{Hiragana}\p{Katakana}ー]{0,20}(?<![号號码碼话話机機线線])(?!0)\d{1,3}(?!\d)(?:(?:丁目|番地の?|番|号|[のノ‐-―−ー~〜-])\d{1,3}(?!\d))*|予定の場所を読む語（0s-21）: 番地の形（続けて書く。3 桁まで）。画面に出ない
+Views/Card/CardPlaceRule.swift|(?:\p{Han}[都道府県市區区郡][\p{Han}\p{Hiragana}\p{Katakana}ー]{0,20}[町字路街道]|(?:東京都|北海道|京都府|大阪府|\p{Han}{2,3}県)[\p{Han}\p{Hiragana}\p{Katakana}ー]{1,12}[市区町村郡][\p{Han}\p{Hiragana}\p{Katakana}ー]{0,20})(?!0)\d{4}(?!\d)(?:(?:番地の?|番|号|[のノ‐-―−ー~〜-])\d{1,3}(?!\d))*|予定の場所を読む語（0s-21）: 4 桁の番地の形（町・字・通りの後ろか、都道府県から書いた物）。画面に出ない
+Views/Card/CardPlaceRule.swift|\p{Han}[都道府県市區区町村郡][\p{Han}\p{Hiragana}\p{Katakana}ー\s]{0,20}(?!0)\d{1,3}(?!\d)(?:(?:丁目|番地の?|番|号|[のノ‐-―−ー~〜-])\d{1,3}(?!\d))+|予定の場所を読む語（0s-21）: 番地の形（間を空けて書く）。画面に出ない
+Views/Card/CardPlaceRule.swift|〒\s*\d{3}-?\d{4}(?!\d)|(?<!\d)\d{3}-\d{4}(?=[\s、,]*(?:日本[\s、,]*)?\p{Han}{2,3}[都道府県])|(?<!\d)\d{5}(?=\s+(?:대한민국\s+)?[가-힣]+[시도]\s)|予定の場所を読む語（0s-21）: 郵便番号の形（日本・韓国）。画面に出ない
+Views/Card/CardPlaceRule.swift|[가-힣][시군구]\s+(?:[가-힣]+\s+){0,2}[가-힣]+\d{0,3}[로길동리가]\s{0,2}\d{1,4}(?:-\d{1,3})?(?![\d-])|予定の場所を読む語（0s-21）: 番地の形（韓国。市か区から書いた物）。画面に出ない
+Views/Card/CardPlaceRule.swift|(?:b|地下)?\d{1,2}(?:f|階|阶|楼|層|层|층)|予定の場所を読む語（0s-21）: 階の形。画面に出ない
+Views/Card/CardPlaceRule.swift|(?:(?<!\p{L})(?:tel|phone|fax|ext|id|pin|code|codice|código|clave)(?!\p{L})|電話|携帯|内線|☎|☏|📞)\D{0,3}\d|予定の場所を読む語（0s-21）: 電話・会議・暗証の番号の前の語（送らない）。画面に出ない
+Views/Card/CardPlaceRule.swift|(?<!\p{L})(?:passcode|password|pwd|pw|mdp|kennwort|passwort|mot de passe|code d.acc[eè]s|contraseña|senha)(?!\p{L})|パスコード|パスワード|暗証|密码|密碼|口令|비밀번호|비번|암호|合言葉|暗号|予定の場所を読む語（0s-21）: 合言葉の語（送らない）。画面に出ない
+Views/Card/CardPlaceRule.swift|\s*(?:[(（][^()（）]*[)）]|本庁舎)\s*$|予定の場所を読む語（0s-21）: 地図の答えの名前の後ろの括弧と「本庁舎」。画面に出ない
+Views/Card/CardPlaceRule.swift|大?字$|予定の場所を読む語（0s-21）: 「大字」（地図の答えに無い）。画面に出ない
+Views/Card/CardPlaceRule.swift|京都府京都市|予定の場所を読む語（0s-21）: 京都の住所の始まり。画面に出ない
+Views/Card/CardPlaceRule.swift|(?<=区).+(?:[上下]が?|入り?)[るル]?$|予定の場所を読む語（0s-21）: 京都の通りの書き方。画面に出ない
+Views/Card/CardPlaceRule.swift|市区町村郡|予定の場所を読む語（0s-21）: 町の単位。画面に出ない
+Views/Card/CardPlaceRule.swift|()（）[]［］「」『』【】、，,;；/／|｜。|予定の場所を読む語（0s-21）: 住所の切れ目の字。画面に出ない
+Views/Card/CardPlaceRule.swift|\p{Han}[都道府県市區区町村郡][^0-9０-９]*[0-9０-９]|予定の場所を読む語（0s-21）: 町の名前と番地の形。画面に出ない
+Views/Card/CardPlaceRule.swift|^(?:日本国?|中国|台湾|대한민국)(?=.+[都道府県省市区시도])|予定の場所を読む語（0s-21）: 住所の始まりの国の名前。画面に出ない
+Views/Card/CardPlaceRule.swift|都道府県省市区郡시도군구|予定の場所を読む語（0s-21）: 町の単位。画面に出ない
+Views/Card/CardPlaceRule.swift|区郡군구|予定の場所を読む語（0s-21）: 町の単位のうち、都道府県と市でない物。画面に出ない
+Views/Card/CardPlaceRule.swift|府中市|予定の場所を読む語（0s-21）: 同じ名前の市が 2 つある市。画面に出ない
+Views/Card/CardPlaceRule.swift|伊达市|予定の場所を読む語（0s-21）: 同じ名前の市が 2 つある市。画面に出ない
+Views/Card/CardPlaceRule.swift|^(?:东京都|北海道|京都府|大阪府|\p{Han}{2,3}県|\p{Han}{2,3}省|..(?:특별|광역)시)|予定の場所を読む語（0s-21）: 都道府県と省の形。画面に出ない
+Views/Card/CardPlaceRule.swift|都道府県省|予定の場所を読む語（0s-21）: 都道府県と省の単位。画面に出ない
+Views/Card/CardPlaceRule.swift|市|予定の場所を読む語（0s-21）: 市の単位。画面に出ない
+Views/Card/CardPlaceRule.swift|,،、\n|予定の場所を読む語（0s-21）: 住所の区切りの字。画面に出ない
+Views/Card/CardPlaceRule.swift|,،;()（）[]、，；||予定の場所を読む語（0s-21）: 入力の区切りの字。画面に出ない
+Views/Card/CardPlaceRule.swift|駅|予定の場所を読む語（0s-21）: 駅と同じ名前の町を駅と取り違えない。画面に出ない
+Views/Card/CardPlaceRule.swift|日本 中国 台湾 대한 한민 민국 中央 公園 公园 病院 医院 学校 大学 市民 会館 会场 広場 空港 駅前 本社 国際 중앙 공원 병원 학교 대학 시청 국제|予定の場所を読む語（0s-21）: どの町にもある語（町を示さない）。画面に出ない
+Views/Card/CardPlaceRule.swift|オフィス 本社 支社 支店 本店 店 校 営業所 事務所 会議室 教室 スタジオ 办公室 总部 分公司 会议室 사무실 본사 지사 회의실 office headquarters büro studio|予定の場所を読む語（0s-21）: 自分の場所を指す語（地図の物と取り違えない）。画面に出ない
+Views/Card/CardPlaceRule.swift|^(?:東京都|北海道|京都府|大阪府|.{2,3}県) ^.+?郡(?![山市]) ^.+?市(?!市) ^.+?区 ^.+?[町村]|予定の場所を読む語（0s-21）: 日本の住所の単位（ローマ字の一覧と比べる）。画面に出ない
+Views/Card/CardPlaceRule.swift|(?:[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])(?=丁目|番地|番|号)|予定の場所を読む語（0s-21）: 漢数字の番地。画面に出ない
+Views/Card/CardPlaceRule.swift|(?<=[0-9])\s*(?:丁目|番地の|番地|番|号|[のノ]|[-‐-―−ー~〜])\s*(?=[0-9])|予定の場所を読む語（0s-21）: 番地の「丁目」「番」「号」。画面に出ない
+Views/Card/CardPlaceRule.swift|(?<=[0-9])(?:丁目|番地|番|号)|予定の場所を読む語（0s-21）: 番地の終わりの字。画面に出ない
+Views/Card/CardPlaceRule.swift|一二三四五六七八九|予定の場所を読む語（0s-21）: 漢数字。画面に出ない
+Views/Card/CardPlaceRule.swift|十|予定の場所を読む語（0s-21）: 漢数字。画面に出ない
+
 # ── Kit: 1.1 の公開 API を ja の値として残すもの（§2.6）──
 Access/PlanText.swift|4 か月分お得|1.1 の公開 API を ja の値として残す（static let yearlyBadge）
 Access/PlanText.swift|閲覧専用|1.1 の公開 API を ja の値として残す（static let readOnlyBadge）

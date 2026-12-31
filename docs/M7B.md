@@ -2012,3 +2012,22 @@ CI（`d896799`、run 42104420665）: 4 段とも成功。単体 445 本・スキ
 - **20:49 1.2 を公開**（本人「「はい」「1.2 を公開して良い」」。Web の公開前の確認ページ（日本語の差分 30 か所・英語のページの要点・規約の変更の知らせの読み・Claude の設定）に「はい」）: 順は §11.1 のとおり。① Web の main を `m7b-legal` の 170cf7b へ早送りして push（`npm test` 632 件・失敗 0、`check:legal` OK）→ 6 ページ（日本語 3・英語 3）が 200、サポートに「2026年11月6日：1.2 に合わせて…」の行 ② `asc12/release12.py release`（版・ビルド 18・6 ページ・お知らせの行を確かめてから appStoreVersionReleaseRequests を 1 回）→ READY_FOR_SALE / READY_FOR_DISTRIBUTION ③ iOS の main に m7b を merge（880525c、木は m7b と同じ）。公開の直後の iTunes lookup は jp・us・ru とも 1.1.1（反映待ち）。de は結果なし（EU は配信先の外）。次: lookup が 1.2 を返したらロシアの店頭の説明の言語を見て NLD/SWE を決める（§11.1 の順 7）。EU を入れるのは届け出が通ってから、本人の「はい」の後（順 8）。Connect の英語などの URL を英語のページに替えるかは、本人に聞く（0-38）。
 - **Connect の英語などの URL**（本人「替えて」、0-38）: `asc12/urls_en.py apply` で 15 ロケールのプライバシーポリシーの URL（appInfoLocalizations）とサポートの URL（1.2 の appStoreVersionLocalizations）を英語のページへ替えようとしたが、どちらも最初の 1 件で 409（`privacyPolicyUrl can not be modified in the current state`、`supportUrl cannot be edited at this time`）。何も変わっていない（読み直しで 16 ロケールとも日本語のページのまま）。アプリ情報の画面にも「プライバシーポリシーを変更するには、新しいアプリバージョンを作成する必要があります」とある。**1.3 の版を作ったら、その版で替える**（ja 以外の 15 ロケール: プライバシー → `app/en/privacy.html`、サポート → `app/en/support.html`。説明の利用規約の URL と `LegalLinks.englishPagesPublished = true` も 1.3 で）。本人の「替えて」はもらってあるので、1.3 の版を作ったときに聞き直さずに替える。
 - **EU を入れる「はい」を前もってもらった**（2026-11-06 夜、本人「…入れて下さい。そのためのGOAL設定です。」）: §11.1 の順 8 の本人の「はい」はこれで済み。届け出が通り（`contentStatuses` に `TRADER_STATUS_*` が無い）、1.2 が店頭に出たら（jp の lookup が 1.2）、聞き直さずに `eu_add.py apply MLT` → lookup と apps.apple.com で確かめ → `apply ALL --except NLD,SWE`（ロシアの店頭が 1.2 の英語の説明を出していれば `apply ALL`）→ §11.1 の順 9 の確かめ → 本人に報告。
+
+## 祝日の名前と日（names。1.8 の次の版、2026-12-31）
+
+公式の表と日ごとに照らして、`gen.py` の表で直した（JSON は手で直していない。2 回作って同じ）。どの国の祝日の日も、香港とマカオのほかは変わっていない。
+
+| 直した物 | 前 | 今 | どこの誤りか | 根拠 |
+|---|---|---|---|---|
+| 香港・マカオの日 | 労働法の法定假日だけ。香港は耶穌受難節とその翌日が毎年無く、2025 年は復活節星期一も無かった（2025 年 14 日。2026 年は 18 日で、うち 3 日は政府の表に無い日曜の清明節・佛誕・重陽節）。マカオは 10 日 | 政府の公眾假期・公眾假日と同じ（毎年ほぼ 17 日、20 日）。日曜と重なった年は、政府の表のとおり翌日の「清明節翌日」だけに名前が出る | この道具（ライブラリの "public" だけを取っていた）。`CATEGORIES` | 香港 `https://www.1823.gov.hk/common/ical/tc.json` と `https://www.info.gov.hk/gia/general/202605/15/P2026051400304.htm`、マカオ `https://www.gov.mo/zh-hant/public-holidays/year-2026/`（`year-2027`） |
+| 台湾 2026 年からの除夕の前の日 | 2/15 も 2/20 も「農曆除夕」 | 2/15「小年夜」、2/16「農曆除夕」、2/20「小年夜（補假）」 | ライブラリ（0.107 と 0.109）。`NAMES_BY_LAW` | 紀念日及節日實施條例 `https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020095`、人事行政總處の 2026 年の表 `https://www.dgpa.gov.tw/information?uid=83&pid=12599`、「小年夜」の語は `https://www.dgpa.gov.tw/information?uid=82&pid=12440` |
+| 台湾 2026 年からの 4/5 | 民族掃墓節 | 清明節 | ライブラリ | 同じ法律 |
+| 同じ日の 2 つの祝日の順 | 字の順（イタリア 2026-11-01 は「Giorno dell'unità nazionale」が先、韓国 2025-05-05 は「부처님오신날」が先） | 毎年同じ月日の祝日、日が動く祝日、振替の順 | ライブラリの並べ方。`sort_days` | イタリア 法律 260/1949 `https://presidenza.governo.it/ufficio_cerimoniale/normativa/legge_19490527_260.pdf`（11/1 は祝日、統一の日は 11 月の第 1 日曜 `https://presidenza.governo.it/ufficio_cerimoniale/cerimoniale/giornate.html`） |
+| 台湾・韓国の振替の短い名前 | 祝日の名前だけ（2026-10-09 と 10-10 が両方「國慶日」、10-03 と 10-05 が両方「개천절」） | 「補假」「대체 휴일」 | この道具と、狭い列で短い名前に替えるアプリ（F-9）の組み合わせ。`OBSERVED_SHORT_IS_THE_LABEL` | 同じ公式の表の書き方 |
+
+- 照らして合っていた年: 香港 2025〜2027、マカオ 2026・2027、台湾 2025 年の後半・2026・2027、中国 2025（国办发明电〔2024〕12号 `https://www.gov.cn/zhengce/content/202411/content_6986382.htm`）・2026（〔2025〕7号 `https://www.gov.cn/zhengce/content/202511/content_7047090.htm`）・2027（`supplements`）、日本 2025〜2027（`https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html`）、韓国 2025〜2027（`https://astro.kasi.re.kr/life/post/calendarData?year=2026` と宇宙航空庁の 2027 年の発表 `https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431`）。
+- 公式の 1 ページで確かめていない: 韓国の臨時の休み 2025-01-27 と 2025-06-03、台湾の 2025 年の前半。
+- 名前が公式と少し違うまま残した物: 韓国の 1/1「신정연휴」（公式は「1월 1일」）、2025-05-06 の振替（公式は 부처님오신날 の分だけ）、イギリスの「May Day」「Late Summer Bank Holiday」（公式は Early May bank holiday、Summer bank holiday）。日は合っている。
+- 年のページの読み上げも短い名前なので、台湾と韓国の振替は「補假」「대체 휴일」と読む。
+- 並べ方の決まり: 振替でない日のうち 90% 以上が同じ月日で、10 年以上ある祝日を「毎年同じ月日」とする（`FIXED_DATE_SHARE`・`FIXED_DATE_YEARS`）。順だけの変化で、143 のファイルの日・名前・印は前と同じ（全部の国で比べた）。
+- 確かめ: `KitChecks` の `officialDays`・`officialNames`・`firstOfTwo`・`shortObserved`、`WorldHolidaysTests`、`HolidayGeometryTests`。

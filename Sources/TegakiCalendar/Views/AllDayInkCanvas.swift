@@ -118,6 +118,8 @@ struct BandInkHost {
     /// The Pencil touched the band while read only.
     var onBlockedInput: () -> Void = {}
     var pencil = BandPencil()
+    /// 1.9 (§3.2): a finger writes with a pen or a marker, so its taps wait for the next stroke, on a bar and on a day's column too.
+    var tapWaits = false
 
     /// The band's height with this host (the band and the row), for the paper's area. An estimate: a band on its way to a lower row may
     /// stand one step taller (`BandInkFrame.settledRow`), which this does not know; the canvas takes what is left all the same.
@@ -137,6 +139,15 @@ struct BandPencil {
     var handDoubleTapped: () -> Bool = { false }
     /// The finger that just tapped writes one of two strokes in a row (`PencilRecency.tapIsOneOfTwoStrokes`).
     var twoStrokes: () -> Bool = { false }
+    /// 1.9: it tapped twice in one place (`PencilRecency.tappedAgain`): where a double tap goes nowhere those are one tap.
+    var tappedAgain: () -> Bool = { false }
+    /// 1.9: runs its block when no stroke follows the tap (`PencilRecency.whenNoStrokeFollows`).
+    var whenNoStrokeFollows: (@escaping () -> Void) -> Void = { $0() }
+    /// How long ago (s) that tap came down, of two in one place the first (`PencilRecency.tapsBegan`).
+    var tapped: () -> TimeInterval = { 0 }
+    /// 1.9: the marks that the tap told now at a point (lu) of a canvas may have left there, of one tap or two (`PencilRecency.marks`); nil: not
+    /// known.
+    var marks: (CGPoint, CGFloat, Int) -> [TouchMark]? = { _, _, _ in nil }
 }
 
 extension AllDayBandView {
@@ -245,7 +256,7 @@ struct AllDayInkBand: View {
     private func settings(_ frame: BandInkFrame) -> AllDayInkCoordinator.Settings {
         AllDayInkCoordinator.Settings(offsetX: view.viewport.offsetX, zoom: view.viewport.zoom, width: width, contentHeight: frame.contentHeight,
                                       visibleHeight: frame.visibleHeight, maxDepth: frame.maxDepth, tool: host.tool, allowFinger: host.allowFinger,
-                                      readOnly: host.readOnly, doubleTap: view.band.kind == .week)
+                                      readOnly: host.readOnly, doubleTap: view.band.kind == .week, tapWaits: host.tapWaits)
     }
 
     /// 「削除」「選択解除」 under the lasso's lines (over them when they are at the screen's edge; the paper's menu has 「予定にする」 too,
@@ -337,7 +348,7 @@ struct AllDayInkCanvas: UIViewRepresentable {
 /// The canvas and, over it, the lasso's view (it takes no touch: the two recognisers on this view bring them).
 @MainActor
 final class BandInkContainer: UIView {
-    let canvas = PKCanvasView()
+    let canvas = PaperCanvasView()
     let overlay = InkOverlayView()
     var onLayout: (() -> Void)?
     /// The UI tests' probe (`--screenshot-probe`): read when it is asked for.
@@ -368,6 +379,19 @@ final class BandInkContainer: UIView {
         get { probe?() ?? super.accessibilityValue }
         set { super.accessibilityValue = newValue }
     }
+
+    /// 1.9: the bar a finger at `point` (window pt) touches, and where it shows on the window; nil under a card, a sheet, or beside the bars.
+    static func bar(at point: CGPoint, in window: UIWindow) -> BandBars.Place? {
+        var view = window.hitTest(point, with: nil)
+        while let here = view {
+            if let band = here as? BandInkContainer {
+                guard let bar = (band.canvas.delegate as? AllDayInkCoordinator)?.bars.at(band.convert(point, from: nil)) else { return nil }
+                return BandBars.Place(eventId: bar.eventId, rect: band.convert(bar.rect.intersection(band.bounds), to: nil))
+            }
+            view = here.superview
+        }
+        return nil
+    }
 }
 
 /// A finger's tap on the band. UIKit lets a tap's finger go 45 pt (`allowableMovement`), so where a finger writes (「指でも書く」) every
@@ -381,6 +405,9 @@ final class BandTapRecognizer: StrokePairTapRecognizer {
     /// A finger writes here with a pen or a marker (`reach` is the eraser's and the lasso's too).
     var writes = false
     override var fingerWrites: Bool { writes }
+    /// 1.9: no page for a double tap here (a day's column, a bar).
+    var isOnlyAWait = false
+    override var onlyWaits: Bool { isOnlyAWait }
     private var start: CGPoint?
 
     /// The finger came down at `point` (window pt; of a double tap each one).
@@ -440,6 +467,8 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         var readOnly: Bool
         /// A double tap goes to the column's day (a week's band).
         var doubleTap: Bool
+        /// A finger's tap waits for the next stroke (`BandInkHost.tapWaits`).
+        var tapWaits = false
     }
 
     /// The invisible element of the UI tests (`--screenshot-probe`): `ink=<live lines>;pk=<the canvas's>;pages=<n>;…`.
@@ -455,7 +484,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     var pencil = BandPencil()
 
     private weak var container: BandInkContainer?
-    private var canvas: PKCanvasView? { container?.canvas }
+    private var canvas: PaperCanvasView? { container?.canvas }
     private(set) var settings: Settings?
     /// The canvas's drawing is being set here: its change is not the person's.
     private var isApplying = false
@@ -469,8 +498,11 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
 
     private(set) lazy var tapRecognizer = fingerTap(1, #selector(tapped(_:)))
     private(set) lazy var doubleTapRecognizer = fingerTap(2, #selector(doubleTapped(_:)))
-    /// A finger's or a pointer's tap on a bar: at once, it waits for no second tap.
+    /// A finger's or a pointer's tap on a bar: at once, unless a finger writes (`barPairRecognizer`).
     private(set) lazy var barTapRecognizer = fingerTap(1, #selector(barTapped(_:)))
+    /// 1.9 (§3.2): two touches of a writing finger on a bar. It opens nothing: the bar's tap waits for it, so the short first stroke of a
+    /// letter on a bar opens no card before the next one comes.
+    private(set) lazy var barPairRecognizer = fingerTap(2, #selector(barTapped(_:)))
     /// Whose touch was the last on the band (a Pencil held on a bar writes, it opens no menu).
     let touches = InkTouchObserver(target: nil, action: nil)
     private(set) var lastTouch: UITouch.TouchType?
@@ -544,8 +576,10 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         canvas.addGestureRecognizer(tapRecognizer)
         canvas.addGestureRecognizer(doubleTapRecognizer)
         canvas.addGestureRecognizer(barTapRecognizer)
+        canvas.addGestureRecognizer(barPairRecognizer)
         canvas.addGestureRecognizer(blockedRecognizer)
         tapRecognizer.require(toFail: doubleTapRecognizer)
+        barTapRecognizer.require(toFail: barPairRecognizer)
         fingerRecognizer.overlay = container.overlay
         pencilRecognizer.overlay = container.overlay
         container.addGestureRecognizer(fingerRecognizer)
@@ -572,7 +606,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
             // Made from the ledger: nothing a lifted touch erased is still to come (the first redraw is the canvas's own drawing).
             self?.eraserWay.forgetLifted()
         }
-        model.heldDrawing = { [weak self] in self?.canvas?.drawing }
+        model.heldDrawing = { [weak self] in self?.canvas.flatMap { $0.refusesChange ? nil : $0.drawing } }
         model.onRest = { [weak self] in self?.rested() }
         model.onTaken = { [weak self] in
             // A line written since is never judged by an older way.
@@ -626,19 +660,25 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         }
         let lasso = new.tool == .lasso && !new.readOnly
         let writes = !new.tool.isOverlayTool && !new.readOnly
+        canvas.readOnly = new.readOnly
         if canvas.drawingGestureRecognizer.isEnabled != writes { canvas.drawingGestureRecognizer.isEnabled = writes }
         container.overlay.allowFinger = new.allowFinger
         container.overlay.isUserInteractionEnabled = lasso
         fingerRecognizer.isEnabled = lasso && new.allowFinger
         pencilRecognizer.isEnabled = lasso
         blockedRecognizer.isEnabled = new.readOnly
-        doubleTapRecognizer.isEnabled = new.doubleTap && !new.tool.isOverlayTool
+        doubleTapRecognizer.isEnabled = (new.doubleTap || new.tapWaits) && !new.tool.isOverlayTool
+        doubleTapRecognizer.isOnlyAWait = !new.doubleTap
+        barPairRecognizer.isEnabled = new.tapWaits
+        barPairRecognizer.isOnlyAWait = true
         // Where a finger writes, erases or draws the lasso, its tap hardly moves (`PencilRecencyBook`).
         let reach = new.allowFinger && !new.readOnly ? PencilRecencyBook.tapSlop : nil
         tapRecognizer.reach = reach
         doubleTapRecognizer.reach = reach
         barTapRecognizer.reach = reach
+        barPairRecognizer.reach = reach
         doubleTapRecognizer.writes = reach != nil && writes && !new.tool.isEraser
+        barPairRecognizer.writes = doubleTapRecognizer.writes
         // The lasso's loop must not scroll the band under it.
         let pencil = NSNumber(value: UITouch.TouchType.pencil.rawValue)
         if lasso { canvas.panGestureRecognizer.allowedTouchTypes.removeAll { $0 == pencil } }
@@ -735,6 +775,8 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !isApplying, let settings else { return }
+        // Read only, a change that came all the same: the canvas shows the pages as they were.
+        if let canvas, canvas.refusesChange { return canvas.putBack(model.ledger) { show($0) } }
         // PencilKit's own history is emptied: the ledger's is the one (↶ ↷ of the screen).
         canvasView.undoManager?.removeAllActions()
         model.canvasChanged(canvasView.drawing, tool: settings.tool)
@@ -796,23 +838,39 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// A finger tapped at `point` (lu): the column's create sheet, without the dot the tap drew. A tap that erased a line was the
     /// eraser's. Internal: the tests stand in for UIKit's action with it.
     func fingerTapped(at point: CGPoint) {
-        guard !pencil.handTapped(), !pencil.twoStrokes(), takesTap(at: point), let day = model.paper.window.day(atX: point.x) else { return }
+        guard !pencil.handTapped(), !isOneOfTwoStrokes(waiting: tapRecognizer) else { return }
+        let marks = pencil.marks(point, settings?.zoom ?? 1, 1)
+        guard settings?.tapWaits == true else { return openColumn(at: point, marks) }
+        // A sheet cannot go again under the next stroke: a finger that went as far as a short stroke wrote (as on a day's number).
+        guard marks?.contains(where: { $0.moved >= WrittenPair.movement }) != true else { return }
+        pencil.whenNoStrokeFollows { [weak self] in self?.openColumn(at: point, marks) }
+    }
+
+    private func openColumn(at point: CGPoint, _ marks: [TouchMark]?) {
+        guard takesTap(at: point, within: settings?.tapWaits == true ? pencil.tapped() + 0.1 : nil, marks), let day = model.paper.window.day(atX: point.x) else { return }
         onColumnTap(day)
     }
 
-    /// The dot a writing finger's tap drew goes; false: the tap erased a line, it was the eraser's.
-    private func takesTap(at point: CGPoint) -> Bool {
+    /// The tap told now is one of two strokes in a row. Two taps in one place are not, where the tap only waited for a stroke.
+    private func isOneOfTwoStrokes(waiting tap: BandTapRecognizer) -> Bool {
+        let pair = tap === barTapRecognizer ? barPairRecognizer : doubleTapRecognizer
+        return pencil.twoStrokes() && !(pair.isEnabled && pair.isOnlyAWait && pencil.tappedAgain())
+    }
+
+    /// The dot a writing finger's tap drew goes (1.9: told in the last `seconds`, for a tap that waited); false: the tap erased a line, it was
+    /// the eraser's.
+    private func takesTap(at point: CGPoint, within seconds: TimeInterval? = nil, _ marks: [TouchMark]?) -> Bool {
         guard let settings else { return false }
         if settings.allowFinger, !settings.readOnly {
             if model.erasedJustNow { return false }
-            model.removeDots(near: point, zoom: settings.zoom)
+            model.removeDots(near: point, zoom: settings.zoom, within: seconds, marks: marks)
         }
         return true
     }
 
     func fingerDoubleTapped(at point: CGPoint) {
         guard let settings, !pencil.handDoubleTapped() else { return }
-        if settings.allowFinger, !settings.readOnly { model.removeDots(near: point, zoom: settings.zoom) }
+        if settings.allowFinger, !settings.readOnly { model.removeDots(near: point, zoom: settings.zoom, marks: pencil.marks(point, settings.zoom, 2)) }
         guard let day = model.paper.window.day(atX: point.x) else { return }
         onColumnDoubleTap(day)
     }
@@ -826,7 +884,12 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
 
     /// A finger tapped at `place` (pt from the container's corner; `paper` in lu): the bar there opens. Internal, as `fingerTapped`.
     func barTapped(at place: CGPoint, paper: CGPoint) {
-        guard !pencil.handTapped(), let bar = bars.at(place), takesTap(at: paper) else { return }
+        // 1.9: the next stroke may have gone beside the bar, where its pair does not hear of it.
+        if barPairRecognizer.isEnabled, isOneOfTwoStrokes(waiting: barTapRecognizer) { return }
+        guard !pencil.handTapped(), let bar = bars.at(place) else { return }
+        let marks = pencil.marks(paper, settings?.zoom ?? 1, 1)
+        if let settings, settings.tapWaits { return model.barTapped(at: paper, zoom: settings.zoom, marks: marks) { bars.open(bar.eventId) } }
+        guard takesTap(at: paper, marks) else { return }
         bars.open(bar.eventId)
     }
 
@@ -867,7 +930,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
                                 animator: (any UIContextMenuInteractionAnimating)?) {
         // The Pencil came down while the menu was on its way: its line goes on.
         guard !pencil.writes(0) else { return }
-        for r in [canvas?.drawingGestureRecognizer, barTapRecognizer] {
+        for r in [canvas?.drawingGestureRecognizer, barTapRecognizer, barPairRecognizer] {
             guard let r, r.isEnabled else { continue }
             r.isEnabled = false
             r.isEnabled = true
@@ -887,7 +950,10 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     }
 
     /// Whether `r` takes a touch at `place` (pt from the container's corner): on a bar the bar's tap alone, beside the bars the column's.
+    /// A pointer writes no letters: its click waits for nothing where a double tap goes nowhere.
     func takes(_ r: UIGestureRecognizer, _ type: UITouch.TouchType, at place: CGPoint) -> Bool {
+        if type != .direct, r === barPairRecognizer || (r === doubleTapRecognizer && doubleTapRecognizer.isOnlyAWait) { return false }
+        if r === barPairRecognizer { return bars.at(place) != nil }
         if r === barTapRecognizer { return type != .pencil && bars.at(place) != nil }
         guard r === tapRecognizer || r === doubleTapRecognizer else { return true }
         return type != .pencil && bars.at(place) == nil
@@ -897,7 +963,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         if [pencilRecognizer, blockedRecognizer, touches].contains(where: { $0 === r || $0 === other }) { return true }
         // The lasso's finger ends every sequence as its own: a tap on a bar is the bar's all the same.
         if r === barTapRecognizer, other === fingerRecognizer { return true }
-        return (r === tapRecognizer || r === doubleTapRecognizer || r === barTapRecognizer) && other === canvas?.drawingGestureRecognizer
+        return [tapRecognizer, doubleTapRecognizer, barTapRecognizer, barPairRecognizer].contains { $0 === r } && other === canvas?.drawingGestureRecognizer
     }
 
     // MARK: InkOverlayViewDelegate (the lasso)

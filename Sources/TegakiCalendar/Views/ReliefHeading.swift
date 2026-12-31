@@ -27,13 +27,34 @@ enum ReliefHeading {
 
     /// The part of a strip as wide as the window that lies over the paper (pt from the strip's left edge), or nil when the paper is
     /// not on the screen. `safe`: the strip's room beside the safe area, which the paper's colour fills only where the paper reaches
-    /// that edge.
+    /// that edge, and never under a clock at the side (`clockAtTheSide`).
     static func paperPart(paperWidth: CGFloat, viewport: PaperViewport, safe: EdgeInsets = EdgeInsets()) -> (x: CGFloat, width: CGFloat)? {
+        let safe = clockAtTheSide(safe) ? EdgeInsets() : safe
         let left = viewport.x(ofPaper: 0), right = viewport.x(ofPaper: paperWidth)
         guard left.isFinite, right.isFinite, right > 0, left < viewport.width else { return nil }
         let from = left <= 0 ? -safe.leading : left
         let to = right >= viewport.width ? viewport.width + safe.trailing : right
         return (from, to - from)
+    }
+
+    /// 1.9: a margin of the safe area at one side alone: the closed iPhone Duo's column of the clock and the battery (an iPhone in landscape
+    /// has the same margin at both sides, an iPad none). The system lays a pale, blurred box behind that clock: a strip that ran on under it
+    /// showed the box's edges, so there every strip ends with the paper. A margin begins at half a point: SwiftUI's carry the rest of their
+    /// sums (6e-14 pt at the other side of a 3x screen), and the notice ran on under a clock at the left.
+    static func clockAtTheSide(_ safe: EdgeInsets) -> Bool {
+        (safe.leading > 0.5) != (safe.trailing > 0.5)
+    }
+}
+
+/// 1.9: the ground of a strip as wide as the screen's content: `background(color)`, which fills the safe area's margins too, but not the
+/// clock's column (`ReliefHeading.clockAtTheSide`).
+struct StripGround: View {
+    var color: Color
+
+    var body: some View {
+        GeometryReader { geometry in
+            color.ignoresSafeArea(edges: ReliefHeading.clockAtTheSide(geometry.safeAreaInsets) ? .vertical : .all)
+        }
     }
 }
 
@@ -64,11 +85,11 @@ struct ReliefStrip: View {
 }
 
 extension View {
-    /// The ground of the heading's row or of the all-day band: `paper` alone with the relief off (the line as it was), else `ReliefStrip`.
+    /// The ground of the heading's row or of the all-day band: `paper` alone with the relief off, else `ReliefStrip`.
     @ViewBuilder
     func paperGround(_ paper: Color, relief: ReliefStyle?, paperWidth: CGFloat, viewport: PaperViewport) -> some View {
         if relief == nil {
-            background(paper)
+            background { StripGround(color: paper) }
         } else {
             background { ReliefStrip(color: ReliefInk.paper, paperWidth: paperWidth, viewport: viewport) }
         }

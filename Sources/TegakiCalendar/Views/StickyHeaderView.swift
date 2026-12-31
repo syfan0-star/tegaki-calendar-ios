@@ -44,6 +44,8 @@ struct StickyHeaderView: View {
     /// weekday's sign, its place over or beside the number, the short holiday name). Always `L.language` in
     /// the app; the tests, which run in Japanese (0-25), pass the others to measure them.
     var language: UILanguage = L.language
+    /// The region whose order the first of a month has (`DateText.dayAndMonth`): the device's in the app, others in the tests.
+    var region: String? = Locale.current.region?.identifier
     var onDayTap: (DayKey) -> Void
     var onMonthTap: (YearMonth) -> Void
     /// 1.8 (docs/R1_8_CONTRACT.md §2 (the P・F row), §3.12, §3.13, §3.14): the heading in relief — the relief colours, and on the
@@ -106,7 +108,7 @@ struct StickyHeaderView: View {
             }
         }
         .clipped()
-        .background(weekdayRowGround)
+        .background { StripGround(color: weekdayRowGround) }
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(Color(uiColor: .separator))
@@ -123,7 +125,7 @@ struct StickyHeaderView: View {
         return PaperRow(kind: .week, viewport: viewport, columns: columns) {
             weekRowStrut(layout.dateLabels)
             ForEach(layout.dateLabels, id: \.day) { label in
-                spanWeekDayCell(label, form: form, anchor: anchor, columnPoints: points)
+                spanWeekDayCell(label, form: form, anchor: anchor, columnPoints: points, holidays: Self.hasHoliday(layout.dateLabels))
             }
         }
         .clipped()
@@ -200,7 +202,7 @@ struct StickyHeaderView: View {
                     }
                     Color.clear.frame(width: 1, height: 30)
                 }
-                if labels.contains(where: { !($0.holidayName ?? "").isEmpty }) {
+                if Self.hasHoliday(labels) {
                     weekDayHoliday("0")
                 }
             }
@@ -214,13 +216,68 @@ struct StickyHeaderView: View {
     /// The relief's narrow cells fill the row (`weekRowStrut`), so their tints reach its lower line; what they show stays where it was.
     private var weekCellMaxHeight: CGFloat? { relief != nil && hasSmallSlabs ? .infinity : nil }
 
-    private func weekDayCell(_ label: DateLabel) -> some View {
-        let firstOfMonth = label.day.day == 1
-        let number = firstOfMonth ? "\(label.day.month)/1" : "\(label.day.day)"
+    private static func hasHoliday(_ labels: [DateLabel]) -> Bool { labels.contains { !($0.holidayName ?? "").isEmpty } }
+
+    /// How the whole cells (`weekDayCell`) write a week in columns of `columnPoints`, the same in all seven: `tight` at the small slabs' sizes
+    /// (`tightWeekdayPoints`), `place` where the weekday stands once today's, as large as the others, has no room beside its circle even so; nil:
+    /// beside it as ever (over it in a language that always has it there); `todayGap` between the two. Up to 1.8 today's alone shrank there, or was
+    /// cut. With the relief off the wide sizes give way to the tight ones only where they lack more than a point (which shows nowhere: an iPhone's
+    /// week keeps them); under `joinedWeekNumberPoints` it is 1.2.3's one page.
+    static func wholeWeek(columnPoints: CGFloat, relief: Bool, _ language: UILanguage) -> (tight: Bool, place: WeekdayPlace?, todayGap: CGFloat) {
+        let small = relief && columnPoints < ReliefHeading.smallSlab
+        guard columnPoints.isFinite, columnPoints >= joinedWeekNumberPoints, columnPoints < narrowWeekColumnPoints,
+              !PaperWords.weekColumnStacksWeekday(language) else { return (small, nil, small ? tightTodayGap : wideGap) }
+        func fits(_ sign: CGFloat, _ gap: CGFloat, _ circle: CGFloat, lacking: CGFloat = 0) -> Bool {
+            DateText.weekdays(.letter, language).allSatisfy {
+                PaperText.keptWidth(of: $0, font: .systemFont(ofSize: sign, weight: .bold)) + gap + circle <= columnPoints - 2 * wholeCellPadding + lacking
+            }
+        }
+        if !small, let gap = [wideGap, tightTodayGap].first(where: { fits(wideWeekdayPoints, $0, wideCircle, lacking: $0 == wideGap ? 0 : 1) }) { return (false, nil, gap) }
+        guard fits(tightWeekdayPoints, tightTodayGap, tightCircle(language)) else { return (true, weekdayPlace(columnPoints: columnPoints, language), tightTodayGap) }
+        return (true, small ? nil : .beside(sign: tightWeekdayPoints, circle: tightCircle(language)), tightTodayGap)
+    }
+
+    /// Today's circle under its weekday where a holiday's name comes below it too (two digits make it a capsule).
+    static let holidayWeekCircle: CGFloat = 19
+    static let wideWeekdayPoints: CGFloat = 12
+    static let wideGap: CGFloat = 4
+    static let wideCircle: CGFloat = 30
+    static let wholeCellPadding: CGFloat = 2
+
+    /// Does the first of a month keep its weekday beside its date (「10/1」) in `room` pt, `pad` of them around the date: while the date is at
+    /// least 0.65 of its size there. A narrower column (an iPhone's of a joined week) has the date alone.
+    static func firstKeepsWeekday(_ label: DateLabel, sign: CGFloat, gap: CGFloat, number: CGFloat, pad: CGFloat, room: CGFloat, _ language: UILanguage,
+                                  region: String? = Locale.current.region?.identifier) -> Bool {
+        let word = PaperText.keptWidth(of: DateText.weekdays(.letter, language)[label.day.weekday], font: .systemFont(ofSize: sign, weight: label.isToday ? .bold : .medium))
+        let date = PaperText.keptWidth(of: DateText.dayAndMonth(label.day, language, region: region), font: .monospacedDigitSystemFont(ofSize: number, weight: .semibold))
+        return room - firstWeekdayPad - word - gap - pad >= date * 0.65
+    }
+
+    /// Before the weekday of the first of a month in a narrow column (pt): the date takes all the room, and the word would stand on the slab's edge.
+    private static let firstWeekdayPad: CGFloat = 1.5
+
+    /// The first of a month's date (「10/1」, de "1.10."), longer than the other numbers, alone in `room` pt and never cut: the space at its sides
+    /// (`pad` as ever) and how small its letters may be. Where 0.6 of `size` is still too wide in its box (`box` pt at least, today's circle) it has the
+    /// small slab's 2 pt there and letters as large as fit, down to half. Not even those in the column (one page narrower than about 30 pt with the
+    /// relief off, an iPhone in landscape): as 1.2.3 had it.
+    static func dateFit(_ date: String, size: CGFloat, pad: CGFloat, box: CGFloat, room: CGFloat) -> (pad: CGFloat, scale: CGFloat) {
+        func wide(_ scale: CGFloat) -> CGFloat { PaperText.keptWidth(of: date, font: .monospacedDigitSystemFont(ofSize: size * scale, weight: .semibold)) }
+        let inside = max(box, room), least = max(min(pad, 2), (inside - room) / 2)
+        return wide(0.6) + 2 * pad <= inside || wide(0.5) + 2 * least > inside ? (pad, 0.6) : (least, 0.5)
+    }
+
+    private func weekDayCell(_ label: DateLabel, columnPoints: CGFloat, holidays: Bool) -> some View {
+        let number = weekNumber(label)
         // F-9: over the number there is room for the weekday of the first of a month too.
-        let stacked = PaperWords.weekColumnStacksWeekday(language)
-        let showsWeekday = stacked || !(firstOfMonth && viewport.width(ofPaper: PaperSpec.weekColumnWidth) < Self.narrowWeekColumnPoints)
+        let stacked = PaperWords.weekColumnStacksWeekday(language), week = Self.wholeWeek(columnPoints: columnPoints, relief: relief != nil, language)
+        let gap: CGFloat = label.isToday ? week.todayGap : (week.tight ? 3 : Self.wideGap)
+        let isNarrowFirst = label.day.day == 1 && columnPoints < Self.narrowWeekColumnPoints
+        let showsWeekday = !isNarrowFirst || Self.firstKeepsWeekday(label, sign: week.tight ? Self.tightWeekdayPoints : Self.wideWeekdayPoints, gap: gap, number: week.tight ? 17 : 18,
+                                                                    pad: week.tight ? (label.isToday ? 4 : 0) : 12, room: columnPoints - 2 * Self.wholeCellPadding, language, region: region)
         let tone = toneInk(label.tone)
+        // With the relief off the row stays as tall as with the wide sizes (the relief's has its strut).
+        let least = relief == nil ? Self.wideCircle : nil
+        let inside = columnPoints - 2 * Self.wholeCellPadding, room = stacked || week.place == .over || !showsWeekday ? inside : nil
         return Button {
             onDayTap(label.day)
         } label: {
@@ -229,14 +286,37 @@ struct StickyHeaderView: View {
                     if stacked {
                         VStack(spacing: 0) {
                             weekDayWeekday(label, tone: tone)
-                            weekDayNumber(number, label, tone: tone)
+                            weekDayNumber(number, label, tone: tone, room: room)
                         }
-                    } else {
-                        HStack(spacing: isTightWeek ? (label.isToday ? Self.tightTodayGap : 3) : 4) {
+                    } else if week.place == .over {
+                        // Where a holiday's name is written under them both lines are lower, in all seven: the row keeps its height.
+                        VStack(spacing: 0) {
+                            weekDayWeekday(label, tone: tone, size: Self.tightWeekdayPoints)
+                                .fixedSize()
+                                .frame(height: holidays ? 11 : nil)
+                            weekDayNumber(number, label, tone: tone, tight: true, circle: holidays ? Self.holidayWeekCircle : nil, room: room)
+                        }
+                        .frame(minHeight: least)
+                    } else if case .beside(let sign, let circle) = week.place {
+                        HStack(spacing: gap) {
                             if showsWeekday {
+                                weekDayWeekday(label, tone: tone, size: sign)
+                                    .fixedSize()
+                                    .padding(.leading, isNarrowFirst ? Self.firstWeekdayPad : 0)
+                            }
+                            weekDayNumber(number, label, tone: tone, tight: true, circle: circle, room: room)
+                        }
+                        .frame(minHeight: least)
+                    } else {
+                        HStack(spacing: gap) {
+                            if showsWeekday, isNarrowFirst {
+                                weekDayWeekday(label, tone: tone)
+                                    .fixedSize()
+                                    .padding(.leading, Self.firstWeekdayPad)
+                            } else if showsWeekday {
                                 weekDayWeekday(label, tone: tone)
                             }
-                            weekDayNumber(number, label, tone: tone)
+                            weekDayNumber(number, label, tone: tone, room: room)
                         }
                     }
                 }
@@ -252,10 +332,13 @@ struct StickyHeaderView: View {
                     } else {
                         weekDayHoliday(holiday)
                     }
+                } else if week.place == .over, holidays {
+                    weekDayHoliday("0")
+                        .hidden()
                 }
             }
             .padding(.vertical, 4)
-            .padding(.horizontal, 2)
+            .padding(.horizontal, Self.wholeCellPadding)
             .frame(maxWidth: .infinity, minHeight: 48)
             .frame(maxHeight: weekCellMaxHeight, alignment: .top)
             .background(label.isToday ? todayTint : (label.tone != .normal ? weekendTint : Color.clear))
@@ -269,6 +352,11 @@ struct StickyHeaderView: View {
         .modifier(ReliefDateFrame(day: label.day, reports: onDateFrames != nil))
     }
 
+    /// The day's number; the first of a month has its month too, in the language's own order (「10/1」, fr "1/10").
+    private func weekNumber(_ label: DateLabel) -> String {
+        label.day.day == 1 ? DateText.dayAndMonth(label.day, language, region: region) : "\(label.day.day)"
+    }
+
     private func weekDayWeekday(_ label: DateLabel, tone: Color?, size: CGFloat? = nil) -> some View {
         Text(PaperWords.weekColumnWeekday(label.day.weekday, columnWidth: viewport.width(ofPaper: PaperSpec.weekColumnWidth), language))
             .font(.system(size: size ?? (isTightWeek ? Self.tightWeekdayPoints : 12), weight: label.isToday ? .bold : .medium))
@@ -277,13 +365,21 @@ struct StickyHeaderView: View {
 
     /// `circle`: today's beside its weekday in a narrow column (`WeekdayPlace.beside`). Two digits and the 2 pt at their sides are wider than
     /// the least one: there they get no more than the circle `weekdayPlace` counts, or it would stand on the slab's edge (「10/1」 is wider).
-    private func weekDayNumber(_ number: String, _ label: DateLabel, tone: Color?, circle: CGFloat? = nil) -> some View {
-        let tightCircle = circle ?? self.tightCircle, tightRoom: CGFloat = label.isToday && (circle == nil || label.day.day == 1) ? 2 : 0
+    /// `room`: what the first of a month has for its date alone (`dateFit`); nil beside its weekday, where `firstKeepsWeekday` looked at it.
+    private func weekDayNumber(_ number: String, _ label: DateLabel, tone: Color?, tight: Bool? = nil, circle: CGFloat? = nil, room: CGFloat? = nil) -> some View {
+        let isTight = tight ?? isTightWeek
+        let tightCircle = circle ?? self.tightCircle
+        let tightRoom: CGFloat = !label.isToday ? 0 : tightCircle < Self.leastCircle ? 3 : circle == nil || label.day.day == 1 ? 2 : 0
+        let size: CGFloat = isTight ? 17 : 18, box: CGFloat? = isTight ? (label.isToday ? tightCircle : nil) : Self.wideCircle
+        var fit: (pad: CGFloat, scale: CGFloat) = (isTight ? tightRoom : 6, 0.6)
+        if label.day.day == 1, let room { fit = Self.dateFit(number, size: size, pad: fit.pad, box: box ?? 0, room: room) }
         return Text(number)
-            .font(.system(size: isTightWeek ? 17 : 18, weight: .semibold).monospacedDigit())
+            .font(.system(size: size, weight: .semibold).monospacedDigit())
             .foregroundStyle(label.isToday ? Color.white : (tone ?? ink1))
-            .padding(.horizontal, isTightWeek ? tightRoom : 6)
-            .frame(minWidth: isTightWeek ? (label.isToday ? tightCircle : nil) : 30, minHeight: isTightWeek ? tightCircle : 30)
+            .minimumScaleFactor(fit.scale)
+            .padding(.horizontal, fit.pad)
+            .frame(minWidth: box, minHeight: isTight ? tightCircle : Self.wideCircle,
+                   maxHeight: isTight && tightCircle < Self.leastCircle ? tightCircle : nil)
             .background(label.isToday ? Capsule().fill(accentColor) : nil)
     }
 
@@ -581,7 +677,7 @@ struct StickyHeaderView: View {
         }
         .overlay(alignment: .topLeading) { spanMonthLabels(span, labels: labels).environment(\.reliefHeading, relief != nil) }
         .clipped()
-        .background(weekdayRowGround)
+        .background { StripGround(color: weekdayRowGround) }
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(Color(uiColor: .separator))
@@ -1030,7 +1126,7 @@ struct StickyHeaderView: View {
                     }
                 }
                 ForEach(span.dateLabels(ofSlot: slot), id: \.day) { label in
-                    spanWeekDayCell(label, form: form, anchor: anchor, columnPoints: columnPoints)
+                    spanWeekDayCell(label, form: form, anchor: anchor, columnPoints: columnPoints, holidays: Self.hasHoliday(span.dateLabels(ofSlot: slot)))
                 }
             }
         }
@@ -1052,10 +1148,10 @@ struct StickyHeaderView: View {
     }
 
     @ViewBuilder
-    private func spanWeekDayCell(_ label: DateLabel, form: WeekCellForm, anchor: Int, columnPoints: CGFloat) -> some View {
+    private func spanWeekDayCell(_ label: DateLabel, form: WeekCellForm, anchor: Int, columnPoints: CGFloat, holidays: Bool) -> some View {
         switch form {
         case .full:
-            weekDayCell(label)
+            weekDayCell(label, columnPoints: columnPoints, holidays: holidays)
         case .number:
             thinWeekDayCell(label, shows: true, labelWidth: nil)
         case .weekdayAndNumber(let place):
@@ -1081,9 +1177,9 @@ struct StickyHeaderView: View {
     /// the weekday is written too, beside the number or in a line over it, both within `labelWidth`, the slab's.
     private func thinWeekDayCell(_ label: DateLabel, shows: Bool, labelWidth: CGFloat?, small: (size: CGFloat, column: CGFloat)? = nil,
                                  weekday: WeekdayPlace? = nil) -> some View {
-        let number = label.day.day == 1 ? "\(label.day.month)/1" : "\(label.day.day)"
+        let number = weekNumber(label)
         let tone = toneInk(label.tone)
-        let stacked = PaperWords.weekColumnStacksWeekday(language)
+        let stacked = PaperWords.weekColumnStacksWeekday(language), room = labelWidth ?? viewport.width(ofPaper: PaperSpec.weekColumnWidth)
         return Button {
             onDayTap(label.day)
         } label: {
@@ -1104,7 +1200,7 @@ struct StickyHeaderView: View {
                                 weekDayWeekday(label, tone: tone, size: sign)
                                     .fixedSize()
                             }
-                            weekDayNumber(number, label, tone: tone, circle: circle)
+                            weekDayNumber(number, label, tone: tone, circle: circle, room: room)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                         }
@@ -1112,7 +1208,7 @@ struct StickyHeaderView: View {
                     } else if let small {
                         smallWeekDayNumber(label, tone: tone, size: small.size, column: small.column)
                     } else {
-                        weekDayNumber(number, label, tone: tone)
+                        weekDayNumber(number, label, tone: tone, room: room)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                             .frame(width: labelWidth)

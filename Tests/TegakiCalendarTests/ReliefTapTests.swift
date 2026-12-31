@@ -65,6 +65,25 @@ final class ReliefTapTests: XCTestCase {
         XCTAssertEqual(ReliefNumbers.secondTapWithin, 0.3)
     }
 
+    /// 1.9: on the day's page a tap that waited for a writing finger's next stroke has no double tap to give way to: twice in one place opens
+    /// the box, two strokes in a row do not.
+    func testWhereTheTapOnlyWaitedTwoTapsInOnePlaceOpen() {
+        func target(_ recency: PencilRecency.Snapshot, onlyWaits: Bool) -> ReliefTarget {
+            ReliefTap.target(layout: week, point: boxCentre, zoom: 0.7, smallScreen: false, allowFinger: true, currentMonth: 10, event: nil, placed: [],
+                             days: ReliefDayMap(days: []), selecting: false, recency: recency, onlyWaits: onlyWaits)
+        }
+        var again = snapshot(second: true)
+        XCTAssertEqual(target(again, onlyWaits: true), .quiet, "two dots of a letter")
+        again.again = true
+        XCTAssertEqual(target(again, onlyWaits: true), .event("meeting"))
+        XCTAssertEqual(target(again, onlyWaits: false), .quiet, "a double tap goes to the day")
+        for wrote in [PencilRecency.Snapshot(pencilDown: false, sincePencilUp: nil, held: 0.08, secondTap: false, strokeCame: true),
+                      PencilRecency.Snapshot(pencilDown: false, sincePencilUp: nil, held: 0.08, secondTap: false, moved: 10)] {
+            XCTAssertEqual(target(wrote, onlyWaits: true), .quiet)
+        }
+        XCTAssertEqual(target(snapshot(), onlyWaits: true), .event("meeting"), "one tap")
+    }
+
     /// 「指でも書く」: UIKit tells a finger's touch as a tap up to 45 pt, so a short line on a slab would open its card in the middle of a
     /// letter. A finger that went 10 pt or more has written: nothing opens, and its line stays.
     func testAShortLineOfAWritingFingerIsQuiet() throws {

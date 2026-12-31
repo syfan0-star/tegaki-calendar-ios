@@ -38,6 +38,8 @@ also be nil (a page of the one-page path has no span plan), and fields the contr
 
   python3 -I tools/duo/shot_checks.py check <folder> [--inner] [--uses-hinge true|false|unknown] [--size-rule fail|warn]
   python3 -I tools/duo/shot_checks.py black <photo>     exit 0: black (take it again), 1: not black, 2: not readable
+  python3 -I tools/duo/shot_checks.py camera <photo>    1.9: exit 0: the camera's black disc is in it (take it again), 1: it is not,
+                                                       2: not readable
   python3 -I tools/duo/shot_checks.py --self-test       the checks tried on made-up photos and lines (§6: they must fail)
 
 Standard library only. A photo is read through `sips` (macOS) as a BMP, else by the PNG reader here (slower). Never writes
@@ -56,6 +58,12 @@ BLACK_MEAN = 10.0        # a photo whose mean luma is below this is black (§3.8
 DARK = 24                # a pixel at or below this luma is dark (the edges)
 EDGE_LINES = 4           # an edge is black when each of its outermost 4 lines is
 EDGE_DARK_SHARE = 0.99   # at least 99 % dark (a black band, not a dark corner or a 1-pixel border)
+# 1.9: now and then the simulator draws the outer screen's camera into a photo, a black disc in the status bar's strip right of
+# the paper (x 1200–1309, y 88–198 of the 1398×2034 photo). In 1.8's store photos (store-shots run 52901310955) 7 of 30 had it,
+# each 9,573 or 9,574 dark pixels in DISC_BOX (left, top, right, bottom; the last two outside), and the other 23 not one.
+OUTER_PORTRAIT = (1398, 2034)
+DISC_BOX = (1200, 48, 1344, 240)
+DISC_DARK = (4800, 14400)     # half to one and a half times the disc: a box dark all over (27,648) is a dark page, not the disc
 KINDS = ("week", "day", "month", "year")
 ORIENTS = ("portrait", "landscape")
 SHEETS = ("sheet-settings", "sheet-paywall", "sheet-create")
@@ -165,6 +173,17 @@ class Image:
             if sum(1 for v in line if v <= DARK) < EDGE_DARK_SHARE * len(line):
                 return False
         return True
+
+    def disc_dark(self):
+        """The dark pixels in DISC_BOX of the outer screen's portrait photo; 0 for a photo of any other size."""
+        if (self.width, self.height) != OUTER_PORTRAIT:
+            return 0
+        left, top, right, bottom = DISC_BOX
+        return sum(1 for y in range(top, bottom) for v in self.row(y)[left:right] if v <= DARK)
+
+    def camera_disc(self):
+        """1.9: True when the camera's black disc is in the photo."""
+        return DISC_DARK[0] <= self.disc_dark() <= DISC_DARK[1]
 
 
 def _u16(data, at):
@@ -581,9 +600,9 @@ INK = bytes((40, 40, 60, 255))
 BLACK = bytes((0, 0, 0, 255))
 
 
-def paper_photo(path, width, height, band=0, top_bottom=0, border=0, everything=None):
+def paper_photo(path, width, height, band=0, top_bottom=0, border=0, everything=None, disc=None):
     """A light page with a few ink lines; `band` px black at the left and right ("真ん中に小さく"), `top_bottom` px at the
-    top and bottom, a `border` px black frame, or every pixel `everything`."""
+    top and bottom, a `border` px black frame, or every pixel `everything`; `disc` (x, y, radius) a black disc on it."""
     plain = PAPER * width
     inked = PAPER * 120 + INK * (width - 240) + PAPER * 120
     if band:
@@ -599,7 +618,11 @@ def paper_photo(path, width, height, band=0, top_bottom=0, border=0, everything=
             return full
         if y < top_bottom or y >= height - top_bottom or y < border or y >= height - border:
             return full
-        return inked if y % 97 < 3 else plain
+        line = inked if y % 97 < 3 else plain
+        if disc and abs(y - disc[1]) <= disc[2]:
+            half = int((disc[2] ** 2 - (y - disc[1]) ** 2) ** 0.5)
+            line = line[:4 * (disc[0] - half)] + BLACK * (2 * half + 1) + line[4 * (disc[0] + half + 1):]
+        return line
 
     write_png(path, width, height, row)
 
@@ -732,6 +755,16 @@ def self_test():
         for name, code in (("black.png", 0), ("outer.png", 1), ("missing.png", 2)):
             done = subprocess.run([sys.executable, "-I", here, "black", p(name)], capture_output=True, text=True)
             verdict("black %s exits %d" % (name, code), done.returncode == code, done.stdout.strip())
+        # 1.9: the camera's disc, where and as large as the simulator draws it; not a smaller mark there, not the same disc elsewhere on the
+        # page or in a photo of another size, not a page that is dark all over
+        paper_photo(p("camera.png"), 1398, 2034, disc=(1255, 143, 55))
+        paper_photo(p("camera-small.png"), 1398, 2034, disc=(1255, 143, 30))
+        paper_photo(p("camera-paper.png"), 1398, 2034, disc=(600, 900, 55))
+        paper_photo(p("camera-landscape.png"), 2034, 1398, disc=(1255, 143, 55))
+        for name, code in (("camera.png", 0), ("camera-small.png", 1), ("camera-paper.png", 1), ("camera-landscape.png", 1), ("outer.png", 1),
+                           ("black.png", 1), ("missing.png", 2)):
+            done = subprocess.run([sys.executable, "-I", here, "camera", p(name)], capture_output=True, text=True)
+            verdict("camera %s exits %d" % (name, code), done.returncode == code, done.stdout.strip().split("/")[-1])
 
         # 4. the lines
         fields, problems = parse_measure("2026-11-21 10:00:00.1 TegakiCalendar[1:2] " + measure_line())
@@ -900,6 +933,15 @@ def main(argv):
             return 2
         print("%s: mean luma %.1f: %s" % (args[1], mean, "black" if mean < BLACK_MEAN else "not black"))
         return 0 if mean < BLACK_MEAN else 1
+    if len(args) == 2 and args[0] == "camera":
+        try:
+            image = load(args[1])
+        except (ShotError, OSError, struct.error) as error:
+            print("%s: not readable (%s)" % (args[1], error))
+            return 2
+        disc = image.camera_disc()
+        print("%s: %d dark pixels right of the paper: %s" % (args[1], image.disc_dark(), "the camera's disc" if disc else "no camera's disc"))
+        return 0 if disc else 1
     if len(args) >= 2 and args[0] == "check":
         folder, rest = args[1], args[2:]
         inner, uses_hinge, size_rule = False, "unknown", "fail"

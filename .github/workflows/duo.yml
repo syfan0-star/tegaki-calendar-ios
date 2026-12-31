@@ -64,6 +64,9 @@ on:
       # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.4, D0): the Duo's jobs for 1.8 (dispatched on r18's commit at D1c and
       # V; a push of r18-duo<n> runs them too).
       - 'r18-duo*'
+      # 1.9 (docs/R1_9_CONTRACT.md §5.3, D0): the Duo's jobs for 1.9 (dispatched on r19's commit; a push of r19-duo<n>
+      # runs them too).
+      - 'r19-duo*'
   workflow_dispatch:
     inputs:
       job:

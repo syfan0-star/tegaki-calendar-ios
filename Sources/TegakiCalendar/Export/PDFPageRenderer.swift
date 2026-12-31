@@ -477,9 +477,10 @@ enum PDFPageRenderer {
     }
 
     /// The 7 day headers of the week: the weekday letter and the day (「水 7」, 「10/1」 on the first
-    /// of a month) 14 pt in the tone's colour, the holiday name 10 pt red under it; the column's
-    /// today / weekend tint and its left line as on the screen.
-    private static func drawWeekDateRow(_ ctx: CGContext, layout: WeekPageLayout, top: CGFloat, width: CGFloat) {
+    /// of a month, the day first where the language has it so: `DateText.dayAndMonth`) 14 pt in the tone's colour, the holiday name 10 pt red under it; the column's
+    /// today / weekend tint and its left line as on the screen. `language` and `region`: the app's, others in the tests.
+    static func drawWeekDateRow(_ ctx: CGContext, layout: WeekPageLayout, top: CGFloat, width: CGFloat, language: UILanguage = L.language,
+                                region: String? = Locale.current.region?.identifier) {
         let band = layout.allDayBand
         let font = UIFont.systemFont(ofSize: labelFontSize, weight: .semibold)
         let holidayFont = UIFont.systemFont(ofSize: holidayFontSize, weight: .regular)
@@ -492,8 +493,8 @@ enum PDFPageRenderer {
                 ctx.fill(cell)
             }
             verticalLine(ctx, x: x, from: top, to: top + dateRowHeight, color: PaperPalette.line)
-            let number = label.day.day == 1 ? "\(label.day.month)/1" : "\(label.day.day)"
-            let text = PaperWords.weekColumnWeekday(label.day.weekday, columnWidth: columnWidth, L.language) + " " + number
+            let number = label.day.day == 1 ? DateText.dayAndMonth(label.day, language, region: region) : "\(label.day.day)"
+            let text = PaperWords.weekColumnWeekday(label.day.weekday, columnWidth: columnWidth, language) + " " + number
             let color = PaperPalette.toneColor(label.tone)
             if let holiday = label.holidayName, !holiday.isEmpty {
                 PaperText.drawLine(text, in: CGRect(x: x, y: top + 4, width: columnWidth, height: 18), font: font, color: color, alignment: .center)

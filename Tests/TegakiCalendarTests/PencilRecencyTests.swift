@@ -240,6 +240,38 @@ final class PencilRecencyTests: XCTestCase {
         XCTAssertTrue(watch.tapIsOneOfTwoStrokes, "the third of three short strokes")
     }
 
+    /// 1.9: the second of two taps in one place, neither of them a stroke, and no third touch yet.
+    func testAFingerThatTapsAgain() {
+        func again(_ gap: TimeInterval = 0.2, dx: CGFloat = 0, moves: [CGFloat] = [0, 0], third: Bool = false) -> PencilRecency {
+            let watch = PencilRecency()
+            watch.fingerWrites = { true }
+            var time: TimeInterval = 1
+            for (n, move) in moves.enumerated() {
+                let start = CGPoint(x: p.x + dx * CGFloat(n), y: p.y)
+                watch.receive(.began(id: n, kind: .finger, at: start, time: time))
+                watch.receive(.ended(id: n, kind: .finger, at: CGPoint(x: start.x, y: start.y + move), time: time + 0.05, cancelled: false))
+                time += 0.05 + gap
+            }
+            if third { watch.receive(.began(id: 9, kind: .finger, at: p, time: time)) }
+            return watch
+        }
+        for (watch, is2nd, what) in [(again(), true, "one place"), (again(dx: 7, moves: [3, 5]), true, "nearly"), (again(dx: 8), false, "two dots"),
+                                     (again(moves: [0, 6]), false, "a stroke"), (again(moves: [7, 0]), false, "after a stroke"), (again(moves: [0]), false, "alone"),
+                                     (again(third: true), false, "a third touch"), (again(0.4), true, "slowly"), (again(5), false, "much later")] {
+            XCTAssertEqual(watch.tappedAgain, is2nd, what)
+        }
+        let tap = again().snapshot()
+        XCTAssertTrue(tap.secondTap)
+        XCTAssertTrue(tap.quiet, "the week, the month and the year have their double tap")
+        XCTAssertFalse(tap.quietWhereOnlyWaiting)
+        XCTAssertTrue(again(dx: 8).snapshot().quietWhereOnlyWaiting, "two dots")
+        for quiet in [PencilRecency.Snapshot(pencilDown: true, sincePencilUp: nil, held: 0.05, secondTap: true, again: true),
+                      PencilRecency.Snapshot(pencilDown: false, sincePencilUp: 0.2, held: 0.05, secondTap: false),
+                      PencilRecency.Snapshot(pencilDown: false, sincePencilUp: nil, held: 0.3, secondTap: true, again: true)] {
+            XCTAssertTrue(quiet.quietWhereOnlyWaiting, "the Pencil and a held finger as everywhere")
+        }
+    }
+
     /// What opens the day's page counts the second from the line itself: a double tap made again comes through, while the dots' own taps
     /// (`followsALine`) are the writing's as long as they go on.
     func testADoubleTapMadeAgainAfterALine() {

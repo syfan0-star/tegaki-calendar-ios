@@ -325,6 +325,10 @@
       "jaSha1": "1aaec544c9",
       "text": "Ainda não há escrita à mão"
     },
+    "day.spoken.early": {
+      "jaSha1": "d02940ed5c",
+      "text": "eventos, escrita à mão ou itens inseridos antes das %@"
+    },
     "day.spoken.ink": {
       "jaSha1": "b279250395",
       "text": "escrita à mão"
@@ -1294,8 +1298,8 @@
       "text": "Sua compra foi reembolsada ou cancelada."
     },
     "kit.plan.note.unknown": {
-      "jaSha1": "9a244ec99d",
-      "text": "Não foi possível verificar sua compra. A verificação será automática quando a conexão voltar."
+      "jaSha1": "00e82f866e",
+      "text": "Não foi possível verificar sua compra. Abra o app novamente com conexão à internet e a verificação será refeita."
     },
     "kit.plan.paymentPath": {
       "jaSha1": "f6b64195fa",
@@ -1441,9 +1445,25 @@
       "jaSha1": "95a3390dcc",
       "text": "Assinar"
     },
+    "notice.readOnly.trial": {
+      "jaSha1": "22ca882f0e",
+      "text": "Testar grátis"
+    },
+    "notice.readOnly.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Detalhes"
+    },
     "notice.readOnly.text": {
       "jaSha1": "183091940d",
       "text": "Somente leitura. Assine para escrever à mão e criar eventos."
+    },
+    "notice.readOnly.free": {
+      "jaSha1": "1cdd1c471e",
+      "text": "Somente leitura. Você ainda pode ver e exportar."
+    },
+    "notice.readOnly.unchecked": {
+      "jaSha1": "7f7b5de79a",
+      "text": "Somente leitura. Não foi possível verificar sua compra."
     },
     "onboarding.access.text": {
       "jaSha1": "d52dcfe96c",
@@ -1537,6 +1557,14 @@
       "jaSha1": "31aad514fb",
       "text": "Não é possível inserir nada na página do ano. Use uma página do dia, da semana ou do mês"
     },
+    "paywall.after.kept": {
+      "jaSha1": "7753209f14",
+      "text": "Se cancelar, o que você escreveu não é apagado."
+    },
+    "paywall.feeReason": {
+      "jaSha1": "559bf10f1b",
+      "text": "O valor das assinaturas é usado para adaptar o app às novas versões do iOS e continuar a melhorá-lo. Por isso ele não é vendido como compra única."
+    },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
       "text": "%@. Renovação automática. Cancele quando quiser."
@@ -1581,21 +1609,13 @@
       "jaSha1": "efebe5cf89",
       "text": "A assinatura é renovada automaticamente. A menos que você cancele pelo menos 24 horas antes do fim do período atual, ela é renovada pelo mesmo período e pelo mesmo preço, e o valor é cobrado na sua Conta Apple. O valor é cobrado no fim do teste grátis. Você pode cancelar a qualquer momento em %@ no seu dispositivo. Depois de cancelar, você pode usar o app até o fim do período pago."
     },
-    "paywall.feature.events": {
-      "jaSha1": "4a8d61cb9c",
-      "text": "Criar eventos a partir da escrita à mão. Criar e editar eventos"
-    },
-    "paywall.feature.ink": {
-      "jaSha1": "0180b3f704",
-      "text": "Escrita à mão (caneta, marcador, borracha, laço)"
-    },
-    "paywall.feature.sync": {
-      "jaSha1": "11b8cc250d",
-      "text": "Sincronização com iPad e iPhone pelo iCloud"
-    },
     "paywall.intro": {
-      "jaSha1": "19bd09dd43",
-      "text": "Uma agenda para escrever à vontade com o Apple Pencil, direto no calendário do iPad."
+      "jaSha1": "81e0ca6a86",
+      "text": "Uma agenda para escrever à vontade com o Apple Pencil ou o dedo, direto no calendário do iPad e do iPhone."
+    },
+    "paywall.keptLead": {
+      "jaSha1": "0b552a4ec4",
+      "text": "O que você escreveu continua aqui. Para continuar escrevendo, escolha uma assinatura."
     },
     "paywall.later": {
       "jaSha1": "df045200ae",
@@ -1626,8 +1646,60 @@
       "text": "Restaurar compras"
     },
     "paywall.revokedLead": {
-      "jaSha1": "d461a8cca5",
-      "text": "Sua compra foi reembolsada ou cancelada. Para usar o app de novo, assine."
+      "jaSha1": "91ddb8b6be",
+      "text": "Sua compra foi reembolsada ou cancelada. Assine para escrever, apagar ou criar eventos."
+    },
+    "paywall.revokedKeptLead": {
+      "jaSha1": "25c841f06c",
+      "text": "Sua compra foi reembolsada ou cancelada. O que você escreveu continua aqui. Para continuar escrevendo, escolha uma assinatura."
+    },
+    "paywall.table.events": {
+      "jaSha1": "f54d95fab0",
+      "text": "Criar, editar e apagar eventos"
+    },
+    "paywall.table.export": {
+      "jaSha1": "bed7b93489",
+      "text": "Exportar escrita à mão"
+    },
+    "paywall.table.sync": {
+      "jaSha1": "6879cfa870",
+      "text": "Sincronização iCloud (grátis: só receber)"
+    },
+    "paywall.table.free": {
+      "jaSha1": "501451d6eb",
+      "text": "Grátis"
+    },
+    "paywall.table.list.paid": {
+      "jaSha1": "28f59ef2e3",
+      "text": "Somente com a assinatura"
+    },
+    "paywall.table.note.trial": {
+      "jaSha1": "5323631cc4",
+      "text": "O teste grátis inclui tudo."
+    },
+    "paywall.table.paid": {
+      "jaSha1": "44f6b4ba00",
+      "text": "Assinatura"
+    },
+    "paywall.table.paste": {
+      "jaSha1": "012acc8553",
+      "text": "Inserir fotos, PDFs, etiquetas de texto"
+    },
+    "paywall.table.see": {
+      "jaSha1": "e435b8716e",
+      "text": "Ver eventos e escrita à mão"
+    },
+    "paywall.table.spoken.both": {
+      "jaSha1": "ea508029f9",
+      "text": "%@. Disponível grátis e com a assinatura"
+    },
+    "paywall.table.spoken.paid": {
+      "jaSha1": "3c8af70f6f",
+      "text": "%@. Não está disponível grátis. Está disponível com a assinatura"
+    },
+    "paywall.table.write": {
+      "jaSha1": "fc157d8af1",
+      "text": "Escrever à mão e apagar"
     },
     "paywall.terms": {
       "jaSha1": "5978cbf78a",
@@ -1638,8 +1710,8 @@
       "text": "Tegaki"
     },
     "paywall.trialIneligible": {
-      "jaSha1": "05b3529c54",
-      "text": "Você não pode usar o teste grátis (um teste por Conta Apple)."
+      "jaSha1": "3a92188459",
+      "text": "O teste grátis está disponível uma vez por Conta Apple."
     },
     "paywall.trialLead.one": {
       "jaSha1": "512b357b5c",
@@ -1650,8 +1722,8 @@
       "text": "Teste grátis de %@ dias."
     },
     "paywall.trialRest": {
-      "jaSha1": "5e25c1d75b",
-      "text": " Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado."
+      "jaSha1": "e0e47142b6",
+      "text": " Quando o teste termina, ele se torna automaticamente uma assinatura paga. Se cancelar pelo menos 24 horas antes do fim do teste, nada será cobrado."
     },
     "paywall.yearlyNote.both": {
       "jaSha1": "7f2985ec8f",
@@ -2130,8 +2202,8 @@
       "text": "%@ Em somente leitura, você pode ver eventos e escrita à mão, mudar de página, ampliar, receber do iCloud, apagar toda a escrita à mão deste dispositivo, exportá-la e mudar os ajustes. Assine para escrever, apagar ou mover, criar ou editar eventos e importar da versão web."
     },
     "settings.purchase.footer.trial": {
-      "jaSha1": "226bfc1627",
-      "text": "Para cancelar, acesse %@ no seu dispositivo. Depois de cancelar, você pode usar o app até o fim do período. Se cancelar durante o teste, nada será cobrado."
+      "jaSha1": "94b9572674",
+      "text": "Para cancelar, acesse %@ no seu dispositivo. Depois de cancelar, você pode usar o app até o fim do período. Se cancelar pelo menos 24 horas antes do fim do teste, nada será cobrado."
     },
     "settings.purchase.header": {
       "jaSha1": "234283a496",
@@ -2160,6 +2232,18 @@
     "settings.purchase.trial.other": {
       "jaSha1": "97906f141e",
       "text": "Testar grátis por %@ dias"
+    },
+    "settings.startHour.auto": {
+      "jaSha1": "9a06880846",
+      "text": "Automático"
+    },
+    "settings.startHour.footer": {
+      "jaSha1": "5bf522b8f1",
+      "text": "As páginas da semana e do dia abrem com o horário escolhido no topo. Puxe o papel para baixo com o dedo (com dois dedos quando “Usar o dedo” estiver ativado) para ver os horários anteriores e a parte de cima de Notas na página do dia. Um ▲ na borda superior indica que há eventos, escrita à mão ou itens inseridos mais acima. O papel e sua escrita à mão ficam no mesmo lugar. Este ajuste é de cada dispositivo."
+    },
+    "settings.startHour.title": {
+      "jaSha1": "df9cdcfb5e",
+      "text": "Início do dia"
     },
     "settings.sync.header": {
       "jaSha1": "efacc27bc2",
@@ -2580,6 +2664,18 @@
     "toast.readOnly": {
       "jaSha1": "b4a0045460",
       "text": "Somente leitura. Assine para escrever, apagar ou criar eventos"
+    },
+    "toast.readOnly.trial.one": {
+      "jaSha1": "57375e9468",
+      "text": "Você pode testar grátis no primeiro dia (%@)"
+    },
+    "toast.readOnly.trial.other": {
+      "jaSha1": "57375e9468",
+      "text": "Você pode testar grátis nos primeiros %@ dias"
+    },
+    "toast.readOnly.kept": {
+      "jaSha1": "a63ced8421",
+      "text": "O que você escreveu continua aqui. Para continuar escrevendo, escolha uma assinatura"
     },
     "toast.strokeBudget.full": {
       "jaSha1": "6b0edb3d70",

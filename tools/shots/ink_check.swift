@@ -6,11 +6,14 @@
 //   swiftc -O tools/shots/ink_check.swift -o <program>
 //   <program> ref <photo.png> <name>          prints the reference line of a complete photo (stdout)
 //   <program> <photo.png> <ref.tsv> [<name>]  checks a photo against its reference line (name: the file's name by default)
+//   <program> --self-test                     the strip that is left out, on made-up photos (1.9)
 //
 // A reference line is "<name>\t<width>x<height>\t<top mask>\t<x>,<y>,<class>,<count>;…": per 48 px tile, the
 // pixels of each ink class (dark: max(R,G,B) < 110; yellow marker: R > 200, G > 170, B < 140, R - B > 90; red: R > 170,
 // G < 100, B < 100; blue: B > 170, R < 110, G < 150, B - R > 90), for tiles with at least 20 of a class. The top rows
-// (the status bar) are left out. The lines are in tools/shots/ink_ref.tsv (its head says which photos they come from).
+// (the status bar) are left out, and on the iPhone Duo's outer screen the tiles right of the paper where the simulator now and then
+// draws the camera, a black disc (1.9: px 1200,48-1343,239; no ink can be there, and in 1.8's store photos the disc read as ink that
+// the photos without it were missing, so the photo with it was kept). tools/duo/shot_checks.py's `camera` finds the disc itself. The lines are in tools/shots/ink_ref.tsv (its head says which photos they come from).
 // A photo fails when the tiles whose count fell to less than half of the reference (and by at least 8) miss 30 pixels or
 // more together. A tile's count includes what its 8 neighbours of the same class gained over their reference, so ink
 // that moved a few pixels over a tile edge is not counted as lost (1.3's iphone-landscape-year.png: the "•••" markers
@@ -27,6 +30,10 @@ let tile = 48
 func load(_ path: String) -> CGImage? {
     guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
     return CGImageSourceCreateImageAtIndex(source, 0, nil)
+}
+/// 1.9: the tiles of a photo that are never ink: the camera's place right of the paper, on the Duo's outer screen in portrait only.
+func leftOut(_ w: Int, _ h: Int, x: Int, y: Int) -> Bool {
+    w == 1398 && h == 2034 && (25...27).contains(x) && (1...4).contains(y)
 }
 func counts(_ image: CGImage, top: Int) -> [String: Int] {
     let w = image.width, h = image.height
@@ -48,6 +55,7 @@ func counts(_ image: CGImage, top: Int) -> [String: Int] {
             else if r > 170 && g < 100 && b < 100 { c = 2 }
             else if b > 170 && r < 110 && g < 150 && b - r > 90 { c = 3 }
             else { continue }
+            if leftOut(w, h, x: x / tile, y: y / tile) { continue }
             out["\(x / tile),\(y / tile),\(c)", default: 0] += 1
         }
     }
@@ -61,7 +69,31 @@ func topMask(_ w: Int, _ h: Int) -> Int {
     default: return 64                     // iPads
     }
 }
+/// 1.9: a white photo with a black disc of 55 px radius at each of `discs`.
+func made(_ w: Int, _ h: Int, discs: [(Int, Int)]) -> CGImage {
+    let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+    for (x, y) in discs { ctx.fillEllipse(in: CGRect(x: x - 55, y: h - y - 55, width: 110, height: 110)) }
+    return ctx.makeImage()!
+}
 let args = CommandLine.arguments
+if args.count == 2, args[1] == "--self-test" {
+    // The camera's place (its middle at 1255,143) and the same disc on the paper, at the strip's left and below it, and at other sizes.
+    let paper = counts(made(1398, 2034, discs: [(600, 900)]), top: 64)
+    let cases: [(String, Bool)] = [
+        ("the camera's disc on the Duo's outer screen is no ink", counts(made(1398, 2034, discs: [(1255, 143)]), top: 64).isEmpty),
+        ("a photo with it counts as the same photo without it", counts(made(1398, 2034, discs: [(600, 900), (1255, 143)]), top: 64) == paper),
+        ("the same disc on the paper is ink", (9000...10000).contains(paper.values.reduce(0, +))),
+        ("left of the strip and below it too", !counts(made(1398, 2034, discs: [(1140, 143)]), top: 64).isEmpty && !counts(made(1398, 2034, discs: [(1255, 300)]), top: 64).isEmpty),
+        ("on an iPhone's and an iPad's photo nothing more is left out", [(1320, 2868), (2064, 2752)].allSatisfy { !counts(made($0.0, $0.1, discs: [(1255, 300)]), top: topMask($0.0, $0.1)).isEmpty }
+            && !counts(made(2064, 2752, discs: [(1255, 143)]), top: 64).isEmpty),
+    ]
+    for (what, ok) in cases { print("\(ok ? "ok  " : "FAIL") \(what)") }
+    print("ink_check self-test: \(cases.filter { !$0.1 }.count) checks failed")
+    exit(cases.allSatisfy { $0.1 } ? 0 : 1)
+}
 if args.count >= 4, args[1] == "ref" {
     guard let image = load(args[2]) else { print("ink: cannot read \(args[2])"); exit(2) }
     let top = topMask(image.width, image.height)

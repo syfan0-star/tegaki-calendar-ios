@@ -2273,6 +2273,32 @@
         "月のページ"
       ]
     },
+    "paywall.after.kept": {
+      "ja": "やめた後も、書いた手書きは残ります。",
+      "target": "app",
+      "comment": "「購入する」のボタンの下の小さな字、値段と「いつでも解約できます」の次の行。解約しても手書きは消えない事",
+      "where": [
+        "Views/PaywallSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "手書き / 線（本）"
+      ]
+    },
+    "paywall.feeReason": {
+      "ja": "購読の料金は、新しい iOS への対応と、改善を続けるために使っています。買い切りにしていないのは、そのためです。",
+      "target": "app",
+      "comment": "「購入する」のボタンより下の小さな字、Apple の自動更新の説明の前。購読にしている理由。本人の言葉（2026-12-31）なので字を変えない。買い切りがいつか出ると読める言い方にしない",
+      "where": [
+        "Views/PaywallSheet.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "購読・試用・月額・年額"
+      ]
+    },
     "paywall.after.paid": {
       "ja": "%@。自動更新です。いつでも解約できます。",
       "target": "app",
@@ -2436,66 +2462,34 @@
         "iOS の設定の画面への道（kit.plan.cancelPath）"
       ]
     },
-    "paywall.feature.events": {
-      "ja": "手書きから予定を作る。予定の作成・編集",
+    "paywall.intro": {
+      "ja": "iPad と iPhone のカレンダーの上に、Apple Pencil や指で自由に書ける手帳です。",
       "target": "app",
-      "comment": "機能の 2 行目",
+      "comment": "購入のシートの最初の 1 文。購読は iPad と iPhone の両方で使えるので、両方の名前を言う（1.8 までは iPad と Apple Pencil だけ）",
       "where": [
         "Views/PaywallSheet.swift"
       ],
-      "was": [
-        "Views/PaywallSheet.swift:52"
-      ],
-      "args": [],
-      "glossary": [
-        "手書き / 線（本）",
-        "予定"
-      ]
-    },
-    "paywall.feature.ink": {
-      "ja": "手書き（ペン・マーカー・消しゴム・投げなわ）",
-      "target": "app",
-      "comment": "機能の 1 行目",
-      "where": [
-        "Views/PaywallSheet.swift"
-      ],
-      "was": [
-        "Views/PaywallSheet.swift:51"
-      ],
-      "args": [],
-      "glossary": [
-        "手書き / 線（本）",
-        "ペン・マーカー・消しゴム・投げなわ・予定（道具）"
-      ]
-    },
-    "paywall.feature.sync": {
-      "ja": "iCloud で iPad・iPhone と同期",
-      "target": "app",
-      "comment": "機能の 3 行目",
-      "where": [
-        "Views/PaywallSheet.swift"
-      ],
-      "was": [
+      "composedOf": [
+        "Views/PaywallSheet.swift:41",
         "Views/PaywallSheet.swift:53"
       ],
       "args": [],
       "glossary": [
-        "同期"
+        "手帳"
       ]
     },
-    "paywall.intro": {
-      "ja": "iPad のカレンダーの上に、Apple Pencil で自由に書ける手帳です。",
+    "paywall.keptLead": {
+      "ja": "書いた手書きは、このまま残っています。続きを書くには、購読をお選びください。",
       "target": "app",
-      "comment": "購入のシートの最初の 1 文",
+      "comment": "お試しか購読が終わった人の最初の 1 文。この端末に手書きがある時だけ出る。1 文目が先（消えていない事を先に伝える）。読む人を責めない・約束をしない。本人が 2026-12-31 に見て決めた文",
       "where": [
         "Views/PaywallSheet.swift"
       ],
-      "was": [
-        "Views/PaywallSheet.swift:41"
-      ],
+      "was": [],
       "args": [],
       "glossary": [
-        "手帳"
+        "手書き / 線（本）",
+        "購読・試用・月額・年額"
       ]
     },
     "paywall.later": {
@@ -2583,16 +2577,193 @@
       "args": []
     },
     "paywall.revokedLead": {
-      "ja": "購入が返金または取り消されました。再び使うには購読してください。",
+      "ja": "購入が返金または取り消されました。書く・消す・予定を作るには購読が必要です。",
       "target": "app",
-      "comment": "返金か取り消しの後の最初の 1 文",
+      "comment": "返金か取り消しの後の最初の 1 文（この端末に手書きが無い時）。見る・書き出すは今も使えるので「再び使うには」とは書かない",
       "where": [
         "Views/PaywallSheet.swift"
       ],
-      "was": [
+      "was": [],
+      "args": [],
+      "composedOf": [
         "Views/PaywallSheet.swift:48"
+      ]
+    },
+    "paywall.revokedKeptLead": {
+      "ja": "購入が返金または取り消されました。書いた手書きは残っています。続きを書くには、購読をお選びください。",
+      "target": "app",
+      "comment": "返金か取り消しの後の最初の 1 文。この端末に手書きがある時だけ出る。読む人を責めない",
+      "where": [
+        "Views/PaywallSheet.swift"
       ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "手書き / 線（本）",
+        "購読・試用・月額・年額"
+      ]
+    },
+    "paywall.table.events": {
+      "ja": "予定を作る・直す・消す",
+      "target": "app",
+      "comment": "できる事の表の 4 行目（無料 －・購読 ○）",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "composedOf": [
+        "Views/PaywallSheet.swift:52"
+      ],
+      "args": [],
+      "glossary": [
+        "予定"
+      ]
+    },
+    "paywall.table.export": {
+      "ja": "手書きを書き出す",
+      "target": "app",
+      "comment": "できる事の表の 2 行目（無料 ○・購読 ○）。設定 › データ の「手書きを書き出す」（settings.data.export）と同じ語で",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "手書きを書き出す"
+      ]
+    },
+    "paywall.table.sync": {
+      "ja": "iCloud で同期（無料は受信だけ）",
+      "target": "app",
+      "comment": "できる事の表の 3 行目（無料 ○・購読 ○）。1.8 の「iCloud で iPad・iPhone と同期」の代わり。無料でもほかの端末の手書きは届く。新しく書けないので、送る物は無い。375 pt の iPhone で 2 行まで、短い言語は 1 行",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "同期"
+      ]
+    },
+    "paywall.table.free": {
+      "ja": "無料",
+      "target": "app",
+      "comment": "できる事の表の、左の列の見出し（購読していない時）。表が入らない時の一覧では、無料でも使える事（見る・書き出す）の見出し。短く（40 pt まで）",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
       "args": []
+    },
+    "paywall.table.list.paid": {
+      "ja": "購読だけ",
+      "target": "app",
+      "comment": "字が大きい時や幅が狭い時に表の代わりに出る一覧の、2 つ目の見出し（1 つ目は「無料」= paywall.table.free）。この下に、購読（お試しも）で使える事（書く・予定・貼る）が並ぶ",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "購読・試用・月額・年額"
+      ]
+    },
+    "paywall.table.note.trial": {
+      "ja": "お試し中は、すべて使えます。",
+      "target": "app",
+      "comment": "できる事の表の左上の角（「無料」「購読」の見出しの左）の小さな字。試用できる人だけ。375 pt の iPhone で 1 行（200 pt まで）。表の「無料」の列と「14 日間無料」が別の事だと分かるように",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "購読・試用・月額・年額"
+      ]
+    },
+    "paywall.table.paid": {
+      "ja": "購読",
+      "target": "app",
+      "comment": "できる事の表の、右の列の見出し（購読している時）。短く（70 pt まで。長いと、行の言葉が 2 行になって「購入する」のボタンが下がる）",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "購読・試用・月額・年額"
+      ]
+    },
+    "paywall.table.paste": {
+      "ja": "写真・PDF・文字の札を貼る",
+      "target": "app",
+      "comment": "できる事の表の 5 行目（無料 －・購読 ○）。「貼る」はツールバーのボタン（toolbar.paste）と同じ語で",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "文字の札"
+      ]
+    },
+    "paywall.table.see": {
+      "ja": "予定と手書きを見る",
+      "target": "app",
+      "comment": "できる事の表の 1 行目（無料 ○・購読 ○）",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "予定",
+        "手書き / 線（本）"
+      ]
+    },
+    "paywall.table.spoken.both": {
+      "ja": "%@。無料でも購読でも使えます",
+      "target": "app",
+      "comment": "できる事の表の 1 行の読み上げ（VoiceOver）。無料でも使える行。○ と － の印の代わりに、文で言う",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
+      "args": [
+        "表の行の字（paywall.table.see など）"
+      ],
+      "glossary": [
+        "購読・試用・月額・年額"
+      ]
+    },
+    "paywall.table.spoken.paid": {
+      "ja": "%@。無料では使えません。購読で使えます",
+      "target": "app",
+      "comment": "できる事の表の 1 行の読み上げ（VoiceOver）。購読（お試しも）で使える行。○ と － の印の代わりに、文で言う",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "was": [],
+      "args": [
+        "表の行の字（paywall.table.see など）"
+      ],
+      "glossary": [
+        "購読・試用・月額・年額"
+      ]
+    },
+    "paywall.table.write": {
+      "ja": "書く・消す",
+      "target": "app",
+      "comment": "できる事の表の 3 行目（無料 －・購読 ○）。ペンや指で書く事と、消しゴムで消す事",
+      "where": [
+        "Views/PaywallTable.swift"
+      ],
+      "composedOf": [
+        "Views/PaywallSheet.swift:51"
+      ],
+      "args": [],
+      "glossary": [
+        "手書き / 線（本）"
+      ]
     },
     "paywall.terms": {
       "ja": "利用規約",
@@ -2622,16 +2793,17 @@
       ]
     },
     "paywall.trialIneligible": {
-      "ja": "無料試用の対象外です（お試しは 1 つの Apple Account につき 1 回）。",
+      "ja": "無料のお試しは、1 つの Apple Account につき 1 回です。",
       "target": "app",
-      "comment": "試用の対象外の人の行",
+      "comment": "試用の対象外の人の行。断る言い方にしない",
       "where": [
         "Views/PaywallSheet.swift"
       ],
-      "was": [
+      "was": [],
+      "args": [],
+      "composedOf": [
         "Views/PaywallSheet.swift:72"
-      ],
-      "args": []
+      ]
     },
     "paywall.trialLead.one": {
       "ja": "%@ 日間無料でお試し。",
@@ -2668,16 +2840,17 @@
       ]
     },
     "paywall.trialRest": {
-      "ja": "試用期間が終わると自動的に有料になります。試用中に解約すれば料金はかかりません。",
+      "ja": "試用期間が終わると自動的に有料になります。お試しの終わる 24 時間前までに解約すれば、料金はかかりません。",
       "target": "app",
-      "comment": "試用の行の続き。paywall.trialLead にそのまま続く（文の間に空白を置く言語は値の頭に空白を入れる）",
+      "comment": "試用の行の続き。paywall.trialLead にそのまま続く（文の間に空白を置く言語は値の頭に空白を入れる）。店の説明（docs/store/<言語>/description.txt）と同じ文。Apple の決まりは「試用の終わる 24 時間前まで」",
       "where": [
         "Views/PaywallSheet.swift"
       ],
-      "was": [
+      "was": [],
+      "args": [],
+      "composedOf": [
         "Views/PaywallSheet.swift:70"
-      ],
-      "args": []
+      ]
     },
     "paywall.yearlyNote.both": {
       "ja": "月あたり %1$@・%2$@",

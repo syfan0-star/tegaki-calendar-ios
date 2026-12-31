@@ -325,6 +325,10 @@
       "jaSha1": "1aaec544c9",
       "text": "還沒有手寫內容"
     },
+    "day.spoken.early": {
+      "jaSha1": "d02940ed5c",
+      "text": "%@之前有行程、手寫內容或插入的照片等"
+    },
     "day.spoken.ink": {
       "jaSha1": "b279250395",
       "text": "有手寫內容"
@@ -1294,8 +1298,8 @@
       "text": "你的購買已退款或取消。"
     },
     "kit.plan.note.unknown": {
-      "jaSha1": "9a244ec99d",
-      "text": "目前無法確認購買狀態。網路恢復後會自動確認。"
+      "jaSha1": "00e82f866e",
+      "text": "目前無法確認購買狀態。請在有網路的地方重新打開 App，屆時會再次確認。"
     },
     "kit.plan.paymentPath": {
       "jaSha1": "f6b64195fa",
@@ -1441,9 +1445,25 @@
       "jaSha1": "95a3390dcc",
       "text": "訂閱"
     },
+    "notice.readOnly.trial": {
+      "jaSha1": "22ca882f0e",
+      "text": "免費試用 14 天"
+    },
+    "notice.readOnly.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "詳情"
+    },
     "notice.readOnly.text": {
       "jaSha1": "183091940d",
       "text": "僅檢視。訂閱後可手寫和製作行程。"
+    },
+    "notice.readOnly.free": {
+      "jaSha1": "1cdd1c471e",
+      "text": "僅檢視。仍可檢視和匯出。"
+    },
+    "notice.readOnly.unchecked": {
+      "jaSha1": "7f7b5de79a",
+      "text": "僅檢視。目前無法確認購買狀態。"
     },
     "onboarding.access.text": {
       "jaSha1": "d52dcfe96c",
@@ -1537,6 +1557,14 @@
       "jaSha1": "31aad514fb",
       "text": "年頁面無法插入。請在日、週或月頁面中插入"
     },
+    "paywall.after.kept": {
+      "jaSha1": "7753209f14",
+      "text": "取消訂閱後，手寫內容仍會保留。"
+    },
+    "paywall.feeReason": {
+      "jaSha1": "559bf10f1b",
+      "text": "訂閱費用用於支援新版 iOS 和持續改進 App。沒有採用買斷制，正是出於這個原因。"
+    },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
       "text": "%@。自動續訂。可隨時取消。"
@@ -1581,21 +1609,13 @@
       "jaSha1": "efebe5cf89",
       "text": "訂閱會自動續訂。除非在目前期間結束前至少 24 小時取消，否則將以相同期間和相同價格續訂，並向你的 Apple 帳號收費。費用在免費試用結束時收取。你可以隨時在裝置上的%@中取消。取消後，仍可使用到已付費期間結束。"
     },
-    "paywall.feature.events": {
-      "jaSha1": "4a8d61cb9c",
-      "text": "從手寫內容製作行程。製作和編輯行程"
-    },
-    "paywall.feature.ink": {
-      "jaSha1": "0180b3f704",
-      "text": "手寫（鋼筆、麥克筆、橡皮擦、套索）"
-    },
-    "paywall.feature.sync": {
-      "jaSha1": "11b8cc250d",
-      "text": "透過 iCloud 與 iPad 和 iPhone 同步"
-    },
     "paywall.intro": {
-      "jaSha1": "19bd09dd43",
-      "text": "這是一本手帳，可以用 Apple Pencil 在 iPad 的行事曆上自由書寫。"
+      "jaSha1": "81e0ca6a86",
+      "text": "這是一本手帳，可以用 Apple Pencil 或手指在 iPad 和 iPhone 的行事曆上自由書寫。"
+    },
+    "paywall.keptLead": {
+      "jaSha1": "0b552a4ec4",
+      "text": "你的手寫內容仍然保留著。若要繼續書寫，請選擇訂閱。"
     },
     "paywall.later": {
       "jaSha1": "df045200ae",
@@ -1626,8 +1646,60 @@
       "text": "回復購買"
     },
     "paywall.revokedLead": {
-      "jaSha1": "d461a8cca5",
-      "text": "你的購買已退款或取消。若要再次使用，請訂閱。"
+      "jaSha1": "91ddb8b6be",
+      "text": "你的購買已退款或取消。書寫、擦除或製作行程需要訂閱。"
+    },
+    "paywall.revokedKeptLead": {
+      "jaSha1": "25c841f06c",
+      "text": "你的購買已退款或取消。你的手寫內容仍然保留著。若要繼續書寫，請選擇訂閱。"
+    },
+    "paywall.table.events": {
+      "jaSha1": "f54d95fab0",
+      "text": "製作、編輯和刪除行程"
+    },
+    "paywall.table.export": {
+      "jaSha1": "bed7b93489",
+      "text": "匯出手寫內容"
+    },
+    "paywall.table.sync": {
+      "jaSha1": "6879cfa870",
+      "text": "iCloud 同步（免費僅接收）"
+    },
+    "paywall.table.free": {
+      "jaSha1": "501451d6eb",
+      "text": "免費"
+    },
+    "paywall.table.list.paid": {
+      "jaSha1": "28f59ef2e3",
+      "text": "僅限訂閱"
+    },
+    "paywall.table.note.trial": {
+      "jaSha1": "5323631cc4",
+      "text": "免費試用期間可以使用全部功能。"
+    },
+    "paywall.table.paid": {
+      "jaSha1": "44f6b4ba00",
+      "text": "訂閱"
+    },
+    "paywall.table.paste": {
+      "jaSha1": "012acc8553",
+      "text": "插入照片、PDF 和文字標籤"
+    },
+    "paywall.table.see": {
+      "jaSha1": "e435b8716e",
+      "text": "檢視行程和手寫內容"
+    },
+    "paywall.table.spoken.both": {
+      "jaSha1": "ea508029f9",
+      "text": "%@。免費和訂閱都可以使用"
+    },
+    "paywall.table.spoken.paid": {
+      "jaSha1": "3c8af70f6f",
+      "text": "%@。未訂閱時不能使用。訂閱後可以使用"
+    },
+    "paywall.table.write": {
+      "jaSha1": "fc157d8af1",
+      "text": "手寫和擦除"
     },
     "paywall.terms": {
       "jaSha1": "5978cbf78a",
@@ -1638,8 +1710,8 @@
       "text": "Tegaki"
     },
     "paywall.trialIneligible": {
-      "jaSha1": "05b3529c54",
-      "text": "你不符合免費試用的條件（每個 Apple 帳號限試用一次）。"
+      "jaSha1": "3a92188459",
+      "text": "每個 Apple 帳號可免費試用一次。"
     },
     "paywall.trialLead.one": {
       "jaSha1": "512b357b5c",
@@ -1650,8 +1722,8 @@
       "text": "免費試用 %@ 天。"
     },
     "paywall.trialRest": {
-      "jaSha1": "5e25c1d75b",
-      "text": "試用期結束後將自動轉為付費。在試用期間取消不會收費。"
+      "jaSha1": "e0e47142b6",
+      "text": "試用期結束後將自動轉為付費訂閱。如在試用期結束前至少 24 小時取消，則不會收費。"
     },
     "paywall.yearlyNote.both": {
       "jaSha1": "7f2985ec8f",
@@ -2119,7 +2191,7 @@
     },
     "settings.purchase.footer.cancel": {
       "jaSha1": "0374921042",
-      "text": "如需取消，請前往裝置上的%@。取消後，仍可使用到期間結束。"
+      "text": "如需取消，請前往裝置上的%@。取消後，仍可使用到目前期間結束。"
     },
     "settings.purchase.footer.grace": {
       "jaSha1": "1cb61098fc",
@@ -2130,8 +2202,8 @@
       "text": "%@僅檢視時，可以檢視行程和手寫內容、換頁、縮放、從 iCloud 接收、清除這部裝置上的所有手寫內容、匯出手寫內容和更改設定。訂閱後可以書寫、擦除和移動手寫內容，製作和編輯行程，以及從網頁版匯入。"
     },
     "settings.purchase.footer.trial": {
-      "jaSha1": "226bfc1627",
-      "text": "如需取消，請前往裝置上的%@。取消後，仍可使用到期間結束。在試用期間取消不會收費。"
+      "jaSha1": "94b9572674",
+      "text": "如需取消，請前往裝置上的%@。取消後，仍可使用到目前期間結束。如在試用期結束前至少 24 小時取消，則不會收費。"
     },
     "settings.purchase.header": {
       "jaSha1": "234283a496",
@@ -2160,6 +2232,18 @@
     "settings.purchase.trial.other": {
       "jaSha1": "97906f141e",
       "text": "免費試用 %@ 天"
+    },
+    "settings.startHour.auto": {
+      "jaSha1": "9a06880846",
+      "text": "自動"
+    },
+    "settings.startHour.footer": {
+      "jaSha1": "5bf522b8f1",
+      "text": "打開週頁面或日頁面時，所選的時間會顯示在最上方。用手指將紙向下拉（「用手指書寫」開啟時用兩指），可以看到更早的時間和日頁面「備忘」的上半部。如果那裡有行程、手寫內容或插入的照片等，上緣會出現 ▲。紙和手寫內容的位置不會改變。此設定依裝置分別儲存。"
+    },
+    "settings.startHour.title": {
+      "jaSha1": "df9cdcfb5e",
+      "text": "一天的開始時間"
     },
     "settings.sync.header": {
       "jaSha1": "efacc27bc2",
@@ -2580,6 +2664,18 @@
     "toast.readOnly": {
       "jaSha1": "b4a0045460",
       "text": "僅檢視。書寫、擦除或製作行程需要訂閱"
+    },
+    "toast.readOnly.trial.one": {
+      "jaSha1": "57375e9468",
+      "text": "前 %@ 天可以免費使用"
+    },
+    "toast.readOnly.trial.other": {
+      "jaSha1": "57375e9468",
+      "text": "前 %@ 天可以免費使用"
+    },
+    "toast.readOnly.kept": {
+      "jaSha1": "a63ced8421",
+      "text": "你的手寫內容仍然保留著。若要繼續書寫，請選擇訂閱"
     },
     "toast.strokeBudget.full": {
       "jaSha1": "6b0edb3d70",

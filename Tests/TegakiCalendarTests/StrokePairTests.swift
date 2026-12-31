@@ -65,6 +65,23 @@ final class StrokePairTests: XCTestCase {
         XCTAssertFalse(pair.wrote, "the next pair")
     }
 
+    /// 1.9: two still touches less than 8 pt apart are a finger that taps again in one place; farther apart they are the dots of 「：」.
+    func testTwoTouchesInOnePlace() {
+        XCTAssertEqual(WrittenPair.apart, 8)
+        func pair(_ dx: CGFloat, writes: Bool = true) -> WrittenPair {
+            var pair = WrittenPair()
+            for x in [100, 100 + dx] { pair.began(at: writes ? CGPoint(x: x, y: 100) : nil, followsALine: false) }
+            return pair
+        }
+        for near in [0, 3, 7.9] as [CGFloat] { XCTAssertTrue(pair(near).isInOnePlace, "\(near)") }
+        for far in [8, 12, 40] as [CGFloat] { XCTAssertFalse(pair(far).isInOnePlace, "\(far)") }
+        XCTAssertFalse(pair(0, writes: false).isInOnePlace, "no finger writes")
+        var next = pair(0)
+        next.over()
+        next.began(at: .zero, followsALine: false)
+        XCTAssertFalse(next.isInOnePlace, "one touch alone")
+    }
+
     // MARK: The touches
 
     /// A finger with a time and a place (window pt).
@@ -172,10 +189,37 @@ final class StrokePairTests: XCTestCase {
         }
     }
 
+    /// 1.9: the second dot of 「：」 turned the card of the first one back (`goesOn`), and a press comes 0.2 s after it: no double tap, whoever
+    /// UIKit told of that dot first, the window's watch or the canvas. Without the first dot the two are one.
+    func testAPressAfterTheSecondDotIsNoDoubleTap() {
+        for (isALetter, watchFirst) in [(true, true), (true, false), (false, true), (false, false)] {
+            let paper = paper(pen), (tap, listener) = recogniser(on: paper), dot = CGPoint(x: 200, y: 200), press = CGPoint(x: 230, y: 204)
+            func down(_ id: Int, _ place: CGPoint, _ time: TimeInterval) {
+                paper.watch.receive(.began(id: id, kind: .finger, at: place, time: time))
+                if id == 2, isALetter { paper.watch.strokeGoesOn() }
+            }
+            func up(_ id: Int, _ place: CGPoint, _ time: TimeInterval) { paper.watch.receive(.ended(id: id, kind: .finger, at: place, time: time, cancelled: false)) }
+            if isALetter {
+                down(1, CGPoint(x: 200, y: 191), 100)
+                up(1, CGPoint(x: 200, y: 191), 100.04)
+            }
+            for (id, place, time) in [(2, dot, 100.5), (3, press, 100.74)] {
+                if watchFirst { down(id, place, time) }
+                finger(tap, moves: [], time: time, at: place)
+                if !watchFirst { down(id, place, time) }
+                up(id, place, time + 0.04)
+            }
+            tap.recognised()
+            XCTAssertEqual(listener.told.count, isALetter ? 0 : 1, "the watch first: \(watchFirst)")
+        }
+    }
+
     /// The recogniser both share, with every state it was given.
     private final class Recorded: StrokePairTapRecognizer {
         var given: [UIGestureRecognizer.State] = []
+        var waits = false
         override var fingerWrites: Bool { true }
+        override var onlyWaits: Bool { waits }
         override var state: UIGestureRecognizer.State {
             get { super.state }
             set {
@@ -195,6 +239,49 @@ final class StrokePairTests: XCTestCase {
         finger(tap, moves: [4, 11], time: 1.2)
         XCTAssertTrue(tap.pair.wrote)
         XCTAssertFalse(tap.given.contains(.failed), "\(tap.given.map(\.rawValue))")
+    }
+
+    /// 1.9: where a double tap goes nowhere (the day's page, a bar) this recogniser only waits. Two strokes, and two dots apart, are taken and
+    /// told to nobody; a finger that tapped twice in one place fails it as the second one lifts, so its single tap is told at once.
+    func testWhereADoubleTapGoesNowhereItOnlyWaits() {
+        for (moves, dx, fails) in [([0, 0], 2, true), ([3, 5], 7, true), ([0, 0], 9, false), ([7, 0], 0, false), ([0, 7], 2, false)] as [([CGFloat], CGFloat, Bool)] {
+            for waits in [true, false] {
+                let listener = Listener(), tap = Recorded(target: listener, action: #selector(Listener.tapped(_:)))
+                tap.waits = waits
+                tap.numberOfTapsRequired = 2
+                let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 834, height: 900))
+                windows.append(window)
+                window.addGestureRecognizer(tap)
+                for (n, move) in moves.enumerated() {
+                    finger(tap, moves: [move], time: 1 + 0.2 * TimeInterval(n), at: CGPoint(x: 200 + dx * CGFloat(n), y: 200))
+                    if n == 0 { XCTAssertFalse(tap.given.contains(.failed), "it waits for the second touch") }
+                }
+                XCTAssertEqual(tap.given.contains(.failed), waits && fails, "\(moves) \(dx) pt apart, waits \(waits)")
+                tap.recognised()
+                XCTAssertEqual(listener.told.count, waits || tap.pair.wrote ? 0 : 1, "\(moves) \(dx) pt apart, waits \(waits)")
+            }
+        }
+        // A single tap knows nothing of it.
+        let one = Recorded(target: nil, action: nil)
+        one.waits = true
+        finger(one, moves: [2], time: 1)
+        XCTAssertFalse(one.given.contains(.failed))
+    }
+
+    /// The paper's: on the day's page alone, one page or a window of them.
+    func testTheDaysPageOnlyWaits() throws {
+        let day = DayKey(year: 2026, month: 10, day: 7), now = day.startOfDay().addingTimeInterval(10 * 3600)
+        let page = DayLayoutEngine.layout(DayLayoutInput(day: day, events: [], inkBottoms: [:], now: now))
+        let plan = SpanPlan(kind: .day, weekStart: .monday, deviceClass: .iPhone, orientation: .portrait)
+        for layout in [page, SpanLayout(pages: [page], plan: plan, firstIndex: plan.index(containing: day))] as [any PageLayout] {
+            let paper = paper(pen), double = try XCTUnwrap(paper.coordinator.doubleTapRecognizer as? StrokePairTapRecognizer)
+            XCTAssertFalse(double.onlyWaits, "the week's double tap opens the day")
+            var onDay = view(pen, finger: true, readOnly: false)
+            onDay.layout = layout
+            paper.coordinator.parent = onDay
+            XCTAssertTrue(double.onlyWaits, layout.pageId)
+            XCTAssertTrue(double.fingerWrites)
+        }
     }
 
     /// What a fast stroke did between two events counts too, and where it lifted.

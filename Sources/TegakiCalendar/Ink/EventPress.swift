@@ -942,8 +942,15 @@ struct WrittenPair: Equatable {
     /// 「い」 6 to 8 pt. Less than the single tap's `PencilRecencyBook.tapSlop`: such a pair opens nothing at all, never a card in the
     /// page's place, and a stroke lost with the page weighs more than a double tap made again.
     static let movement: CGFloat = 6
+    /// 1.9: from how far apart (pt on the screen) two touches that went nowhere are the two dots of 「：」, where a double tap goes nowhere
+    /// (`StrokePairTapRecognizer.onlyWaits`). Nearer they are a finger that taps again.
+    static let apart: CGFloat = 8
 
     private(set) var wrote = false
+    /// 1.9: the second touch came down in the first one's place, less than `apart` from it.
+    private(set) var isInOnePlace = false
+    /// Where the first touch came down; nil: no finger writes here.
+    private var first: CGPoint?
     /// Where the touch that is down came down; nil: no finger writes here.
     private var from: CGPoint?
     /// The next touch is the first of a pair. (The answer stays until then, whenever UIKit resets the recogniser.)
@@ -951,7 +958,13 @@ struct WrittenPair: Equatable {
 
     /// A touch of the pair came down at `point` (in the window); nil: no finger writes here, the pair is a double tap as UIKit says.
     mutating func began(at point: CGPoint?, followsALine: Bool) {
-        if isOver { wrote = point != nil && followsALine }
+        if isOver {
+            wrote = point != nil && followsALine
+            first = point
+            isInOnePlace = false
+        } else {
+            isInOnePlace = first.flatMap { first in point.map { hypot($0.x - first.x, $0.y - first.y) < Self.apart } } ?? false
+        }
         isOver = false
         from = point
     }
@@ -960,6 +973,11 @@ struct WrittenPair: Equatable {
     mutating func went(to places: [CGPoint]) {
         guard let from else { return }
         if places.contains(where: { hypot($0.x - from.x, $0.y - from.y) >= Self.movement }) { wrote = true }
+    }
+
+    /// 1.9: its first touch goes on with the writing, as it turned out after it came down.
+    mutating func goesOn() {
+        if first != nil { wrote = true }
     }
 
     /// The pair is told, or it was none.
@@ -991,9 +1009,16 @@ class StrokePairTapRecognizer: UITapGestureRecognizer {
     /// Does a finger write here now?
     var fingerWrites: Bool { false }
 
+    /// 1.9 (§3.2): a double tap goes nowhere here (the day's page, a bar of the all-day row): this recogniser is here for its wait alone, so
+    /// that the tap of a short first stroke is told after the time of the next one, as on the week. A finger that taps again in the same
+    /// place taps: this fails, and the single tap is told at once. Two strokes, and two dots apart, are told to nobody.
+    var onlyWaits: Bool { false }
+
     /// UIKit's tap. Internal: the tests stand in for UIKit with it.
     @objc func recognised() {
-        guard !pair.wrote, let told else { return }
+        // 1.9: of a touch UIKit tells the window's watch and this recogniser in any order: the first one is asked about again.
+        if numberOfTapsRequired > 1, PencilRecency.on(view?.window)?.book.firstOfThePairWrote ?? false { pair.goesOn() }
+        guard !pair.wrote, !(onlyWaits && numberOfTapsRequired > 1), let told else { return }
         listener?.perform(told, with: self)
     }
 
@@ -1012,6 +1037,10 @@ class StrokePairTapRecognizer: UITapGestureRecognizer {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
         for touch in touches { pair.went(to: Self.places(of: touch, with: event)) }
+        if onlyWaits, numberOfTapsRequired > 1, pair.isInOnePlace, !pair.wrote {
+            state = .failed
+            return
+        }
         super.touchesEnded(touches, with: event)
     }
 
@@ -1029,8 +1058,8 @@ class StrokePairTapRecognizer: UITapGestureRecognizer {
 /// 1.7 (docs/R1_7_CONTRACT.md 0q-153): the finger's taps on the paper, the canvas's single and double tap. UIKit takes a finger
 /// that moved up to about 45 pt for a tap, so a short stroke of the eraser over a photo opened it and brought the erased line
 /// back. A finger that came down with the eraser under 「指でも書く」 and went further than `eraserMovement` from there erases,
-/// wherever it ends: the tap fails, nothing opens and the line stays gone. Every other tap is UIKit's own. PencilKit's own tap
-/// waits for the single one where it opens something (`shouldBeRequiredToFail(by:)`).
+/// wherever it ends: the tap fails, nothing opens and the line stays gone. Every other tap is UIKit's own. PencilKit's own taps
+/// wait for the single one everywhere on the paper, unless strokes to paste lie on the clipboard (`shouldBeRequiredToFail(by:)`).
 final class PaperTapRecognizer: StrokePairTapRecognizer {
     /// How far the eraser's finger may go in a tap (pt on the screen): the side of the pen's dot, and more than a finger held
     /// still for a press may move (`EventPress.allowableMovement`).
@@ -1043,8 +1072,21 @@ final class PaperTapRecognizer: StrokePairTapRecognizer {
         return canvas.allowFinger && !canvas.readOnly && !canvas.tool.isEraser && !canvas.tool.isOverlayTool
     }
 
+    /// 1.9: the canvas's own rule takes every small stroke of the last seconds near a tap for the tap's dot (`dotStrokeIds`), the strokes of a
+    /// letter too. The screen takes the tap's own mark instead (`TouchMark`), so the canvas is left nothing to choose from.
+    override func recognised() {
+        (delegate as? InkCanvasView.Coordinator)?.keepsRecentStrokes()
+        super.recognised()
+    }
+
+    /// The day's page has no day to go to: the screen turns its double tap on only where a finger writes.
+    override var onlyWaits: Bool {
+        (delegate as? InkCanvasView.Coordinator)?.parent.layout.kind == .day
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
+        if numberOfTouches <= touches.count { strokesThere = nil }
         guard let canvas = (delegate as? InkCanvasView.Coordinator)?.parent else { return }
         erasesFrom = canvas.tool.isEraser && canvas.allowFinger && !canvas.readOnly ? touches.first?.location(in: nil) : nil
     }
@@ -1060,16 +1102,43 @@ final class PaperTapRecognizer: StrokePairTapRecognizer {
         return Self.places(of: touch, with: event).contains { hypot($0.x - from.x, $0.y - from.y) > Self.eraserMovement }
     }
 
-    /// A tap on an event or an item opens it. Where the finger does not write, PencilKit answers the same tap with its own menu
-    /// 「すべてを選択」「空白を挿入」 half a second later or more, over what has opened (0q-154): over an event or an item its tap waits for
-    /// this one to fail, as it does for the press (`EventPress.waitsForPress`). On the empty paper the menu comes as before.
+    /// Does the clipboard hold strokes? (`StrokeClipboard`; a test puts its own here.) Asked once a tap: PencilKit has four taps, and UIKit
+    /// asks for each of them.
+    var clipboard = StrokeClipboard.shared
+    private var strokesThere: Bool?
+
+    override func reset() {
+        super.reset()
+        strokesThere = nil
+    }
+
+    /// A finger's tap belongs to the paper. PencilKit answers the same tap with its own menu 「すべてを選択」「空白を挿入」 half a second
+    /// later or more: over what a tap has opened (0q-154), and on the empty paper, where 「すべてを選択」 selects nothing that can be
+    /// used and 「空白を挿入」 moves ink the page does not keep. So since 1.9 its tap waits for this one to fail wherever the finger comes
+    /// down, as it does for the press (`EventPress.waitsForPress`), and no menu comes by a finger's tap.
+    /// One row of that menu does work: 「ペースト」, for strokes copied in another app. While such strokes lie on the clipboard, and the page can be
+    /// written on, the tap is 1.8's: PencilKit's tap waits over an event or an item alone, and the menu comes everywhere else. With 「指でも書く」 on
+    /// the finger writes and PencilKit's taps are not in play: no menu comes by a finger there, whatever lies on the clipboard.
+    /// A click of a mouse or a trackpad brings the menu on any page that can be written on: this recogniser takes fingers only.
     override func shouldBeRequiredToFail(by otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         if numberOfTapsRequired == 1, otherGestureRecognizer is UITapGestureRecognizer, let paper = view as? UIScrollView,
-           let canvas = (delegate as? InkCanvasView.Coordinator)?.parent, !canvas.allowFinger, EventPress.waitsForPress(otherGestureRecognizer, press: self) {
+           let canvas = (delegate as? InkCanvasView.Coordinator)?.parent, EventPress.waitsForPress(otherGestureRecognizer, press: self) {
+            guard !canvas.readOnly else { return true }
+            let there = strokesThere ?? clipboard.holdsStrokes()
+            strokesThere = there
+            guard there else { return true }
             let at = location(in: paper), zoom = max(paper.zoomScale, 0.0001)
-            if canvas.eventAt(CGPoint(x: at.x / zoom, y: at.y / zoom), zoom) != nil { return true }
+            if !canvas.allowFinger, canvas.eventAt(CGPoint(x: at.x / zoom, y: at.y / zoom), zoom) != nil { return true }
         }
         return super.shouldBeRequiredToFail(by: otherGestureRecognizer)
+    }
+}
+
+extension InkCanvasView.Coordinator {
+    /// 1.9: no stroke written until now is a tap's dot to the canvas (`PaperTapRecognizer.recognised`): an entry of no stroke, so late that every
+    /// one before it is too old.
+    func keepsRecentStrokes() {
+        noteRecentAdd("", at: uptime() + Self.recentAddWindow + 0.001)
     }
 }
 

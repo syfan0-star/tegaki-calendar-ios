@@ -106,8 +106,9 @@ enum StrokeGeometry {
     /// drawing (`InkLedger.drawing()`) and the snapshot pictures (`InkSnapshot`, M3B_CONTRACT §3.5).
     ///
     /// Two stored strokes with the same creation date, count, ink and first point would share a
-    /// fingerprint (possible for web-imported strokes). The creation date is nudged by a microsecond
-    /// until the fingerprint is not in `map`; the stored `inkStart` is left untouched.
+    /// fingerprint (web-imported strokes, the same strokes pasted twice). The creation date is nudged by a microsecond
+    /// until the fingerprint is not in `map` (64 times at most: the ledger knows strokes that share one apart, `shown`);
+    /// the stored `inkStart` is left untouched.
     static func makePKStroke(_ stroke: InkStroke, cellOrigin: CGPoint, avoiding map: [StrokeFingerprint: String]) -> PKStroke {
         let style = InkStyle(tool: stroke.tool, colorHex: stroke.color, width: 0)
         let ink = style.pkInk
@@ -115,7 +116,7 @@ enum StrokeGeometry {
             PKStrokePoint(
                 location: CGPoint(x: p.x, y: p.y),
                 timeOffset: TimeInterval(p.dtMs) / 1000,
-                size: CGSize(width: p.sizeW, height: p.sizeH),
+                size: WebInkWidth.drawn(p, of: stroke),
                 opacity: p.opacity,
                 force: p.force,
                 azimuth: p.azimuth,
@@ -166,7 +167,8 @@ struct InkHistoryStep {
 ///   points and is placed with a translation `transform` to its cell's top-left corner.
 /// - `applyCanvasChange(_:)` diffs what the canvas holds against a fingerprint → id map: strokes the
 ///   canvas has that the map does not are new (they get an id and a cell); strokes the map has that
-///   the canvas lost were erased (they get a tombstone).
+///   the canvas lost were erased (they get a tombstone). A fingerprint may be several strokes' (1.9: the
+///   same strokes pasted twice): they are counted, and told apart by where they lie (`shown`).
 /// - History is the ledger's own (add / remove ops, newest 200). Undoing a deletion re-adds *clones
 ///   with new ids*, because a tombstoned id can never come back (same rule as the web version).
 /// - The ledger never mixes pages: `page.pageId == layout.pageId` always holds. A `reload` or
@@ -226,8 +228,26 @@ final class InkLedger {
     /// 1.3 (§4.4): the group mark of a lasso move across pages. The tests seed it, like `makeId`.
     var makeGroup: () -> UUID = { UUID() }
 
-    /// Fingerprint → stroke id for every stroke that is currently *in the canvas drawing*.
-    private var fingerprintToId: [StrokeFingerprint: String] = [:]
+    /// A stroke the canvas shows: its id, and where its first control point lies on the paper.
+    private struct Shown {
+        var id: String
+        var at: CGPoint
+    }
+
+    /// The strokes the canvas shows with one fingerprint: nearly always one.
+    private struct Twins {
+        var known: [Shown] = []
+        /// `match` came to them: in which of its rounds, and first at which of the canvas's strokes.
+        var round = 0
+        var first = 0
+    }
+
+    /// Fingerprint → stroke for every stroke that is currently *in the canvas drawing*. 1.9: several with one fingerprint are the same strokes
+    /// pasted more than once (a copy of another app's keeps its date and its points and only lies elsewhere). Up to 1.8 the second was
+    /// taken for the first: on the screen, never saved.
+    private var shown: [StrokeFingerprint: Twins] = [:]
+    /// `match` counts its rounds, and so needs no second table of all the canvas's strokes to see one twice.
+    private var round = 0
     /// Ids in the order `drawing()` emitted them (lets `bind(to:)` re-key from the canvas's copy).
     private var builtIds: [String] = []
     /// 1.7 (the wide erase): the ids refused since the last `drawing()`. The canvas still lacks them: its next change names them again,
@@ -284,20 +304,24 @@ final class InkLedger {
     /// never mistaken for erased strokes).
     func drawing() -> PKDrawing {
         var map: [StrokeFingerprint: String] = [:]
+        var now: [StrokeFingerprint: Twins] = [:]
         var ids: [String] = []
         var strokes: [PKStroke] = []
         let live = page.liveStrokes
         let cells = layout.cells
         map.reserveCapacity(live.count)
+        now.reserveCapacity(live.count)
         strokes.reserveCapacity(live.count)
         for stroke in live {
             guard !stroke.points.isEmpty, let cell = cells[stroke.cell] else { continue }
             let pk = Self.makePKStroke(stroke, cellOrigin: cell.origin, avoiding: map)
-            map[StrokeGeometry.fingerprint(of: pk)] = stroke.id
+            let fp = StrokeGeometry.fingerprint(of: pk)
+            map[fp] = stroke.id
+            now[fp, default: Twins()].known.append(Shown(id: stroke.id, at: Self.place(of: pk, fp)))
             ids.append(stroke.id)
             strokes.append(pk)
         }
-        fingerprintToId = map
+        shown = now
         builtIds = ids
         heldBack = []
         return PKDrawing(strokes: strokes)
@@ -309,12 +333,13 @@ final class InkLedger {
     func bind(to canvasDrawing: PKDrawing) {
         let strokes = canvasDrawing.strokes
         guard strokes.count == builtIds.count else { return }
-        var map: [StrokeFingerprint: String] = [:]
-        map.reserveCapacity(strokes.count)
+        var now: [StrokeFingerprint: Twins] = [:]
+        now.reserveCapacity(strokes.count)
         for (pk, id) in zip(strokes, builtIds) {
-            map[StrokeGeometry.fingerprint(of: pk)] = id
+            let fp = StrokeGeometry.fingerprint(of: pk)
+            now[fp, default: Twins()].known.append(Shown(id: id, at: Self.place(of: pk, fp)))
         }
-        fingerprintToId = map
+        shown = now
     }
 
     /// Relayout (only while the pen is up): new cell rectangles, same points, new transforms.
@@ -362,28 +387,26 @@ final class InkLedger {
     /// others are judged as above by the whole change (the limits count the swept strokes too), and refused alone. What was refused,
     /// with a way or without one, stays refused until `drawing()` is built (`heldBack`).
     func applyCanvasChange(_ drawing: PKDrawing, allowRemovals: Bool = true, ways: [EraserWay] = []) -> InkChange {
-        var seen = Set<StrokeFingerprint>()
         var added: [InkStroke] = []
-        var addedFingerprints: [(StrokeFingerprint, String)] = []
+        var addedPlaces: [(StrokeFingerprint, Shown)] = []
         let now = nowMs()
-        for pk in drawing.strokes {
-            let fp = StrokeGeometry.fingerprint(of: pk)
-            if fingerprintToId[fp] != nil {
-                seen.insert(fp)
-                continue
-            }
+        let strokes = drawing.strokes
+        let which = match(strokes)
+        for (index, pk) in strokes.enumerated() where which.ids[index] == nil {
             guard pk.path.count > 0 else { continue }
             let stroke = makeInkStroke(from: pk, now: now)
             added.append(stroke)
-            addedFingerprints.append((fp, stroke.id))
-            seen.insert(fp)
+            let fp = StrokeGeometry.fingerprint(of: pk)
+            addedPlaces.append((fp, Shown(id: stroke.id, at: Self.place(of: pk, fp))))
         }
-        var removed: [InkStroke] = []
+        for (fp, known) in which.moved { shown[fp]?.known = known }
+        // As many found as the canvas had: none is lost (the usual change is one new stroke).
         var removedIds: [String] = []
-        for (fp, id) in fingerprintToId where !seen.contains(fp) {
-            removedIds.append(id)
-            if let s = page.strokes[id] { removed.append(s) }
+        if strokes.count - which.new < builtIds.count {
+            let found = Set(which.ids.compactMap { $0 })
+            removedIds = builtIds.filter { !found.contains($0) }
         }
+        var removed = removedIds.compactMap { page.strokes[$0] }
 
         guard !added.isEmpty || !removedIds.isEmpty else {
             return InkChange(added: [], removedIds: [])
@@ -429,9 +452,9 @@ final class InkLedger {
 
         // 1.7 (the wide erase): with a set (`forget`); asking the array for each id took 50 ms for 2,000 strokes on a Mac.
         if !removedIds.isEmpty || !dead.isEmpty { forget(ids: removedIds + dead) }
-        for (fp, id) in addedFingerprints {
-            fingerprintToId[fp] = id
-            builtIds.append(id)
+        for (fp, new) in addedPlaces {
+            shown[fp, default: Twins()].known.append(new)
+            builtIds.append(new.id)
         }
 
         // Undo = put back what was erased, then take away what was drawn.
@@ -680,9 +703,90 @@ final class InkLedger {
     }
 
     /// The id of a stroke the canvas holds, by its fingerprint; nil for a stroke the ledger did not
-    /// build (one being drawn right now).
-    func id(of canvasStroke: PKStroke) -> String? {
-        fingerprintToId[StrokeGeometry.fingerprint(of: canvasStroke)]
+    /// build (one being drawn right now). 1.9: a second copy the canvas has not told of has the first one's fingerprint, and only beside it
+    /// can the two be told apart: whoever asks for new strokes asks for all of the canvas's at once, `ids(of:)`.
+    func id(of canvasStroke: PKStroke) -> String? { ids(of: [canvasStroke])[0] }
+
+    /// The ids of `strokes`, all the canvas holds, in their order; nil for each the ledger did not build.
+    func ids(of strokes: [PKStroke]) -> [String?] { match(strokes).ids }
+
+    // MARK: Which stroke is which (1.9)
+
+    /// Where the first control point of `stroke` (its fingerprint `fp`) lies on the paper.
+    private static func place(of stroke: PKStroke, _ fp: StrokeFingerprint) -> CGPoint {
+        CGPoint(x: fp.firstX, y: fp.firstY).applying(stroke.transform)
+    }
+
+    /// The canvas's `strokes` against `shown`: the id of each (nil: a new one), how many are new, and `shown` again for each fingerprint of
+    /// several strokes, with where they lie now.
+    ///
+    /// Of the strokes with one fingerprint as many are known as the ledger has, and the rest are new. One against one is the same stroke
+    /// wherever it lies: PencilKit moves strokes by itself (「空白を挿入」), and what a move is taken for must never double a page.
+    private func match(_ strokes: [PKStroke]) -> (ids: [String?], new: Int, moved: [StrokeFingerprint: [Shown]]) {
+        var ids: [String?] = []
+        var several: [StrokeFingerprint: [Int]] = [:]
+        ids.reserveCapacity(strokes.count)
+        round += 1
+        for (index, stroke) in strokes.enumerated() {
+            let fp = StrokeGeometry.fingerprint(of: stroke)
+            guard let at = shown.index(forKey: fp) else {
+                ids.append(nil)
+                continue
+            }
+            let twins = shown.values[at]
+            if twins.round == round {
+                several[fp, default: [twins.first]].append(index)
+                ids.append(nil)
+                continue
+            }
+            shown.values[at].round = round
+            shown.values[at].first = index
+            // A refused one (`heldBack`) is not on the canvas: this may be a copy of it.
+            let alone = twins.known.count == 1 && (heldBack.isEmpty || !heldBack.contains(twins.known[0].id))
+            if !alone { several[fp] = [index] }
+            ids.append(alone ? twins.known[0].id : nil)
+        }
+        var moved: [StrokeFingerprint: [Shown]] = [:]
+        for (fp, indices) in several {
+            guard let known = shown[fp]?.known else { continue }
+            for index in indices { ids[index] = nil }
+            moved[fp] = tellApart(indices, of: strokes, fp, known, &ids)
+        }
+        return (ids, ids.reduce(0) { $0 + ($1 == nil ? 1 : 0) }, moved)
+    }
+
+    /// Which of the `known` strokes with the fingerprint `fp` each of the canvas's (`indices` in `strokes`) is, into `ids`: first the one that
+    /// lies there and looks the same, then the nearest of those left (the fewer choose). Returns `known` with where they lie now.
+    private func tellApart(_ indices: [Int], of strokes: [PKStroke], _ fp: StrokeFingerprint, _ known: [Shown], _ ids: inout [String?]) -> [Shown] {
+        func far(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
+        var known = known
+        var left = Array(known.indices)
+        var rest: [(index: Int, at: CGPoint)] = []
+        for index in indices {
+            let at = Self.place(of: strokes[index], fp)
+            if let there = left.firstIndex(where: { far(at, known[$0].at) < 0.01 && looks(strokes[index], like: known[$0].id) }) {
+                ids[index] = known[left.remove(at: there)].id
+            } else {
+                rest.append((index, at))
+            }
+        }
+        left.removeAll { heldBack.contains(known[$0].id) }
+        while !rest.isEmpty, !left.isEmpty {
+            let here = rest.count < left.count ? 0 : rest.indices.min { far(rest[$0].at, known[left[0]].at) < far(rest[$1].at, known[left[0]].at) }!
+            let there = rest.count < left.count ? left.indices.min { far(rest[0].at, known[left[$0]].at) < far(rest[0].at, known[left[$1]].at) }! : 0
+            let found = rest.remove(at: here), one = left.remove(at: there)
+            ids[found.index] = known[one].id
+            known[one].at = found.at
+        }
+        return known
+    }
+
+    /// The canvas's `pk` has the colour of the stroke `id` and goes as far. (Two strokes of one date may start at one place.)
+    private func looks(_ pk: PKStroke, like id: String) -> Bool {
+        guard let stroke = page.strokes[id], let first = stroke.points.first, let last = stroke.points.last,
+              let from = pk.path.first?.location.applying(pk.transform), let to = pk.path.last?.location.applying(pk.transform) else { return false }
+        return hypot((to.x - from.x) - (last.x - first.x), (to.y - from.y) - (last.y - first.y)) < 0.5
+            && stroke.color == InkColors.hex(of: pk.ink.color) ?? InkPresets.fallbackColorHex(for: stroke.tool)
     }
 
     /// Removes `ids` as **one** undoable op (`.remove`; undo re-adds clones with fresh ids, as after
@@ -747,7 +851,12 @@ final class InkLedger {
     private func forget(ids: [String]) {
         let gone = Set(ids)
         builtIds.removeAll { gone.contains($0) }
-        fingerprintToId = fingerprintToId.filter { !gone.contains($0.value) }
+        shown = shown.compactMapValues { twins in
+            guard twins.known.contains(where: { gone.contains($0.id) }) else { return twins }
+            var left = twins
+            left.known.removeAll { gone.contains($0.id) }
+            return left.known.isEmpty ? nil : left
+        }
     }
 
     // MARK: Conversions

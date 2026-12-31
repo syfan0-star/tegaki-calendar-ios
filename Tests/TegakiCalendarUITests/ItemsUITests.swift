@@ -126,10 +126,13 @@ final class ItemsUITests: XCTestCase {
         defer { app.terminate() }
         guard let photo = item(app, Ids.monthSea, name) else { return }
         _ = arrivedLabel(photo, name)
-        XCTAssertEqual(handles(app).count, 0, "\(name): no handle before the press")
+        XCTAssertEqual(handles(app)?.count, 0, "\(name): no handle before the press")
 
+        // Where to tap is read before the press: the selection goes by itself 10 s after it.
         let frame = photo.frame
+        guard let outside = outsidePoint(app, avoiding: frame, name) else { return }
         press(app, at: centre(frame), for: hold, name)
+        let pressed = Date()
         let shown = waitForHandles(app, count: 4, timeout: 8)
         log("\(name): handles after the press: \(shown.map { "\($0.identifier) \(text($0.frame))" }.joined(separator: ", "))")
         XCTAssertEqual(Set(shown.map(\.identifier)), Set(Ids.handles), "\(name): the four handles after the long press")
@@ -141,10 +144,10 @@ final class ItemsUITests: XCTestCase {
         }
         guard shown.count == 4 else { return keepScreenshot(app, "\(name) — after the press") }
 
-        guard let outside = outsidePoint(app, avoiding: frame, name) else { return }
         tap(app, at: outside, name)
-        let gone = waitUntil(timeout: 8) { self.handles(app).isEmpty }
-        log("\(name): after the tap outside the handles are \(gone ? "gone" : "STILL THERE")")
+        let tapped = seconds(Date().timeIntervalSince(pressed))
+        let gone = waitUntil(timeout: 8) { self.handles(app)?.isEmpty == true }
+        log("\(name): \(tapped) after the press the tap outside had been made; the handles are \(gone ? "gone" : "STILL THERE") \(seconds(Date().timeIntervalSince(pressed))) after it")
         if !gone { keepScreenshot(app, "\(name) — after the tap outside") }
         XCTAssertTrue(gone, "\(name): a tap outside the photo clears the selection")
     }
@@ -288,9 +291,12 @@ final class ItemsUITests: XCTestCase {
 
         let frame = pdf.frame
         press(app, at: centre(frame), for: hold, name)
-        let menu = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", Ids.menuPrefix))
-        let shown = waitUntil(timeout: 8) { menu.count >= 3 }
-        let rows = (0..<menu.count).map { menu.element(boundBy: $0) }.filter(\.exists)
+        // The menu goes with the selection, 10 s after the press: its rows are read in the look that saw them.
+        var rows: [Seen] = []
+        let shown = waitUntil(timeout: 8) {
+            rows = self.look(app) { $0.hasPrefix(Ids.menuPrefix) } ?? rows
+            return rows.count >= 3
+        }
         let words = rows.map(\.label)
         log("\(name): the menu: \(rows.map { "\($0.identifier) 「\($0.label)」" }.joined(separator: ", "))")
         guard shown else { return failWithTree(app, "\(name): the PDF's menu after the long press") }
@@ -298,9 +304,8 @@ final class ItemsUITests: XCTestCase {
             XCTAssertTrue(words.contains(word), "\(name): the menu has 「\(word)」")
         }
 
-        let pages = app.buttons[Ids.menuPages]
-        guard pages.exists else { return failWithTree(app, "\(name): 「\(Words.pages)」 in the menu") }
-        pages.tap()
+        guard let pages = rows.first(where: { $0.identifier == Ids.menuPages }) else { return failWithTree(app, "\(name): 「\(Words.pages)」 in the menu") }
+        tap(app, at: centre(pages.frame), name)
         let grid = element(app, Ids.pagesGrid)
         guard grid.waitForExistence(timeout: 10) else { return failWithTree(app, "\(name): the pages (\(Ids.pagesGrid))") }
         let two = element(app, Ids.pageTwo)
@@ -414,19 +419,46 @@ final class ItemsUITests: XCTestCase {
         return label
     }
 
-    /// The handles shown now.
-    private func handles(_ app: XCUIApplication) -> [XCUIElement] {
-        Ids.handles.map { element(app, $0) }.filter(\.exists)
+    /// An element as one look at the screen found it.
+    private struct Seen {
+        var identifier: String
+        var label: String
+        var frame: CGRect
     }
 
-    /// The handles once `count` of them are there (at most `timeout` s); those shown at the end.
-    private func waitForHandles(_ app: XCUIApplication, count: Int, timeout: TimeInterval) -> [XCUIElement] {
-        _ = waitUntil(timeout: timeout) { self.handles(app).count >= count }
-        return handles(app)
+    /// The elements whose identifiers `wanted` takes, each once, from ONE look at the whole app (a `snapshot()`; as
+    /// `ItemsJoinedUITests.shown`): a selection and its menu go 10 s after the press (`PaperItemDragController.selectionTimeout`), and
+    /// asked one by one the four handles alone took longer than that on a slow machine. nil when the app did not answer the look
+    /// (that says nothing about the elements).
+    private func look(_ app: XCUIApplication, _ wanted: (String) -> Bool) -> [Seen]? {
+        guard let root = try? app.snapshot() else { return nil }
+        var found: [Seen] = [], left: [XCUIElementSnapshot] = [root]
+        while let next = left.popLast() {
+            if wanted(next.identifier), !found.contains(where: { $0.identifier == next.identifier }) {
+                found.append(Seen(identifier: next.identifier, label: next.label, frame: next.frame))
+            }
+            left += next.children.reversed()
+        }
+        return found
+    }
+
+    /// The handles shown now (nil: the app did not answer).
+    private func handles(_ app: XCUIApplication) -> [Seen]? {
+        look(app) { Ids.handles.contains($0) }
+    }
+
+    /// The handles once `count` of them are there (at most `timeout` s), as the look that saw them did; those of the last look at the end.
+    private func waitForHandles(_ app: XCUIApplication, count: Int, timeout: TimeInterval) -> [Seen] {
+        var shown: [Seen] = []
+        _ = waitUntil(timeout: timeout) {
+            shown = self.handles(app) ?? shown
+            return shown.count >= count
+        }
+        return shown
     }
 
     /// The rectangle through the handles' centres (the selected item's corners); nil without the four.
-    private func corners(_ handles: [XCUIElement]) -> CGRect? {
+    private func corners(_ handles: [Seen]) -> CGRect? {
         let centres = Dictionary(uniqueKeysWithValues: handles.map { ($0.identifier, centre($0.frame)) })
         guard let tl = centres["item.handle.tl"], let br = centres["item.handle.br"] else { return nil }
         return CGRect(x: tl.x, y: tl.y, width: br.x - tl.x, height: br.y - tl.y)

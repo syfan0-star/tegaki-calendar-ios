@@ -1,4 +1,5 @@
 import Access
+import InkModel
 import Layout
 import StoreKit
 import SwiftUI
@@ -17,8 +18,8 @@ enum PaywallReason: Equatable {
 }
 
 /// The purchase sheet (M5_CONTRACT §4.1, D4; DESIGN §2.9 / §7.3 / §7.5; review guideline 3.1.2):
-/// the app's name and one sentence, three features, the two plans (年額 on top, selected, 「おすすめ」,
-/// 「月あたり ¥200・4 か月分お得」), the trial line, the CTA, the price after the trial, Apple's
+/// the app's name and one sentence, what is free and what the subscription adds (1.9, `PaywallTable`), the two plans
+/// (年額 on top, selected, 「おすすめ」, 「月あたり ¥200・4 か月分お得」), the trial line, the CTA, the price after the trial, Apple's
 /// auto-renewal disclosure (the billing moment differs with the trial eligibility), 「購入を復元」 /
 /// 「利用規約」 / 「プライバシーポリシー」 / the standard EULA, and 「あとで」. Everything it shows comes from
 /// `store.snapshot`; prices are always StoreKit's `displayPrice` (the fixed 「¥2,400」 lives in the
@@ -30,6 +31,8 @@ struct PaywallSheet: View {
     /// 1.4 (docs/M7D_CONTRACT.md §2.1, §4.4): the window's size (the root view's, with its safe area) the sheet is shown in.
     /// nil (the default) keeps 1.3's idiom branch exactly; with a size `WindowClass.usesFormSheet` decides (`usesFormSheet`).
     var windowSize: CGSize? = nil
+    /// 1.9: this device holds handwriting (`StoredInk`, or an open page): only then the sheet says that it is still here.
+    var holdsInk = false
     /// 「あとで」・スワイプ・購入成功の後
     var onClose: () -> Void
 
@@ -37,6 +40,8 @@ struct PaywallSheet: View {
     /// 〔サブスクリプションを管理〕 while the payment failed (`.manageSubscriptionsSheet`, M5-21).
     @State private var showManage = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.verticalSizeClass) private var heightClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     // MARK: - Words (pure; M5_CONTRACT §3.3, §4.1, §7.6)
 
@@ -47,17 +52,21 @@ struct PaywallSheet: View {
     static let blockedLead = L.text("paywall.blockedLead")
     /// 1.8: who can try it free reads that first (a review of 2026-12-27 took the need of a subscription for a price).
     static let blockedTrialFirst = L.plural("paywall.blockedTrialFirst", count: ProductIDs.trialDays, L.count(ProductIDs.trialDays))
+    /// 1.9: the trial or the subscription has ended, and the handwriting is on this device: that nothing is lost comes first.
+    static let keptLead = L.text("paywall.keptLead")
     /// `access == .readOnly(.billingRetry)`, whatever the reason (§3.3)
     static let billingRetryLead = L.format("paywall.billingRetryLead", PlanText.paymentPath(language: L.language))
-    /// `access == .readOnly(.revoked)` (§3.3)
+    /// `access == .readOnly(.revoked)` (§3.3); with handwriting on this device it says first that it is still here (1.9).
     static let revokedLead = L.text("paywall.revokedLead")
-    /// The three `Label` rows.
-    static let features: [String] = [
-        L.text("paywall.feature.ink"),
-        L.text("paywall.feature.events"),
-        L.text("paywall.feature.sync"),
-    ]
-    static let featureSymbols: [String] = ["pencil.tip", "calendar.badge.plus", "icloud"]
+    static let revokedKeptLead = L.text("paywall.revokedKeptLead")
+    /// 1.9: `ReadOnlyReader.unchecked`: Settings' own words. Who has paid must not read that a subscription is needed.
+    static let unknownLead = PlanText.readOnlyNote(.unknown, language: L.language)
+    /// In the corner of the table for who can try it free: the free days are not the column 「無料」.
+    static let trialNote = L.text("paywall.table.note.trial")
+    /// Under 「いつでも解約できます。」: the handwriting stays.
+    static let keptAfter = L.text("paywall.after.kept")
+    /// What the money of a subscription is for, in the developer's own words; apart from Apple's disclosure.
+    static let feeReason = L.text("paywall.feeReason")
     /// The cards' order: 年額 on top.
     static let planOrder: [Plan] = [.yearly, .monthly]
     static let recommended = L.text("paywall.recommended")
@@ -76,22 +85,28 @@ struct PaywallSheet: View {
     /// M5-17
     static let trialIneligible = L.text("paywall.trialIneligible")
 
-    /// The lead sentence. `readOnlyReason` `.billingRetry` / `.revoked` win over `reason` (§3.3).
-    static func lead(_ reason: PaywallReason, eligible: Bool, readOnlyReason: ReadOnlyReason? = nil) -> String {
-        switch readOnlyReason {
-        case .billingRetry:
-            return billingRetryLead
-        case .revoked:
-            return revokedLead
-        case .notSubscribed, .expired, .unknown, .none:
-            break
+    /// The lead sentence: a payment problem, a refund, an unanswered check and an ended trial or subscription win over
+    /// `reason` (§3.3; 1.9, `ReadOnlyReader`), wherever the sheet was opened from. `reader` nil: the app is not read only.
+    static func lead(_ reason: PaywallReason, reader: ReadOnlyReader?, holdsInk: Bool) -> String {
+        switch reader {
+        case .paymentProblem: return billingRetryLead
+        case .refunded: return holdsInk ? revokedKeptLead : revokedLead
+        case .unchecked: return unknownLead
+        case .had where holdsInk: return keptLead
+        case .canTry, .had, .other, .none: break
         }
         switch reason {
         case .blocked:
-            return eligible ? blockedTrialFirst : blockedLead
+            return reader == .canTry ? blockedTrialFirst : blockedLead
         case .firstLaunch, .settings, .badge:
             return intro
         }
+    }
+
+    /// 1.9: the lead says that the handwriting is still here, so the line under the price need not. After a reinstall or on a
+    /// second device it may not be here (it comes back only through iCloud), and nobody is told so: `holdsInk`.
+    static func leadSaysKept(_ reader: ReadOnlyReader?, holdsInk: Bool) -> Bool {
+        holdsInk && (reader == .had || reader == .refunded)
     }
 
     /// 「14 日間無料で試す」 / 「購入する」
@@ -151,14 +166,45 @@ struct PaywallSheet: View {
     static func showsInSheet(_ message: StoreMessage) -> Bool {
         switch message {
         case .purchased, .restored: return false
-        case .nothingToRestore, .pending, .productsUnavailable, .failed: return true
+        case .nothingToRestore, .pending, .productsUnavailable, .unanswered, .failed: return true
         }
     }
 
     /// Red under the CTA.
     static func isFailure(_ message: StoreMessage) -> Bool {
         if case .failed = message { return true }
-        return false
+        return message == .unanswered
+    }
+
+    // MARK: - The column
+
+    /// What stands in the column. `pieces` says which of them, and in which order, for every state, so `PaywallSheetTests` can
+    /// read what is there and what is not.
+    enum Piece: Hashable, CaseIterable {
+        case bar, lead, table, plans, trialLine, manage, reload, buy, message, price, feeReason, disclosure, links, later
+    }
+
+    static func pieces(reader: ReadOnlyReader?, hasPrices: Bool) -> [Piece] {
+        var pieces: [Piece] = [.bar, .lead, .table, .plans]
+        if hasPrices { pieces.append(.trialLine) }
+        // Paying again would not fix a failed payment: send the person to Apple's screen.
+        if reader == .paymentProblem { pieces.append(.manage) }
+        // Before the buy button: who may be paying asks the App Store again first. Else after it, while there are no prices.
+        if reader == .unchecked { pieces.append(.reload) }
+        pieces.append(.buy)
+        if !hasPrices, reader != .unchecked { pieces.append(.reload) }
+        pieces.append(.message)
+        if hasPrices { pieces.append(.price) }
+        // 1.9: the developer's words under the button, so it does not go down.
+        return pieces + [.feeReason, .disclosure, .links, .later]
+    }
+
+    /// The buy button works: the selected plan has a price to agree to, and no purchase or restore is running.
+    static func canBuy(hasPrice: Bool, phase: StorePhase) -> Bool {
+        switch phase {
+        case .purchasing, .restoring: return false
+        case .idle, .loadingProducts: return hasPrice
+        }
     }
 
     // MARK: - Derived
@@ -179,12 +225,7 @@ struct PaywallSheet: View {
         selectedOffer?.isEligibleForIntroOffer ?? offers.first?.isEligibleForIntroOffer ?? false
     }
 
-    private var readOnlyReason: ReadOnlyReason? {
-        if case .readOnly(let reason) = snapshot.access { return reason }
-        return nil
-    }
-
-    private var isBillingRetry: Bool { readOnlyReason == .billingRetry }
+    private var reader: ReadOnlyReader? { ReadOnlyReader(snapshot) }
 
     private var isPurchasing: Bool {
         if case .purchasing = snapshot.phase { return true }
@@ -239,67 +280,49 @@ struct PaywallSheet: View {
         .presentationDragIndicator(.visible)
         .manageSubscriptionsSheet(isPresented: $showManage)
         .onChange(of: snapshot.message) { messageChanged() }
-        .onDisappear { store.clearMessage() }
+        .modifier(ClosingWhenEditingIsBack(canEdit: snapshot.access.canEdit, appleSheetIsUp: showManage, onClose: onClose))
+        .onDisappear {
+            // A success is the owner's to tell and to clear: it may come after the sheet has closed for `ClosingWhenEditingIsBack`.
+            if let message = snapshot.message, Self.showsInSheet(message) { store.clearMessage() }
+        }
     }
 
-    /// The one column: the 「あとで」 bar, then §4.1's 1–10.
+    /// The one column: the 「あとで」 bar, then §4.1's 1–10 (`pieces`).
     private var page: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            topBar
-            Text(Self.title)
-                .font(.title.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            Text(Self.lead(reason, eligible: eligible, readOnlyReason: readOnlyReason))
-            featureList
-            planCards
-            if !offers.isEmpty {
-                trialLineView
-            }
-            if isBillingRetry {
-                // Paying again would not fix a failed payment: send the person to Apple's screen.
-                manageButton
-            }
-            cta
-            if offers.isEmpty {
-                reloadButton
-            }
-            messageLine
-            if let offer = selectedOffer {
-                Text(Self.afterLine(offer, eligible: eligible))
-                    .font(.footnote)
-            }
-            Text(Self.disclosure(eligible: eligible))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("paywall.disclosure")
-            linkRows
-            Button(Self.laterTitle, action: onClose)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 4)
-                .accessibilityIdentifier("paywall.laterBottom")
+        // 10, and 8 on a phone on its side (16 until 1.8): the table is taller than the three features, and the buy button
+        // must not go down for it. 5 while the texts are larger than the default (`isAboveDefault`), for the same reason.
+        VStack(alignment: .leading, spacing: typeSize.isAboveDefault ? 5 : heightClass == .compact ? 8 : 10) {
+            ForEach(Self.pieces(reader: reader, hasPrices: !offers.isEmpty), id: \.self) { piece in view(piece) }
         }
         .padding([.horizontal, .bottom], 20)
         .padding(.top, 14) // below the drag indicator
     }
 
-    /// 「あとで」 at the top left, where the navigation bar's cancel button used to be.
-    private var topBar: some View {
-        HStack {
+    @ViewBuilder
+    func view(_ piece: Piece) -> some View {
+        switch piece {
+        case .bar: PaywallBar(onClose: onClose)
+        case .lead: Text(Self.lead(reason, reader: reader, holdsInk: holdsInk))
+        case .table: PaywallTable(note: eligible ? Self.trialNote : nil)
+        case .plans: planCards
+        case .trialLine: trialLineView
+        case .manage: manageButton
+        case .reload: reloadButton
+        case .buy: cta
+        case .message: messageLine
+        case .price: priceLines
+        case .feeReason: feeReasonText
+        case .disclosure: disclosureText
+        case .links: linkRows
+        case .later:
             Button(Self.laterTitle, action: onClose)
-            Spacer()
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
+                .accessibilityIdentifier("paywall.laterBottom")
         }
     }
 
     // MARK: - Pieces
-
-    private var featureList: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(Self.features.enumerated()), id: \.offset) { item in
-                Label(item.element, systemImage: Self.featureSymbols[item.offset])
-            }
-        }
-        .font(.subheadline)
-    }
 
     private var planCards: some View {
         VStack(spacing: 10) {
@@ -307,59 +330,20 @@ struct PaywallSheet: View {
                 planCard(plan)
             }
         }
-        .padding(.top, 6) // room for the 「おすすめ」 tag above the first card
+        .padding(.top, typeSize.isAboveDefault ? 10 : 6) // room for the 「おすすめ」 tag above the first card
     }
 
-    /// One plan: the name left, the price right (「—」 without a price), the note under it, the
-    /// accent border while selected, the 「おすすめ」 tag on the yearly card.
     private func planCard(_ plan: Plan) -> some View {
         let offer = offer(for: plan)
-        let isSelected = selected == plan
         let price = offer.map(Self.priceLine) ?? Self.noPrice
         return Button {
             selected = plan
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(PlanText.name(plan, language: L.language))
-                        .font(.headline)
-                    Spacer()
-                    Text(price)
-                        .font(.headline)
-                }
-                if let note = Self.cardNote(plan, offer: offer, monthly: self.offer(for: .monthly)) {
-                    Text(note)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color(uiColor: .secondarySystemBackground))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(isSelected ? Color.accentColor : Color.primary.opacity(0.1), lineWidth: isSelected ? 2 : 1)
-            )
-            .overlay(alignment: .topTrailing) {
-                if plan == .yearly {
-                    Text(Self.recommended)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.accentColor))
-                        .offset(x: -10, y: -9)
-                }
-            }
-            .contentShape(Rectangle())
+            PaywallPlanCard(plan: plan, price: price, note: Self.cardNote(plan, offer: offer, monthly: self.offer(for: .monthly)), isSelected: selected == plan)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(PlanText.name(plan, language: L.language) + " " + price)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityAddTraits(selected == plan ? [.isSelected] : [])
     }
 
     @ViewBuilder
@@ -383,7 +367,7 @@ struct PaywallSheet: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// 「14 日間無料で試す」 / 「購入する」; a spinner while purchasing; disabled without prices.
+    /// 「14 日間無料で試す」 / 「購入する」; a spinner while purchasing; disabled without a price (`canBuy`).
     private var cta: some View {
         Button {
             Task { await store.purchase(selected) }
@@ -402,10 +386,41 @@ struct PaywallSheet: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-        .disabled(offers.isEmpty || isBusy)
+        .disabled(!Self.canBuy(hasPrice: selectedOffer != nil, phase: snapshot.phase))
     }
 
-    /// Shown while there are no prices: `refresh(reason: .paywall)` is the one path that may set
+    /// The price after the trial, and that the handwriting stays.
+    @ViewBuilder
+    private var priceLines: some View {
+        if let offer = selectedOffer {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Self.afterLine(offer, eligible: eligible))
+                if !Self.leadSaysKept(reader, holdsInk: holdsInk) {
+                    Text(Self.keptAfter) // else the lead has said it already
+                }
+            }
+            .font(.footnote)
+        }
+    }
+
+    private var feeReasonText: some View {
+        Text(Self.feeReason)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("paywall.feeReason")
+    }
+
+    /// Apple's terms, with a line above them: the developer's words over it are not theirs.
+    @ViewBuilder
+    private var disclosureText: some View {
+        Divider()
+        Text(Self.disclosure(eligible: eligible))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("paywall.disclosure")
+    }
+
+    /// Shown while there are no prices or the App Store has not answered: `refresh(reason: .paywall)` is the one path that may set
     /// `.productsUnavailable` (§2.4).
     private var reloadButton: some View {
         Button {
@@ -469,5 +484,128 @@ struct PaywallSheet: View {
     private func messageChanged() {
         guard let message = snapshot.message, !Self.showsInSheet(message) else { return }
         onClose()
+    }
+}
+
+/// 1.9: the purchase sheet closes for who can write again (「再読み込み」, a purchase on another device, the first answer that came late):
+/// nothing is left to do there. Only a change while the sheet is up counts, so it never closes for who had the subscription when it
+/// opened, and Apple's own sheet, which would go with it, is waited for. A purchase or a restore closes it by its message in the same
+/// moment, and the owner tells it either way.
+struct ClosingWhenEditingIsBack: ViewModifier {
+    var canEdit: Bool
+    var appleSheetIsUp: Bool
+    var onClose: () -> Void
+    @State private var isBack = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: canEdit) {
+                isBack = canEdit
+                close()
+            }
+            .onChange(of: appleSheetIsUp) { close() }
+    }
+
+    private func close() {
+        guard isBack, !appleSheetIsUp else { return }
+        onClose()
+    }
+}
+
+/// 「あとで」 at the top left, where the navigation bar's cancel button used to be, and since 1.9 the app's name in the middle of
+/// the same row, as a navigation bar has it (room for the table, as the column's spacing). Beside the button when the middle is
+/// too narrow, one under the other, as before, when the row is (the largest texts).
+struct PaywallBar: View {
+    var onClose: () -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                later
+                Spacer(minLength: 0)
+                title.font(.headline)
+                Spacer(minLength: 0)
+                Text(PaywallSheet.laterTitle).hidden()
+            }
+            HStack(spacing: 12) {
+                later
+                Spacer(minLength: 0)
+                title.font(.headline)
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: 16) {
+                later
+                title.font(.title.weight(.semibold))
+            }
+        }
+    }
+
+    private var later: some View { Button(PaywallSheet.laterTitle, action: onClose) }
+
+    private var title: some View {
+        Text(PaywallSheet.title)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// One plan: the name left, the price right (「—」 without a price), the note under it, the accent border while selected, the
+/// 「おすすめ」 tag on the yearly card.
+struct PaywallPlanCard: View {
+    let plan: Plan
+    let price: String
+    let note: String?
+    let isSelected: Bool
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: typeSize.isAboveDefault ? 2 : 4) {
+            if plan == .yearly, typeSize.isAccessibilitySize {
+                tag // on the border it would cover the price
+            }
+            HStack(alignment: .firstTextBaseline) {
+                Text(PlanText.name(plan, language: L.language))
+                    .font(.headline)
+                Spacer()
+                Text(price)
+                    .font(.headline)
+            }
+            if let note {
+                Text(note)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .padding(.bottom, typeSize.isAboveDefault ? 9 : 12) // the buy button is under the cards
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color(uiColor: .secondarySystemBackground))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(isSelected ? Color.accentColor : Color.primary.opacity(0.1), lineWidth: isSelected ? 2 : 1)
+        )
+        .overlay(alignment: .topTrailing) {
+            if plan == .yearly, !typeSize.isAccessibilitySize {
+                // It grows upwards from its lower edge, which stays 8 below the border: the price starts at 12.
+                tag
+                    .fixedSize()
+                    .frame(height: 0, alignment: .bottom)
+                    .offset(x: -10, y: 8)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var tag: some View {
+        Text(PaywallSheet.recommended)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.accentColor))
     }
 }

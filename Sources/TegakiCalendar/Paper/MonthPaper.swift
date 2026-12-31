@@ -45,12 +45,20 @@ enum MonthPaper: PaperRenderer {
         }
         if !items.isEmpty {
             PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty, onClear: onClear)
-            // Only the chips that meet an item here are measured (a text box lies inside its chip's frame).
-            let near = content.chips.filter { chip in chip.frame.intersects(dirty) && items.contains { $0.intersects(chip.frame) } }
+            // Only the chips that meet an item here are measured (a text box lies inside its chip's place).
+            let near = chips(content, meeting: items, dirty: dirty, zoom: zoom)
             PaperItemUnderlay.fill(ctx, events: near.compactMap { chipTextBox($0, zoom: zoom) }, items: items, dirty: dirty, onClear: onClear)
         }
         drawAllDayBars(ctx, content: content, dirty: dirty, zoom: zoom)
         drawTimedChips(ctx, content: content, dirty: dirty, zoom: zoom)
+    }
+
+    /// The chips drawn in `dirty` that meet one of `items`.
+    static func chips(_ content: MonthPaperContent, meeting items: [CGRect], dirty: CGRect, zoom: CGFloat) -> [TimedChip] {
+        content.chips.filter { chip in
+            let place = chipPlace(chip.frame, zoom: zoom)
+            return place.intersects(dirty) && items.contains { $0.intersects(place) }
+        }
     }
 
     private static func drawTints(_ ctx: CGContext, content: MonthPaperContent, dirty: CGRect) {
@@ -218,21 +226,21 @@ enum MonthPaper: PaperRenderer {
         let inMonth = Set(content.labels.filter { $0.inMonth }.map { $0.day })
 
         for chip in content.chips {
-            let frame = chip.frame
-            guard frame.intersects(dirty), frame.width > 0, frame.height > 0 else { continue }
+            let frame = chip.frame, place = chipPlace(frame, zoom: zoom)
+            guard place.intersects(dirty), frame.width > 0, frame.height > 0 else { continue }
             let alpha: CGFloat = inMonth.contains(chip.day) ? 1 : 0.55
             let pad = size * 0.35
             var x = frame.minX + pad
 
-            // Everything of the chip (「+n件」, the dot, the time, the title) is clipped to its frame.
+            // Everything of the chip (「+n件」, the dot, the time, the title) is clipped to its place.
             ctx.saveGState()
-            ctx.clip(to: frame)
+            ctx.clip(to: place)
             defer { ctx.restoreGState() }
 
             if chip.moreCount > 0 {
                 let text = chip.title.isEmpty ? LayoutWords.of(L.language).more(chip.moreCount) : chip.title
                 let rect = CGRect(x: x, y: frame.minY, width: max(0, frame.maxX - pad - x), height: frame.height)
-                PaperText.drawLine(text, in: rect, font: moreFont, color: PaperPalette.ink2.withAlphaComponent(alpha))
+                PaperText.drawLine(text, in: rect, font: moreFont, color: PaperPalette.ink2.withAlphaComponent(alpha), wholeLetters: true)
                 continue
             }
 
@@ -248,21 +256,28 @@ enum MonthPaper: PaperRenderer {
                 let timeWidth = PaperText.width(of: chip.timeText, font: timeFont)
                 let timeRect = CGRect(x: x, y: frame.minY, width: min(timeWidth, max(0, frame.maxX - pad - x)),
                                       height: frame.height)
-                PaperText.drawLine(chip.timeText, in: timeRect, font: timeFont, color: PaperPalette.ink2.withAlphaComponent(alpha))
+                PaperText.drawLine(chip.timeText, in: timeRect, font: timeFont, color: PaperPalette.ink2.withAlphaComponent(alpha), wholeLetters: true)
                 x = timeRect.maxX + size * 0.3
             }
 
             // Title, truncated with an ellipsis.
             let titleRect = CGRect(x: x, y: frame.minY, width: max(0, frame.maxX - pad - x), height: frame.height)
             if titleRect.width > size {
-                PaperText.drawLine(chip.title, in: titleRect, font: titleFont, color: PaperPalette.ink1.withAlphaComponent(alpha))
+                PaperText.drawLine(chip.title, in: titleRect, font: titleFont, color: PaperPalette.ink1.withAlphaComponent(alpha), wholeLetters: true)
             }
         }
     }
 
+    /// Where a chip in `frame` is drawn at `zoom`: on a page made small a line of its words is higher than the frame, and the feet of
+    /// g, p and ç reach a hair into the next one's, above the letters there (up to 1.8 the frame cut them flat). The chips keep their places.
+    nonisolated static func chipPlace(_ frame: CGRect, zoom: CGFloat) -> CGRect {
+        guard frame.width > 0, frame.height > 0 else { return frame }
+        return PaperText.linePlace(frame, UIFont.systemFont(ofSize: PaperText.fontSize(PaperText.monthChip, zoom: zoom, readable: readable), weight: .medium))
+    }
+
     /// 1.7 (§3.10, 0q-70): the box of what `drawTimedChips` draws of `chip` at `zoom` — the text's bounding box: from the
     /// dot (or the start of 「+n件」) to the end of the last words drawn (the time, the title as far as it fits), the line's
-    /// height, with a hair (0.15 of the type size) around for the glyphs' soft edges, inside the chip's frame. The same
+    /// height, with a hair (0.15 of the type size) around for the glyphs' soft edges, inside the chip's place (`chipPlace`). The same
     /// x-progression as `drawTimedChips` (pad 0.35, dot 0.55, gaps 0.3 of the type size; a title only when its room is wider
     /// than the type size); `PaperItemsDrawTests` checks that nothing of the chip is drawn outside it. nil when the chip
     /// draws nothing. Any thread (`PaperEventsPiece.measureAhead`).
@@ -299,7 +314,7 @@ enum MonthPaper: PaperRenderer {
         }
         let hair = size * 0.15
         let box = CGRect(x: start - hair, y: frame.midY - line / 2 - hair, width: end - start + 2 * hair, height: line + 2 * hair)
-            .intersection(frame)
+            .intersection(chipPlace(frame, zoom: zoom))
         guard !box.isNull, box.width > 0, box.height > 0 else { return nil }
         return box
     }

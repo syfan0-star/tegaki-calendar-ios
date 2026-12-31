@@ -722,7 +722,24 @@ final class BandInkModel: ObservableObject {
     private var recentAdds: [(at: TimeInterval, id: String)] = []
     /// The last finger's tap that was told (its place in the window's lu, when by the clock of the lines): PencilKit may tell of its
     /// dot only after it.
-    private var tap: (point: CGPoint, zoom: CGFloat, at: Int)?
+    private var tap: (point: CGPoint, zoom: CGFloat, at: Int, marks: [TouchMark]?)?
+    /// 1.9 (§3.2): the dot that a writing finger's tap on a bar drew. The finger's next stroke may turn the bar's card back (`LateStroke`), so
+    /// the dot stays until the screen says that none came (`take`). The tap's card holds this, the model does not: with the card it is gone,
+    /// and no later tap can take a letter by it.
+    struct TapsDot {
+        /// The page, and where on it: the window may show others until then.
+        fileprivate let pageId: String
+        fileprivate let point: CGPoint
+        fileprivate let zoom: CGFloat
+        /// When the tap was told (`uptime`, and the clock of the lines).
+        fileprivate let at: TimeInterval
+        fileprivate let told: Int
+        /// What the tap's touches may have left, seen from the page (`TouchMark`; nil: not known).
+        fileprivate let marks: [TouchMark]?
+    }
+
+    /// Of the tap on a bar that is told now; nil at any other time (`barTapped`).
+    private(set) var tapsDot: TapsDot?
     private var erased = 0
     private var erasedAt: TimeInterval?
 
@@ -905,13 +922,13 @@ final class BandInkModel: ObservableObject {
         let strokes = drawing.strokes
         var keep = [Bool](repeating: true, count: strokes.count)
         var fresh: [String: [Int]] = [:]
-        for (index, stroke) in strokes.enumerated() where ledger.id(of: stroke) == nil {
+        for (index, (stroke, id)) in zip(strokes, ledger.ids(of: strokes)).enumerated() where id == nil {
             let box = StrokeGeometry.paperBounds(of: stroke)
             let center = CGPoint(x: box.midX, y: box.midY)
             let began = Int((stroke.path.creationDate.timeIntervalSince1970 * 1000).rounded())
             // A tap's dot told after the tap is no line of anyone's (under a pen the canvas keeps its drawing: `rest` takes it).
             guard center.x.isFinite, center.y.isFinite, center.x >= 0, center.x <= paper.size.width, center.y >= 0, center.y <= maxDepth,
-                  penDown || !isDotOfTheTap(box, began: began), let page = paper.window.page(atX: center.x) else {
+                  penDown || !isDotOfTheTap(box, began: began, from: stroke.path.first?.location.applying(stroke.transform)), let page = paper.window.page(atX: center.x) else {
                 keep[index] = false
                 continue
             }
@@ -1162,15 +1179,40 @@ final class BandInkModel: ObservableObject {
     /// The dots a finger's taps drew at `point` (lu) go, as one step: lines of the last second, at most 16 pt across, within 24 pt
     /// (the paper's rule, `InkCanvasView.Coordinator.dotStrokeIds`). The tap may be told before PencilKit tells of its dot (a day's
     /// band waits for no second tap; a double tap's dots both come after it): it is kept, and such a dot goes as it comes.
-    func removeDots(near point: CGPoint, zoom: CGFloat) {
+    /// `told`: when the tap was, if not now. 1.9: `marks`, what the tap's own touches may have left: that goes, and no other small stroke.
+    func removeDots(near point: CGPoint, zoom: CGFloat, within window: TimeInterval? = nil, told: Int? = nil, marks: [TouchMark]? = nil) {
         let z = max(zoom, 0.0001)
-        tap = (point, z, nowMs())
+        tap = (point, z, told ?? nowMs(), marks)
         collect()
-        let cutoff = uptime() - Self.dotWindow
+        if let marks { return remove(strokes(of: marks, zoom: z)) }
+        let cutoff = uptime() - (window ?? Self.dotWindow)
         remove(recentAdds.filter { $0.at >= cutoff }.map(\.id).filter { id in
             ledger.page.isLive(id) && ledger.paperBounds(of: id).map { Self.isDot($0, near: point, zoom: z) } ?? false
         })
     }
+
+    /// 1.9: a writing finger tapped a bar at `point` (lu): `open` has the tap's dot as `tapsDot`, and nobody after it.
+    func barTapped(at point: CGPoint, zoom: CGFloat, marks: [TouchMark]? = nil, open: () -> Void) {
+        tapsDot = paper.window.page(atX: point.x).map { page in
+            TapsDot(pageId: page.pageId, point: CGPoint(x: point.x - page.origin, y: point.y), zoom: zoom, at: uptime(), told: nowMs(),
+                    marks: marks?.map { $0.onPage(at: page.origin) })
+        }
+        defer { tapsDot = nil }
+        open()
+    }
+
+    /// No stroke came after the tap of `dot`: it goes, as it would have at the tap, if its page is still here. What began after the tap is the
+    /// person's (the Pencil that came through the card), but for the dot of a second tap in the same place (`again`; `marks`: both taps', of
+    /// the point and the zoom given).
+    func take(_ dot: TapsDot?, again: Bool = false, marks: (CGPoint, CGFloat) -> [TouchMark]? = { _, _ in nil }) {
+        guard let dot, let page = paper.window.pages.first(where: { $0.pageId == dot.pageId }) else { return }
+        let point = CGPoint(x: dot.point.x + page.origin, y: dot.point.y)
+        removeDots(near: point, zoom: dot.zoom, within: uptime() - dot.at + Self.dotWindow, told: again ? nil : dot.told,
+                   marks: again ? marks(point, dot.zoom) : dot.marks?.map { $0.onPage(at: -page.origin) })
+    }
+
+    /// The tap that is told now opens nothing.
+    func takeTapsDot() { take(tapsDot) }
 
     private static func isDot(_ box: CGRect, near point: CGPoint, zoom z: CGFloat) -> Bool {
         box.width <= 16 / z && box.height <= 16 / z && hypot(box.midX - point.x, box.midY - point.y) <= 24 / z
@@ -1178,16 +1220,28 @@ final class BandInkModel: ObservableObject {
 
     /// A line that began at `began` (ms, PencilKit's own time of it) with the last tap, and is its dot. What began after the tap is
     /// the person's, the Pencil's own dot too.
-    private func isDotOfTheTap(_ box: CGRect, began: Int) -> Bool {
+    private func isDotOfTheTap(_ box: CGRect, began: Int, from start: CGPoint?) -> Bool {
+        // 1.9: with the touches known, theirs alone; it is taken in, and goes as a step of ↶ (`removeLateDots`), when it went as far as a stroke.
+        if let tap, let marks = tap.marks {
+            return start.map { start in marks.contains { $0.moved < WrittenPair.movement && $0.distance(t: began, from: start, zoom: tap.zoom) != nil } } ?? false
+        }
         guard let tap, began <= tap.at, began >= tap.at - Int(Self.recentAddWindow * 1000) else { return false }
         return Self.isDot(box, near: tap.point, zoom: tap.zoom)
     }
 
+    /// The strokes this canvas took in just now that the touches of `marks` made.
+    private func strokes(of marks: [TouchMark], zoom: CGFloat) -> [String] {
+        TouchMark.strokes(of: marks, in: ledger.strokes(ids: recentAdds.map(\.id)).compactMap { stroke in
+            ledger.layout.cells[stroke.cell].flatMap { stroke.start(cellOrigin: $0.origin) }
+        }, zoom: zoom)
+    }
+
     /// The late dots that came while the next touch was on the band.
     private func removeLateDots() {
-        guard tap != nil else { return }
+        guard let tap else { return }
+        if let marks = tap.marks { return remove(strokes(of: marks, zoom: tap.zoom)) }
         remove(ledger.strokes(ids: recentAdds.map(\.id)).filter { stroke in
-            ledger.paperBounds(of: stroke.id).map { isDotOfTheTap($0, began: stroke.t) } ?? false
+            ledger.paperBounds(of: stroke.id).map { isDotOfTheTap($0, began: stroke.t, from: nil) } ?? false
         }.map(\.id))
     }
 

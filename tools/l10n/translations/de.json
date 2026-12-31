@@ -325,6 +325,10 @@
       "jaSha1": "1aaec544c9",
       "text": "Noch keine Handschrift"
     },
+    "day.spoken.early": {
+      "jaSha1": "d02940ed5c",
+      "text": "Termine, Handschrift oder eingefügte Elemente vor %@"
+    },
     "day.spoken.ink": {
       "jaSha1": "b279250395",
       "text": "Handschrift"
@@ -1294,8 +1298,8 @@
       "text": "Ihr Kauf wurde erstattet oder widerrufen."
     },
     "kit.plan.note.unknown": {
-      "jaSha1": "9a244ec99d",
-      "text": "Ihr Kauf konnte nicht geprüft werden. Die Prüfung erfolgt automatisch, sobald Sie wieder online sind."
+      "jaSha1": "00e82f866e",
+      "text": "Ihr Kauf konnte nicht geprüft werden. Öffnen Sie die App mit einer Internetverbindung erneut, dann wird er noch einmal geprüft."
     },
     "kit.plan.paymentPath": {
       "jaSha1": "f6b64195fa",
@@ -1441,9 +1445,25 @@
       "jaSha1": "95a3390dcc",
       "text": "Abonnieren"
     },
+    "notice.readOnly.trial": {
+      "jaSha1": "22ca882f0e",
+      "text": "Gratis testen"
+    },
+    "notice.readOnly.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Details"
+    },
     "notice.readOnly.text": {
       "jaSha1": "183091940d",
       "text": "Nur ansehen. Abonnieren Sie, um von Hand zu schreiben und Termine zu erstellen."
+    },
+    "notice.readOnly.free": {
+      "jaSha1": "1cdd1c471e",
+      "text": "Nur ansehen. Ansehen und Exportieren geht weiterhin."
+    },
+    "notice.readOnly.unchecked": {
+      "jaSha1": "7f7b5de79a",
+      "text": "Nur ansehen. Ihr Kauf konnte nicht geprüft werden."
     },
     "onboarding.access.text": {
       "jaSha1": "d52dcfe96c",
@@ -1537,6 +1557,14 @@
       "jaSha1": "31aad514fb",
       "text": "Auf der Jahresseite kann nichts eingefügt werden. Verwenden Sie eine Tages-, Wochen- oder Monatsseite"
     },
+    "paywall.after.kept": {
+      "jaSha1": "7753209f14",
+      "text": "Nach einer Kündigung bleibt Ihre Handschrift erhalten."
+    },
+    "paywall.feeReason": {
+      "jaSha1": "559bf10f1b",
+      "text": "Die Einnahmen aus den Abos fließen in die Anpassung an neue iOS-Versionen und die weitere Verbesserung der App. Deshalb gibt es sie nicht als Einmalkauf."
+    },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
       "text": "%@. Automatische Verlängerung. Jederzeit kündbar."
@@ -1581,21 +1609,13 @@
       "jaSha1": "efebe5cf89",
       "text": "Das Abo verlängert sich automatisch. Sofern Sie nicht mindestens 24 Stunden vor Ende des aktuellen Zeitraums kündigen, wird es um denselben Zeitraum zum selben Preis verlängert und Ihrem Apple Account berechnet. Die Gebühr wird am Ende der kostenlosen Testphase berechnet. Sie können jederzeit auf Ihrem Gerät unter %@ kündigen. Nach der Kündigung können Sie die App bis zum Ende des bezahlten Zeitraums nutzen."
     },
-    "paywall.feature.events": {
-      "jaSha1": "4a8d61cb9c",
-      "text": "Termine aus Handschrift erstellen. Termine erstellen und bearbeiten"
-    },
-    "paywall.feature.ink": {
-      "jaSha1": "0180b3f704",
-      "text": "Handschrift (Stift, Marker, Radierer, Lasso)"
-    },
-    "paywall.feature.sync": {
-      "jaSha1": "11b8cc250d",
-      "text": "Synchronisierung mit iPad und iPhone über iCloud"
-    },
     "paywall.intro": {
-      "jaSha1": "19bd09dd43",
-      "text": "Ein Planer, in dem Sie mit dem Apple Pencil frei schreiben können, direkt auf dem Kalender Ihres iPad."
+      "jaSha1": "81e0ca6a86",
+      "text": "Ein Planer, in dem Sie mit Apple Pencil oder Finger frei schreiben können, direkt auf dem Kalender von iPad und iPhone."
+    },
+    "paywall.keptLead": {
+      "jaSha1": "0b552a4ec4",
+      "text": "Was Sie geschrieben haben, ist weiterhin da. Um weiterzuschreiben, wählen Sie bitte ein Abo."
     },
     "paywall.later": {
       "jaSha1": "df045200ae",
@@ -1626,8 +1646,60 @@
       "text": "Käufe wiederherstellen"
     },
     "paywall.revokedLead": {
-      "jaSha1": "d461a8cca5",
-      "text": "Ihr Kauf wurde erstattet oder widerrufen. Um die App wieder zu nutzen, abonnieren Sie."
+      "jaSha1": "91ddb8b6be",
+      "text": "Ihr Kauf wurde erstattet oder widerrufen. Zum Schreiben, Radieren und Erstellen von Terminen ist ein Abo nötig."
+    },
+    "paywall.revokedKeptLead": {
+      "jaSha1": "25c841f06c",
+      "text": "Ihr Kauf wurde erstattet oder widerrufen. Was Sie geschrieben haben, ist weiterhin da. Um weiterzuschreiben, wählen Sie bitte ein Abo."
+    },
+    "paywall.table.events": {
+      "jaSha1": "f54d95fab0",
+      "text": "Termine erstellen, ändern, löschen"
+    },
+    "paywall.table.export": {
+      "jaSha1": "bed7b93489",
+      "text": "Handschrift exportieren"
+    },
+    "paywall.table.sync": {
+      "jaSha1": "6879cfa870",
+      "text": "iCloud-Sync (gratis nur Empfang)"
+    },
+    "paywall.table.free": {
+      "jaSha1": "501451d6eb",
+      "text": "Gratis"
+    },
+    "paywall.table.list.paid": {
+      "jaSha1": "28f59ef2e3",
+      "text": "Nur mit Abo"
+    },
+    "paywall.table.note.trial": {
+      "jaSha1": "5323631cc4",
+      "text": "Die kostenlose Testphase enthält alles."
+    },
+    "paywall.table.paid": {
+      "jaSha1": "44f6b4ba00",
+      "text": "Abo"
+    },
+    "paywall.table.paste": {
+      "jaSha1": "012acc8553",
+      "text": "Fotos, PDFs, Textetiketten einfügen"
+    },
+    "paywall.table.see": {
+      "jaSha1": "e435b8716e",
+      "text": "Termine und Handschrift ansehen"
+    },
+    "paywall.table.spoken.both": {
+      "jaSha1": "ea508029f9",
+      "text": "%@. Kostenlos und mit Abo verfügbar"
+    },
+    "paywall.table.spoken.paid": {
+      "jaSha1": "3c8af70f6f",
+      "text": "%@. Kostenlos nicht verfügbar. Mit Abo verfügbar"
+    },
+    "paywall.table.write": {
+      "jaSha1": "fc157d8af1",
+      "text": "Von Hand schreiben und radieren"
     },
     "paywall.terms": {
       "jaSha1": "5978cbf78a",
@@ -1638,8 +1710,8 @@
       "text": "Tegaki"
     },
     "paywall.trialIneligible": {
-      "jaSha1": "05b3529c54",
-      "text": "Die kostenlose Testphase ist für Sie nicht verfügbar (eine Testphase pro Apple Account)."
+      "jaSha1": "3a92188459",
+      "text": "Die kostenlose Testphase ist einmal pro Apple Account verfügbar."
     },
     "paywall.trialLead.one": {
       "jaSha1": "512b357b5c",
@@ -1650,8 +1722,8 @@
       "text": "%@ Tage kostenlos testen."
     },
     "paywall.trialRest": {
-      "jaSha1": "5e25c1d75b",
-      "text": " Nach der Testphase wird das Abo automatisch kostenpflichtig. Wenn Sie während der Testphase kündigen, fallen keine Kosten an."
+      "jaSha1": "e0e47142b6",
+      "text": " Nach der Testphase wird das Abo automatisch kostenpflichtig. Wenn Sie mindestens 24 Stunden vor Ende der Testphase kündigen, fallen keine Kosten an."
     },
     "paywall.yearlyNote.both": {
       "jaSha1": "7f2985ec8f",
@@ -2130,8 +2202,8 @@
       "text": "%@ Im Modus „Nur ansehen“ können Sie Termine und Handschrift ansehen, Seiten wechseln, zoomen, aus iCloud empfangen, alle Handschrift auf diesem Gerät löschen, Handschrift exportieren und Einstellungen ändern. Mit einem Abo können Sie schreiben, radieren und verschieben, Termine erstellen und bearbeiten und aus der Web-Version importieren."
     },
     "settings.purchase.footer.trial": {
-      "jaSha1": "226bfc1627",
-      "text": "Kündigen können Sie auf Ihrem Gerät unter %@. Nach der Kündigung können Sie die App bis zum Ende des Zeitraums nutzen. Wenn Sie während der Testphase kündigen, fallen keine Kosten an."
+      "jaSha1": "94b9572674",
+      "text": "Kündigen können Sie auf Ihrem Gerät unter %@. Nach der Kündigung können Sie die App bis zum Ende des Zeitraums nutzen. Wenn Sie mindestens 24 Stunden vor Ende der Testphase kündigen, fallen keine Kosten an."
     },
     "settings.purchase.header": {
       "jaSha1": "234283a496",
@@ -2160,6 +2232,18 @@
     "settings.purchase.trial.other": {
       "jaSha1": "97906f141e",
       "text": "%@ Tage kostenlos testen"
+    },
+    "settings.startHour.auto": {
+      "jaSha1": "9a06880846",
+      "text": "Automatisch"
+    },
+    "settings.startHour.footer": {
+      "jaSha1": "5bf522b8f1",
+      "text": "Wochen- und Tagesseiten werden so geöffnet, dass die gewählte Uhrzeit ganz oben steht. Ziehen Sie das Papier mit dem Finger nach unten (mit zwei Fingern, wenn „Fingereingabe“ aktiviert ist), um frühere Stunden und den oberen Teil von „Notizen“ auf der Tagesseite zu sehen. Ein ▲ am oberen Rand bedeutet, dass es weiter oben Termine, Handschrift oder eingefügte Elemente gibt. Das Papier und Ihre Handschrift bleiben an ihrem Platz. Diese Einstellung gilt pro Gerät."
+    },
+    "settings.startHour.title": {
+      "jaSha1": "df9cdcfb5e",
+      "text": "Tag beginnt um"
     },
     "settings.sync.header": {
       "jaSha1": "efacc27bc2",
@@ -2351,7 +2435,7 @@
     },
     "store.offline": {
       "jaSha1": "9f6b522a59",
-      "text": "Keine Verbindung zum App Store. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut"
+      "text": "App Store nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut"
     },
     "store.pending": {
       "jaSha1": "d53552c395",
@@ -2580,6 +2664,18 @@
     "toast.readOnly": {
       "jaSha1": "b4a0045460",
       "text": "Nur ansehen. Zum Schreiben, Radieren und Erstellen von Terminen ist ein Abo nötig"
+    },
+    "toast.readOnly.trial.one": {
+      "jaSha1": "57375e9468",
+      "text": "Den ersten Tag (%@) können Sie kostenlos testen"
+    },
+    "toast.readOnly.trial.other": {
+      "jaSha1": "57375e9468",
+      "text": "Die ersten %@ Tage können Sie kostenlos testen"
+    },
+    "toast.readOnly.kept": {
+      "jaSha1": "a63ced8421",
+      "text": "Was Sie geschrieben haben, ist weiterhin da. Um weiterzuschreiben, wählen Sie bitte ein Abo"
     },
     "toast.strokeBudget.full": {
       "jaSha1": "6b0edb3d70",

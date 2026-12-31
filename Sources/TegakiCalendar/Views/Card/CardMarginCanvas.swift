@@ -17,7 +17,8 @@ import UIKit
 //   that starts in the margin writes (`.anyInput`); a second finger is role F's (`CardScrollView`, start4, which turns this
 //   canvas's recognisers off and on once and drops the line being written).
 // - The pen, the marker and the eraser work as on the paper; the lasso and the 予定 tool do nothing here (the drawing
-//   recogniser is off with them, as on the paper). Read only (M5): no new line, and the Pencil's touch is told to the host.
+//   recogniser is off with them, as on the paper). Read only (M5): no new line (`PaperCanvasView`), and the Pencil's touch is told
+//   to the host.
 // - No `UIPencilInteraction` of its own: the screen's one (the frozen `Ink/PencilInteraction.swift`) is on the common parent
 //   and changes the one tool (§3.10, RP-11).
 // - PencilKit's own undo manager is emptied after every change: the history is the ledger's, reached through the one order of
@@ -111,7 +112,7 @@ struct CardMarginCanvas: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> PKCanvasView {
-        let canvas = PKCanvasView()
+        let canvas = PaperCanvasView()
         context.coordinator.attach(canvas, settings: settings)
         return canvas
     }
@@ -233,6 +234,7 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         if force || old?.tool != new.tool {
             canvas.tool = new.tool.pkTool
         }
+        (canvas as? PaperCanvasView)?.readOnly = new.readOnly
         let drawing = !new.tool.isOverlayTool && !new.readOnly
         if canvas.drawingGestureRecognizer.isEnabled != drawing {
             canvas.drawingGestureRecognizer.isEnabled = drawing
@@ -268,6 +270,8 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !isApplying else { return }
+        // Read only, a change that came all the same: the margin shows the page as it was.
+        if let paper = canvasView as? PaperCanvasView, paper.refusesChange { return paper.putBack(model.ledger) { show($0) } }
         canvasView.undoManager?.removeAllActions()
         if let kept = model.screened(canvasView.drawing, maxHeightLu: settings?.maxHeightLu ?? CardMarginMetrics.cellHeight) {
             isApplying = true

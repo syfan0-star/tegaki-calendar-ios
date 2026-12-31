@@ -746,6 +746,117 @@ final class BandInkSessionTests: XCTestCase {
         XCTAssertEqual(session.page("da-2026-11-16")?.liveStrokeCount, 4)
     }
 
+    /// 1.9: with the tap's touches known (`TouchMark`) their marks alone go, here already or told late; the small strokes around stay, whenever they
+    /// were written, and so does everything when no touch is known.
+    func testOnlyTheMarkOfTheTapsOwnTouchGoes() async throws {
+        let session = makeSession()
+        session.show(BandInkWindow(bands: [(band: BandBed.day(nov16), origin: 0)]))
+        let model = makeModel(session), page = "da-2026-11-16"
+        let canvas = BandCanvasStandIn(model)
+        func tell(_ x: CGFloat, _ second: TimeInterval, dy: CGFloat = 0.2) {
+            canvas.drawing = PKDrawing(strokes: canvas.drawing.strokes + [BandBed.pen(at: CGPoint(x: x, y: 30), second: second, count: 2, step: dy)])
+            model.canvasChanged(canvas.drawing, tool: .ink(InkPresets.defaultPen))
+        }
+        func mark(_ x: CGFloat, _ second: TimeInterval, moved: CGFloat = 0) throws -> TouchMark {
+            let start = try XCTUnwrap(BandBed.pen(at: CGPoint(x: x, y: 30), second: second, count: 2, step: 0.2).path.first).location
+            let t = BandBed.nowMs + Int((second * 1_000).rounded())
+            return TouchMark(began: t, told: t, places: [start], moved: moved)
+        }
+        let tap = CGPoint(x: 300, y: 30)
+        for (x, second) in [(292, -0.5), (308, -0.3), (300, -0.1)] { tell(CGFloat(x), second) }
+        await model.settled()
+        XCTAssertEqual(session.page(page)?.liveStrokeCount, 3)
+        model.removeDots(near: tap, zoom: 1, marks: [])
+        XCTAssertEqual(session.page(page)?.liveStrokeCount, 3, "no touch is known")
+        model.removeDots(near: tap, zoom: 1, marks: [try mark(300, -0.1)])
+        XCTAssertEqual(session.page(page)?.liveStrokeCount, 2)
+        // Told late: the tap's own dot does not come in, the dot of the same moment beside it does; one that went as far as a stroke is taken in
+        // and goes as a step of ↶.
+        model.removeDots(near: tap, zoom: 1, marks: [try mark(300, -0.05)])
+        tell(300, -0.05)
+        tell(306, -0.05)
+        await model.settled()
+        XCTAssertEqual(session.page(page)?.liveStrokeCount, 3)
+        model.removeDots(near: tap, zoom: 1, marks: [try mark(300, -0.02, moved: 7)])
+        model.penTouched()
+        tell(300, -0.02, dy: 7)
+        XCTAssertEqual(session.page(page)?.liveStrokeCount, 4)
+        model.penLifted()
+        await model.settled()
+        XCTAssertEqual(session.page(page)?.liveStrokeCount, 3)
+        XCTAssertTrue(model.canUndo)
+        XCTAssertEqual(faults, [])
+    }
+
+    /// 1.9: a bar's dot by its touch: the small strokes beside the bar's tap stay, and the mark is found on its page wherever the window stands then.
+    func testABarsDotIsItsTouchs() throws {
+        let session = makeSession()
+        session.show(weeks([nov16]))
+        let model = makeModel(session)
+        let place = CGPoint(x: columnX(3), y: 30)
+        var dotted: [PKStroke] = []
+        for (dx, second) in [(-8, -0.4), (0, -0.1)] as [(CGFloat, TimeInterval)] {
+            dotted.append(BandBed.pen(at: CGPoint(x: place.x + dx, y: 30), second: second, count: 2, step: 0.2))
+            model.canvasChanged(PKDrawing(strokes: dotted), tool: .ink(InkPresets.defaultPen))
+        }
+        let start = try XCTUnwrap(dotted[1].path.first).location, t = BandBed.nowMs - 100
+        var dot: BandInkModel.TapsDot?
+        model.barTapped(at: place, zoom: 1, marks: [TouchMark(began: t, told: t, places: [start])]) { dot = model.tapsDot }
+        XCTAssertEqual(session.page(wa1116)?.liveStrokeCount, 2)
+        model.take(dot)
+        XCTAssertEqual(session.page(wa1116)?.liveStrokeCount, 1)
+        model.take(dot, again: true) { point, _ in
+            XCTAssertEqual(point, place)
+            return [TouchMark(began: t - 300, told: t - 300, places: [CGPoint(x: start.x - 8, y: start.y)])]
+        }
+        XCTAssertEqual(session.page(wa1116)?.liveStrokeCount, 0, "the second tap's too")
+    }
+
+    /// 1.9: the finger is up and the tap told when PencilKit tells of its mark. One that went as far as a short stroke comes in all the same and goes at
+    /// rest as one step, so ↶ brings it back; one that stood still never comes in, and is no step.
+    func testTheLateMarkOfAShortStrokeCanComeBack() async throws {
+        for (moved, comesBack) in [(5, false), (7, true)] as [(CGFloat, Bool)] {
+            let session = makeSession()
+            session.show(BandInkWindow(bands: [(band: BandBed.day(nov16), origin: 0)]))
+            let model = makeModel(session), canvas = BandCanvasStandIn(model), page = "da-2026-11-16"
+            let stroke = BandBed.pen(at: CGPoint(x: 300, y: 30), second: -0.1, count: 2, step: moved), t = BandBed.nowMs - 100
+            model.penTouched()
+            model.removeDots(near: CGPoint(x: 300, y: 30), zoom: 1, marks: [TouchMark(began: t, told: t, places: [try XCTUnwrap(stroke.path.first).location], moved: moved)])
+            model.penLifted()
+            canvas.drawing = PKDrawing(strokes: [stroke])
+            model.canvasChanged(canvas.drawing, tool: .ink(InkPresets.defaultPen))
+            XCTAssertEqual(session.page(page)?.liveStrokeCount, comesBack ? 1 : 0, "\(moved) pt")
+            await model.settled()
+            XCTAssertEqual(session.page(page)?.liveStrokeCount, 0, "\(moved) pt: gone at rest")
+            XCTAssertEqual(canvas.drawing.strokes.count, 0, "\(moved) pt")
+            XCTAssertEqual(model.undoStep(), comesBack, "\(moved) pt")
+            XCTAssertEqual(session.page(page)?.liveStrokeCount, comesBack ? 1 : 0, "\(moved) pt")
+        }
+        XCTAssertEqual(faults, [])
+    }
+
+    /// 1.9: the mark of a tap on a bar is kept as its page sees it: a bar of the second week, and the window stands a week further when the dot goes.
+    func testABarsDotGoesWhereTheWindowStandsThen() async throws {
+        let session = makeSession()
+        session.show(weeks([nov9, nov16]))
+        let model = makeModel(session), canvas = BandCanvasStandIn(model)
+        let place = CGPoint(x: columnX(3, slot: 1), y: 30)
+        for (dx, second) in [(-8, -0.4), (0, -0.1)] as [(CGFloat, TimeInterval)] {
+            canvas.drawing = PKDrawing(strokes: canvas.drawing.strokes + [BandBed.pen(at: CGPoint(x: place.x + dx, y: 30), second: second, count: 2, step: 0.2)])
+            model.canvasChanged(canvas.drawing, tool: .ink(InkPresets.defaultPen))
+        }
+        let start = try XCTUnwrap(canvas.drawing.strokes.last?.path.first).location, t = BandBed.nowMs - 100
+        var dot: BandInkModel.TapsDot?
+        model.barTapped(at: place, zoom: 1, marks: [TouchMark(began: t, told: t, places: [start])]) { dot = model.tapsDot }
+        session.show(weeks([nov16, nov23]))
+        await model.settled()
+        XCTAssertEqual(session.page(wa1116)?.liveStrokeCount, 2)
+        model.take(dot)
+        XCTAssertEqual(session.page(wa1116)?.liveStrokeCount, 1)
+        XCTAssertEqual(session.page(wa1116)?.liveStrokes.first?.t, BandBed.nowMs - 400, "the dot beside the tap stays")
+        XCTAssertEqual(faults, [])
+    }
+
     /// A double tap: the first dot is told while the finger is down again, the second after the double tap was; both go, before the
     /// week's band makes room for the day's.
     func testTheDotsOfADoubleTapGo() async throws {

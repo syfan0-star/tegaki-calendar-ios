@@ -15,8 +15,8 @@ import UIKit.UIGestureRecognizerSubclass
 /// prevents nothing, is prevented by nothing.
 @MainActor
 final class CardTouchTracker: UIGestureRecognizer {
-    /// The count of touches down and the group's first point (in the tracker's view).
-    var onTouches: (Int, CGPoint?) -> Void = { _, _ in }
+    /// The count of touches down, the group's first point and the points of those that came down just now (in the tracker's view).
+    var onTouches: (Int, CGPoint?, [CGPoint]) -> Void = { _, _, _ in }
     private(set) var first: CGPoint?
     private(set) var count = 0
 
@@ -32,9 +32,10 @@ final class CardTouchTracker: UIGestureRecognizer {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesBegan(touches, with: event)
-        if first == nil, let touch = touches.first { first = touch.location(in: view) }
+        let landed = touches.map { $0.location(in: view) }
+        if first == nil { first = landed.first }
         count += touches.count
-        onTouches(count, first)
+        onTouches(count, first, landed)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -79,7 +80,7 @@ final class CardScrollView: UIScrollView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         addGestureRecognizer(tracker)
-        tracker.onTouches = { [weak self] count, first in self?.touches(count, first: first) }
+        tracker.onTouches = { [weak self] count, first, landed in self?.touches(count, first: first, landed: landed) }
         panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
         marginDrawing = { [weak self] in (self?.margin as? PKCanvasView)?.drawingGestureRecognizer }
     }
@@ -88,12 +89,13 @@ final class CardScrollView: UIScrollView {
         nil
     }
 
-    /// The tracker's count changed: the first touch tells where the group began; the second (once) runs start4.
-    func touches(_ count: Int, first: CGPoint?) {
-        if count == 1, let first {
-            startedInMargin = margin.map { $0.convert($0.bounds, to: self).contains(first) } ?? false
-        }
-        if count == 2, fingerWrites, startedInMargin, let margin, let drawing = marginDrawing() {
+    /// The tracker's count changed: the first touch tells where the group began; the second (once) runs start4. 1.9: two fingers may land at
+    /// the same instant, or the second one alone in the margin: a finger there drew a line, and nothing scrolled (`landed`: what came down now).
+    func touches(_ count: Int, first: CGPoint?, landed: [CGPoint] = []) {
+        let new = landed.isEmpty ? first.map { [$0] } ?? [] : landed, before = count - max(1, landed.count)
+        let onMargin = margin.map { margin in new.contains { margin.convert(margin.bounds, to: self).contains($0) } } ?? false
+        if before == 0 { startedInMargin = onMargin }
+        if before < 2, count >= 2, fingerWrites, startedInMargin || onMargin, let margin, let drawing = marginDrawing() {
             Self.start4(margin: margin, drawing: drawing, note: note)
         }
     }

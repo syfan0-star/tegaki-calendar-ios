@@ -147,6 +147,15 @@ func runHolidayChecks() {
         checkEqual(calendar(code, language).name(of: d), expected, "holidays: \(what)")
     }
     checkEqual(calendar("US", .en).name(of: day(2026, 7, 3), style: .short), "Independence Day", "holidays: US 2026-07-03 short has no (observed)")
+    // An observed day's short name is the word for it in the country's own language, where its calendars print that word.
+    let shortObserved: [(String, UILanguage, DayKey, String)] = [
+        ("TW", .zhHant, day(2026, 10, 9), "補假"), ("TW", .zhHant, day(2026, 10, 10), "國慶日"), ("TW", .zhHans, day(2026, 2, 20), "补假"),
+        ("TW", .en, day(2026, 10, 9), "National Day"), ("KR", .ko, day(2026, 10, 3), "개천절"), ("KR", .ko, day(2026, 10, 5), "대체 휴일"),
+        ("KR", .ko, day(2025, 5, 6), "대체 휴일"), ("CN", .zhHans, day(2026, 10, 5), "国庆节"),
+    ]
+    for (code, language, d, expected) in shortObserved {
+        checkEqual(calendar(code, language).name(of: d, style: .short), expected, "holidays: \(code) \(language.rawValue) \(d) short")
+    }
     checkEqual(calendar("CN", .zhHans).name(of: day(2025, 2, 3), style: .short), "休息日", "holidays: CN 2025-02-03 short 休息日")
     checkEqual(calendar("CN", .en).name(of: day(2025, 2, 3), style: .short), "Day off", "holidays: CN en 2025-02-03 short Day off")
     checkEqual(calendar("AE", .en).name(of: day(2026, 3, 20), style: .short), "Eid al-Fitr", "holidays: AE 2026-03-20 short has no estimate mark")
@@ -155,7 +164,16 @@ func runHolidayChecks() {
     checkEqual(calendar("CA", .en).names(for: allDays(2026)).count, 5, "holidays: Canada as a whole has 5 holidays in 2026 (0.107)")
 
     // Two holidays on one day, and a subdivision's after the country's.
-    checkEqual(calendar("KR", .ko).name(of: day(2025, 5, 5)), "부처님오신날 · 어린이날", "holidays: KR 2025-05-05 two holidays joined with ·")
+    checkEqual(calendar("KR", .ko).name(of: day(2025, 5, 5)), "어린이날 · 부처님오신날", "holidays: KR 2025-05-05 two holidays joined with ·")
+    // The holiday that keeps its date comes first, an observed day last (gen.py, sort_days): a narrow cell shows the first name only.
+    let firstOfTwo: [(String, UILanguage, DayKey, String)] = [
+        ("IT", .it, day(2026, 11, 1), "Ognissanti · Giorno dell'unità nazionale"), ("CN", .zhHans, day(2028, 10, 3), "国庆节（推算） · 中秋节（推算）"),
+        ("NO", .en, day(2027, 5, 17), "Constitution Day · Pentecost Monday"), ("NZ", .en, day(2038, 4, 26), "Easter Monday · Anzac Day (observed)"),
+        ("TW", .zhHant, day(2028, 4, 4), "兒童節 · 清明節"),
+    ]
+    for (code, language, d, expected) in firstOfTwo {
+        checkEqual(calendar(code, language).name(of: d), expected, "holidays: \(code) \(d) the holiday of a fixed date first")
+    }
     if let srp = calendar("BA-SRP", .en).entries(forYear: 2061)[day(2061, 5, 1)] {
         check(srp.count == 2 && !srp[0].isSubdivision && srp[1].isSubdivision && srp[0].full == "International Labor Day",
               "holidays: BA-SRP 2061-05-01 the country's holiday first, then the subdivision's (\(srp.map(\.full)))")
@@ -212,6 +230,48 @@ func runHolidayChecks() {
         check(Set(compared.entries(forYear: item.year).keys) == Set(item.days.map { day(item.year, $0.0, $0.1) }),
               "holidays: \(item.code) \(item.year) has exactly the \(item.days.count) published days off")
         check(allDays(item.year).allSatisfy { !compared.isWorkday($0) }, "holidays: \(item.code) \(item.year) has no working weekend")
+    }
+    // The years 2025 to 2027 of the other countries of the app's languages, as their governments list them (docs/M7B.md,
+    // section "names"): Hong Kong and Macau have the general holidays, not only the statutory ones of the labour laws.
+    let officialDays: [(code: String, language: UILanguage, year: Int, days: [(Int, Int)])] = [
+        ("HK", .zhHant, 2025, [(1, 1), (1, 29), (1, 30), (1, 31), (4, 4), (4, 18), (4, 19), (4, 21), (5, 1), (5, 5), (5, 31),
+                               (7, 1), (10, 1), (10, 7), (10, 29), (12, 25), (12, 26)]),
+        ("HK", .zhHant, 2026, [(1, 1), (2, 17), (2, 18), (2, 19), (4, 3), (4, 4), (4, 6), (4, 7), (5, 1), (5, 25), (6, 19),
+                               (7, 1), (9, 26), (10, 1), (10, 19), (12, 25), (12, 26)]),
+        ("HK", .zhHant, 2027, [(1, 1), (2, 6), (2, 8), (2, 9), (3, 26), (3, 27), (3, 29), (4, 5), (5, 1), (5, 13), (6, 9),
+                               (7, 1), (9, 16), (10, 1), (10, 8), (12, 25), (12, 27)]),
+        ("MO", .zhHant, 2026, [(1, 1), (2, 17), (2, 18), (2, 19), (4, 3), (4, 4), (4, 5), (5, 1), (5, 24), (6, 19), (9, 26),
+                               (10, 1), (10, 2), (10, 18), (11, 2), (12, 8), (12, 20), (12, 22), (12, 24), (12, 25)]),
+        ("MO", .zhHant, 2027, [(1, 1), (2, 6), (2, 7), (2, 8), (3, 26), (3, 27), (4, 5), (5, 1), (5, 13), (6, 9), (9, 16),
+                               (10, 1), (10, 2), (10, 8), (11, 2), (12, 8), (12, 20), (12, 22), (12, 24), (12, 25)]),
+        ("KR", .ko, 2025, [(1, 1), (1, 27), (1, 28), (1, 29), (1, 30), (3, 1), (3, 3), (5, 5), (5, 6), (6, 3), (6, 6), (8, 15),
+                           (10, 3), (10, 5), (10, 6), (10, 7), (10, 8), (10, 9), (12, 25)]),
+        ("KR", .ko, 2026, [(1, 1), (2, 16), (2, 17), (2, 18), (3, 1), (3, 2), (5, 1), (5, 5), (5, 24), (5, 25), (6, 3), (6, 6),
+                           (7, 17), (8, 15), (8, 17), (9, 24), (9, 25), (9, 26), (10, 3), (10, 5), (10, 9), (12, 25)]),
+        ("KR", .ko, 2027, [(1, 1), (2, 6), (2, 7), (2, 8), (2, 9), (3, 1), (5, 1), (5, 3), (5, 5), (5, 13), (6, 6), (7, 17), (7, 19),
+                           (8, 15), (8, 16), (9, 14), (9, 15), (9, 16), (10, 3), (10, 4), (10, 9), (10, 11), (12, 25), (12, 27)]),
+    ]
+    for item in officialDays {
+        check(Set(calendar(item.code, item.language).entries(forYear: item.year).keys) == Set(item.days.map { day(item.year, $0.0, $0.1) }),
+              "holidays: \(item.code) \(item.year) has exactly the \(item.days.count) days of its government's list")
+    }
+    let officialNames: [(String, UILanguage, DayKey, String?)] = [
+        ("HK", .zhHant, day(2026, 4, 3), "耶穌受難節"), ("HK", .zhHant, day(2026, 4, 6), "清明節翌日"),
+        ("HK", .zhHant, day(2026, 4, 7), "復活節星期一翌日"), ("HK", .zhHant, day(2026, 10, 18), nil),
+        ("HK", .en, day(2027, 3, 27), "The day following Good Friday"), ("MO", .zhHant, day(2026, 11, 2), "追思節"),
+        // TW: 小年夜, the day before New Year's Eve, is a day off of its own since 2026, and its observed day has its name
+        // (gen.py, NAMES_BY_LAW); in 2030 the eve itself is on a Saturday, in 2033 both days are on a weekend.
+        ("TW", .zhHant, day(2025, 1, 28), "農曆除夕"), ("TW", .zhHant, day(2026, 2, 15), "小年夜"),
+        ("TW", .zhHant, day(2026, 2, 16), "農曆除夕"), ("TW", .zhHant, day(2026, 2, 20), "小年夜（補假）"),
+        ("TW", .en, day(2026, 2, 20), "Day Before Chinese New Year's Eve (observed)"), ("TW", .zhHans, day(2026, 2, 20), "小年夜（补假）"),
+        ("TW", .zhHant, day(2027, 2, 4), "小年夜"), ("TW", .zhHant, day(2027, 2, 5), "農曆除夕"),
+        ("TW", .zhHant, day(2030, 2, 6), "農曆除夕（補假）"), ("TW", .zhHant, day(2033, 2, 3), "小年夜（補假）"),
+        ("TW", .zhHant, day(2033, 2, 4), "農曆除夕（補假）"),
+        ("TW", .zhHant, day(2025, 4, 4), "兒童節 · 民族掃墓節"), ("TW", .zhHant, day(2026, 4, 5), "清明節"),
+        ("TW", .zhHant, day(2026, 4, 6), "清明節（補假）"), ("TW", .zhHans, day(2027, 4, 5), "清明节"),
+    ]
+    for (code, language, d, expected) in officialNames {
+        checkEqual(calendar(code, language).name(of: d), expected, "holidays: \(code) \(language.rawValue) \(d) as its government names it")
     }
     // CN 2027: the State Council's notice of 2026-11-05 (国办发明电〔2026〕10号), which python-holidays 0.107 does not
     // have, merged by gen.py from tools/holidays/supplements/CN-2027.json (tools/holidays/README.md): exactly its days off

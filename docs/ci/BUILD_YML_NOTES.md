@@ -4615,3 +4615,104 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # the three that came after N324 and were not in the list: HeadingHeightTests, ItemPressAfterPencilTests, ReliefWindowLeakTests. The
       # full run names no class: it runs them all.
 ```
+
+## N400 · top level (before `on.push.branches-ignore`) · next step - (no job) · new in 1.9 D0
+
+```text
+      # 1.9 (docs/R1_9_CONTRACT.md §5.3; docs/R1_8_CONTRACT.md §6.1, whose table 1.9 follows with r19 for r18): the same
+      # for r19-duo* (duo.yml runs them; 1.9 dispatches duo.yml on r19's commit instead of pushing a branch).
+```
+
+## N401 · job build-and-test · next step "Checkout" · new in 1.9 D0
+
+```text
+      # 1.9 (docs/R1_9_CONTRACT.md §5.3): r19-quick, r19-q-<name> and the work branches r19-w-<name> the same way (QUICK and
+      # the if: of ui-tests, l10n-shots, blank-paper, span-shots-app, span-shots-my and fixed-rows-shots; by their prefixes
+      # with the hyphen, never 'r19' alone, so r19-alt-<name> and r19-v run every job; no older term meets an 'r19-' name,
+      # nor an r19 term an 'r18-' one: evaluated for 39 branch names). The mutation branches r19-q-m1-<group> are quick-lane
+      # branches too (MUTATIONS is r19-q-m1 alone). r19-v is the name of the local branch and is never pushed as such.
+```
+
+## N402 · job build-and-test · next step "Checkout" · new in 1.9 D0
+
+```text
+      # 1.9 (docs/R1_9_CONTRACT.md §5.3): r19-q-m1 the same way (exactly that name; r19-q-m1-<group> is not a mutation
+      # branch here: it runs the quick lane's classes only).
+```
+
+## N403 · job build-and-test · two places: steps "Run KitChecks (macOS)" and "Test TegakiKit (macOS)", their `continue-on-error` `|| startsWith(github.ref_name, 'r19-q-m1')` · new in 1.9 D0
+
+```text
+      # 1.9 (docs/R1_9_CONTRACT.md §5.3): N250's and N303's continue-on-error on r19-q-m1 and r19-q-m1-<group> too. Every
+      # other name, r19 among them, still stops there.
+```
+
+## N404 · job build-and-test · next step "Zip the simulator app (1.9)" and "Upload simulator app (1.9)" · new in 1.9 D0
+
+```text
+      # 1.9: N306's two steps, renamed for 1.9: on r19 only (not the quick lane, the mutation branches nor r19-alt-*), the
+      # zip TegakiCalendar-sim-1.9.zip, the notice's title and the artifact tegaki-sim-app-1.9 (kept 3 days). r18's own
+      # build.yml keeps "Zip the simulator app (1.8)" on r18, should 1.8 come back from review.
+```
+
+## N405 · job compat-v1-0 · next step "Checkout" · new in 1.9 D0
+
+```text
+    # 1.9 the same way: not on r19-quick, r19-q-* (r19-q-m1-<group> included) and r19-w-*, but on r19-q-m1.
+```
+
+## N406 · jobs l10n-shots, span-shots-app and fixed-rows-shots · the steps of 1.6 to 1.8 that run on named branches only (above "Repeat sheet shots (1.6)"), 15 `if:`, each `|| github.ref_name == 'r19'` · new in 1.9 D0
+
+```text
+      # 1.9 (docs/R1_9_CONTRACT.md §5.3): one note for them all: the photo steps "Repeat sheet shots (1.6)", "Date rows
+      # shots (1.6.1)", "Item shots (1.7)" and "Relief shots (1.8)" (N308, N309, N311, N321), "Language photos" (N313) and
+      # the iPad's "Date rows UI", "Items UI" and "Relief UI" (N310, N312, N322), each with its upload, run on r19 too, with
+      # the same names, photos, artifacts and limits. Without them 1.9's full run could not be compared with 1.8's V. Not on
+      # the quick lane, the mutation branches nor r19-alt-*.
+```
+
+## N407 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.9 D0
+
+```text
+      # 1.9 (docs/R1_9_CONTRACT.md §5.1, §5.3): the quick lane (r19-quick, r19-q-*, r19-w-*) also runs the app's new unit
+      # test classes of 1.9 and the two older ones that 1.9 changes and the lane did not name (PaywallSheetTests,
+      # SettingsScreenTests). CardSlowMapTests stands in an older file (CardPlaceTests.swift); its name came with the maps, at
+      # the third join. The full run names no class: it runs them all. The 27 names:
+      # CardPlaceRuleTests, CardSlowMapTests, EarlyMarksLayerTests, EarlyMarksTests, InkCanvasLayoutAgainTests, InkTwiceTests,
+      # LateStrokeTests, MonthLettersTests, NarrowBandTests, NarrowHeadingTests, NoticeRowTests, NowDotTests,
+      # PaywallSheetTests, PaywallTableTests, ReadOnlyCanvasTests, ReadOnlyReaderTests, ScreenshotModeWholeYearTests,
+      # SettingsScreenTests, StartHourCanvasTests, StartHourChoiceTests, StartHourOpeningTests, StartHourPathsTests,
+      # StartHourSettingsTests, StartHourWiringTests, StrokeClipboardTests, TouchMarkTests and WebInkWidthTests.
+```
+
+## N408 · job build-and-test · next step "Run KitChecks (macOS)" (its threshold) · new in 1.9 D0
+
+```text
+      # 1.9: the threshold is the number of checks of 1.9's tree minus 50, as before (N316): 136079 counted on a Mac,
+      # so 136029 (135987 before; the new ones are holidays: Hong Kong, Macau, Taiwan and Korea).
+```
+
+## N409 · job blank-paper · next step "Paper menu and start hour UI on an iPad (1.9)" and "Upload the paper menu and start hour UI tests' log on the iPad (1.9)" · new in 1.9 D0
+
+```text
+      # 1.9 (docs/R1_9_CONTRACT.md §5.3): on r19 only, PaperMenuUITests and StartHourUITests on the 13-inch iPad, N322's
+      # form (tools/ci/menu-hour-ipad.sh): the iPad alone, a new boot, quieted, light, 9:41, the banner's 60 s, then
+      # test-without-building of the job's build/BlankData with these two classes and no retry of a test. 10 pass, 5 and 5.
+      # PaperMenuUITests runs nowhere else (an iPad's; in ui-tests it skips itself); StartHourUITests on the iPhone too.
+      # In this job because it is the iPad job with the most time to spare: 76 of its 240 min in 1.8's V (run
+      # 52838074527), 90 at the most; fixed-rows-shots had 87 of 190, span-shots-app 99 of 185, span-shots-my 78 of 160.
+      # Cost: the 10 tests take 506 s on a Mac, 2.1 to 2.35 times that on the runner by 1.8's iPad steps, so 18 to 20
+      # min, with the boot 22 to 28. The guard (N260) cuts at 2,400 s and takes it once more from a new boot in 2,100;
+      # timeout-minutes: 80, so the job stays under its 240 even then (90 + 80). The job has continue-on-error: a red step
+      # here does not turn the run red, so whoever reads a run reads this job's own result (as for N116's tests).
+```
+
+## N410 · job ui-tests · above its `timeout-minutes` and that of "UI tests on an iPhone (the year page's tap, 1.0.1)" · new in 1.9 D0
+
+```text
+    # 1.9 (docs/R1_9_CONTRACT.md §5.3): the UI job's limits counted again, N216's way. StartHourUITests adds 5 tests (280 s
+    # on a Mac, about 10 to 11 min on the runner; PaperMenuUITests skips itself on an iPhone): 1.8's runs took 77 min in
+    # this step in V and 87 at the most, so 1.9's take 88 to 98 of the old 105, and one retried minute-long test would come
+    # near it. So the step 105 -> 120 and the job 120 -> 135 (the same 15 over the step; the job takes 5 min besides).
+    # l10n-shots keeps its 215: 1.9 adds no photo step (120 min in V, 130 at the most).
+```

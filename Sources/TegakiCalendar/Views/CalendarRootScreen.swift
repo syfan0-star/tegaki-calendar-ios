@@ -386,6 +386,8 @@ struct CalendarRootScreen: View {
     // 1.7 (§3.13): raised when a picture arrives while the items' elements are made, so their 「まだ届いていません」 is read
     // again (`PaperItemCanvasWiring.arrivals`).
     @State private var itemArrivals = 0
+    /// 1.9: bumped when what lies above the start hour changed while VoiceOver is on: the heading says it (`reliefSpokenHeader`).
+    @State private var earlyMarksArrivals = 0
     /// VoiceOver is on: only then are the events' VoiceOver items made (`eventSpoken`; each event's facts are read once per
     /// reload of the events).
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
@@ -431,6 +433,8 @@ struct CalendarRootScreen: View {
     // M5: the paywall and the read-only mode (M5 contract §3.1, §4.2).
     @State private var showPaywall = false
     @State private var paywallReason: PaywallReason = .settings
+    /// 1.9: a page file of this device holds a line (`StoredInkWatch`; looked for only while read only).
+    @State private var storedInk = false
     /// A refused operation showed the paywall in this session; the next ones are toasts.
     @State private var blockedPaywallShownThisSession = false
     /// The paywall after the onboarding was shown, or a subscriber was found (M5-33). Stays false when
@@ -463,9 +467,11 @@ struct CalendarRootScreen: View {
     /// the gaps (max(3 × zoom, 2)) sit at their point minimums, so the band is exactly as tall as at
     /// `fitAll` without knowing the width.
     static let overviewBandZoom: CGFloat = 0.6
-    /// M5 (M5_CONTRACT §3.3): the toast of the second and later refused operations of a session.
+    /// M5 (M5_CONTRACT §3.3): the toast of the second and later refused operations of a session. Since 1.9 each reader has the
+    /// words that are true for them (`ReadOnlyReader`); this one stays for who has no free days left, and in the photos.
     static let readOnlyToast = L.text("toast.readOnly")
-    /// The compact (iPhone) notice row under the header while read only (§3.2, M5-13).
+    /// The compact (iPhone) notice row under the header while read only (§3.2, M5-13): 1.8's words, which 1.9's row
+    /// (`ReadOnlyReader.notice`) no longer shows: 「手書き…は購読すると使えます」 could be read as if seeing it were paid too.
     static let readOnlyNoticeText = L.text("notice.readOnly.text")
     static let readOnlyNoticeButton = L.text("notice.readOnly.button")
     /// A Pencil touch on the read-only paper is reported at most this often (§3.1).
@@ -975,7 +981,10 @@ struct CalendarRootScreen: View {
         }
         // M5 (M5_CONTRACT §4.2 / §3.1): the purchase toasts, and the moment the app turns read only.
         .onChange(of: store.snapshot.message) { messageChanged() }
+        // 1.9: with an answer the toast of a failed 「再読み込み」 (`checkAgain`) is no longer true.
+        .onChange(of: store.snapshot.confirmed) { if store.snapshot.confirmed, toast?.text == StoreStrings.offline { toast = nil } }
         .onChange(of: readOnly) { readOnlyChanged() }
+        .modifier(StoredInkWatch(store: sync.store, isOn: readOnly, sheetIsUp: showPaywall, found: $storedInk))
         // 1.4 (docs/M7D_CONTRACT.md §2.1): the `duo measure:` line again for a new value (nothing without --screenshot-measure).
         .onChange(of: allowFinger) { noteMeasure() }
         .onChange(of: kind) { noteMeasure() }
@@ -1087,7 +1096,7 @@ struct CalendarRootScreen: View {
         }
         .sheet(isPresented: $showPaywall) {
             // 1.4 (docs/M7D_CONTRACT.md §2.1, §4.4): the window's size (`.zero` before it is measured: 1.3's sheet).
-            PaywallSheet(store: store, reason: paywallReason, windowSize: windowSize, onClose: { showPaywall = false })
+            PaywallSheet(store: store, reason: paywallReason, windowSize: windowSize, holdsInk: holdsInk, onClose: { showPaywall = false })
         }
         .sheet(isPresented: $showImportPicker) {
             DocumentPickerView(onPick: pickedImportFile, onCancel: { showImportPicker = false })
@@ -1279,6 +1288,8 @@ struct CalendarRootScreen: View {
         .background(reliefObservers())
         // 1.4.1: what the toolbar's edges watch (`paletteObservers`).
         .background(paletteObservers(proxy))
+        // 1.9: a start hour chosen, and what lies above it (`startHourObservers`).
+        .background(startHourObservers())
     }
 
     /// 設定 (the sheet `showSettings` presents).
@@ -1532,7 +1543,7 @@ struct CalendarRootScreen: View {
             // 1.1.1: 「今日」 brings today's cell on screen.
             revealRect: revealRect,
             revealTrigger: revealTrigger,
-            doubleTapEnabled: kind != .day,
+            doubleTapEnabled: kind != .day || tapWaitsForAStroke,
             onDoubleTap: handleDoubleTap,
             onZoomRatioChange: { ratio in
                 guard !ScreenshotMode.isActive else { return }
@@ -1570,6 +1581,8 @@ struct CalendarRootScreen: View {
                 AppSettings.setZoomFit(fit, for: kind)
             }
         )
+        // 1.9: the chosen start hour at the top edge of a week or a day (「自動」: the canvas as it is).
+        .openingAt(startHourOpening(layout, focusPageId: pageId, zoom: estimatedZoom(viewportWidth: viewportWidth), width: viewportWidth))
         // 1.5 (§2.1, R4-1): the canvas's event arguments (`withEvents`): the press on the event a tap answers (the screen's
         // layout, docs/R1_5.md S0''), the press's mode, the gestures to the controller, its selection and hold, VoiceOver.
         .withEvents(
@@ -1640,8 +1653,9 @@ struct CalendarRootScreen: View {
             onCancel: { EventFetchLog.sheetClosed(request.mode); editor = nil },
             // M5 (M5_CONTRACT §3.3, M5-31): the read-only sheet names the subscription as the cause and
             // offers it; an explicit tap, so the paywall opens every time (not through `blocked`).
-            readOnlyNote: readOnly ? EventEditorSheet.subscriptionNote : nil,
-            onSubscribe: readOnly ? {
+            // 1.9: only to whom a subscription is what is missing (`ReadOnlyReader`).
+            readOnlyNote: readOnlyReader?.eventNote,
+            onSubscribe: readOnlyReader?.offersPurchase == true ? {
                 editor = nil
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(Self.sheetGap))
@@ -1690,24 +1704,8 @@ struct CalendarRootScreen: View {
         }
     }
 
-    private func noticeRow(_ text: String, buttonTitle: String?, action: @escaping () -> Void) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.circle")
-                .foregroundStyle(.secondary)
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-            Spacer(minLength: 0)
-            if let buttonTitle = buttonTitle {
-                Button(buttonTitle, action: action)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 4)
-        .background(Color(uiColor: .secondarySystemBackground))
+    private func noticeRow(_ text: String, buttonTitle: String?, lines: Int = 2, action: @escaping () -> Void) -> some View {
+        NoticeRow(text: text, buttonTitle: buttonTitle, lines: lines, action: action)
     }
 
     /// The canvas writes every ink change here; writes for another page (a canvas being torn down)
@@ -1811,6 +1809,7 @@ struct CalendarRootScreen: View {
         mediaAppear()
         reliefAppear() // 1.8 integration glue (§3.12): the day index and the open card margins hear the pages
         Task { await MediaSync.shared.syncNow(.launch) }
+        startHourAppear() // 1.9: before the first page opens
         // 1.2.3 (docs/R1_2_3.md §3; M4_CONTRACT §5.3): `.onChange(of: scenePhase)` does not report the first
         // value, so a launch that is already `.active` here tells the engine it is in the foreground now.
         if scenePhase == .active {
@@ -1908,6 +1907,7 @@ struct CalendarRootScreen: View {
     private func scenePhaseChanged() {
         switch scenePhase {
         case .background, .inactive:
+            if scenePhase == .background { flipCard.tapEnds() } // 1.9: the dot of a tap that has just opened a card too
             // 1.7: the dot of a tap on an item that still waits for its ink goes before the save below.
             if scenePhase == .background { itemDrag.dropInkTap() }
             // 1.3 (§2 #1): every page of the path on the screen is saved first, then (to the background) the engine
@@ -2156,8 +2156,13 @@ struct CalendarRootScreen: View {
             }
             return
         }
+        // 1.9: with a start hour the canvas always carries that hour's rect, and the bump below would take the page there at every
+        // 「今日」: today's page already on the screen gets a rect of its own, and a page opened here says who opened it.
+        let shownBefore = pageId
         show(kind: kind, focus: today)
-        revealRect = PageNavigation.todayRect(layout, now: now)
+        let opened = pageId != shownBefore
+        if opened { paths.noteOpenedByToday() }
+        revealRect = PageNavigation.todayRect(layout, now: now) ?? (opened ? nil : startHourTodayRect())
         revealTrigger += 1
     }
 
@@ -2458,16 +2463,33 @@ struct CalendarRootScreen: View {
         case .allDayBar(let id), .timedChip(let id), .timedBox(let id):
             openEdit(eventId: id)
         case .moreChips(let day), .date(let day):
-            show(kind: .day, focus: day)
+            showDay(day, tappedAt: point, zoom: zoom)
         }
+    }
+
+    /// 1.9 (§3.2): the day's page for a finger's tap at `point` of the paper (`taps`: 2 for a double tap). Where a finger writes, the mark of that
+    /// very touch goes from the page that is left, and nothing else (the canvas took every small stroke near the number). A page cannot go
+    /// again under the next stroke as a card does, so a single tap waits for it as a sheet does (`whenNoStrokeFollows`), and the page is not
+    /// left before PencilKit has told of the strokes written just before.
+    private func showDay(_ day: DayKey, tappedAt point: CGPoint, zoom: CGFloat, taps: Int = 1) {
+        guard PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: false) != nil else { return show(kind: .day, focus: day) }
+        let marks = pencilRecency.marks(ofTapAt: point, zoom: zoom, taps: taps), left = (kind, focus)
+        let open = {
+            pencilRecency.whenInkIsHere {
+                guard left == (kind, focus) else { return }
+                itemDrag.takeTapsDot(at: point, zoom: zoom, since: PaperItemDragController.inkTapWindow, touches: taps, marks: marks)
+                show(kind: .day, focus: day)
+            }
+        }
+        if taps == 1, tapWaitsForAStroke { pencilRecency.whenNoStrokeFollows(open) } else { open() }
     }
 
     /// M4C contract §5.1 (D5): a finger double tap on the week / month / year canvas goes to the day
     /// under it (`layout.dayAt(point:)`: nil on the memo area, the gutters, a date that does not exist
-    /// and the centring margins). The day page never gets here (`doubleTapEnabled: false`).
+    /// and the centring margins). The day page never gets here (its double tap only waits, `tapWaitsForAStroke`).
     private func handleDoubleTap(at point: CGPoint) {
         guard kind != .day, let day = layout.dayAt(point: point) else { return }
-        show(kind: .day, focus: day)
+        showDay(day, tappedAt: point, zoom: viewport.zoom, taps: 2)
     }
 
     // MARK: - Canvas callbacks
@@ -2736,6 +2758,7 @@ struct CalendarRootScreen: View {
             } catch {
                 showToast(L.text("toast.eraseCloudFailed"), isError: true)
             }
+            startHourErased() // 1.9: the signs of the handwriting that is gone
             // 1.7 (docs/R1_7_CONTRACT.md §3.1 row 22, §3.7, §3.11): then the photos and PDFs, here and in iCloud, also when the
             // handwriting's erase threw (outside its `do`); the paper's board empties now. The media's erase runs as its own
             // task, so the windows read the store again (`eraseDidFinish`) without waiting for iCloud; its failure's toast
@@ -3044,6 +3067,7 @@ struct CalendarRootScreen: View {
         if let keep = MediaAccountAnswer.keep(for: choice) {
             Task { await MediaSync.shared.accountAnswered(keep: keep) }
         }
+        startHourErased() // 1.9: the signs of the page before the answer; read again with the pages that follow it
         reliefAccountAnswered(choice) // 1.8 integration glue (§3.12): 「消して始める」 empties the day index
     }
 
@@ -3076,9 +3100,15 @@ struct CalendarRootScreen: View {
             blockedPaywallShownThisSession = true
             showPaywall(reason: .blocked(action))
         } else {
-            showToast(Self.readOnlyToast)
+            showToast(ScreenshotMode.isActive ? Self.readOnlyToast : readOnlyReader?.toast(holdsInk: holdsInk) ?? Self.readOnlyToast)
         }
     }
+
+    /// 1.9: who the read-only words are for; nil while the app is not read only.
+    private var readOnlyReader: ReadOnlyReader? { ReadOnlyReader(store.snapshot) }
+
+    /// 1.9: this device holds handwriting: on a stored page, or on an open one (not saved yet).
+    private var holdsInk: Bool { storedInk || paths.openPages.contains { $0.liveStrokeCount > 0 } }
 
     /// The canvas reports a Pencil touch on the read-only paper: `blocked(.draw)` at most every 2 s.
     private func blockedInput() {
@@ -3090,8 +3120,10 @@ struct CalendarRootScreen: View {
 
     /// Presents the paywall. Another sheet up (settings, the editor, the file picker) is closed first
     /// and the paywall follows after `sheetGap` (SwiftUI cannot present two at once; the `importWeb()`
-    /// way). The reason is updated even while the paywall is already up.
+    /// way). The reason is updated even while the paywall is already up. 1.9: never for who can write (the App Store may answer
+    /// while the settings or the editor close): there is nothing to buy, and the sheet would not close itself.
     private func showPaywall(reason: PaywallReason) {
+        guard readOnly else { return }
         paywallReason = reason
         guard !showPaywall else { return }
         if showSettings || editor != nil || showImportPicker {
@@ -3100,7 +3132,7 @@ struct CalendarRootScreen: View {
             showImportPicker = false
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(Self.sheetGap))
-                showPaywall = true
+                showPaywall = readOnly
             }
         } else {
             showPaywall = true
@@ -3149,7 +3181,7 @@ struct CalendarRootScreen: View {
                 store.clearMessage()
                 showToast(text)
             }
-        case .nothingToRestore, .pending, .productsUnavailable, .failed:
+        case .nothingToRestore, .pending, .productsUnavailable, .unanswered, .failed:
             break
         }
     }
@@ -3188,10 +3220,21 @@ struct CalendarRootScreen: View {
     /// header shows the badge instead.
     @ViewBuilder
     private func readOnlyNotice(compact: Bool) -> some View {
-        if compact, readOnly {
-            noticeRow(Self.readOnlyNoticeText, buttonTitle: Self.readOnlyNoticeButton) {
-                showPaywall(reason: .badge)
+        if compact, let reader = readOnlyReader {
+            noticeRow(reader.notice, buttonTitle: reader.noticeButton, lines: 4) { // 4: German and Spanish on 320 pt
+                if reader == .unchecked { checkAgain() } else { showPaywall(reason: .badge) }
             }
+        }
+    }
+
+    /// 「再読み込み」 of the notice row. With an answer the row changes or goes; without one a toast says so, unless the settings or the
+    /// purchase sheet have come up meanwhile: they show the same message themselves.
+    private func checkAgain() {
+        Task { @MainActor in
+            await store.refresh(reason: .check)
+            guard !showSettings, !showPaywall, store.snapshot.message == .unanswered else { return }
+            store.clearMessage()
+            showToast(StoreStrings.offline, isError: true)
         }
     }
 
@@ -3527,7 +3570,7 @@ extension CalendarRootScreen {
             // account answer or 「全て消す」 (none goes through `show`) opens as without it.
             revealRect: paths.revealRect(revealRect, for: span),
             revealTrigger: revealTrigger,
-            doubleTapEnabled: kind != .day,
+            doubleTapEnabled: kind != .day || tapWaitsForAStroke,
             onDoubleTap: joinedDoubleTap,
             onZoomRatioChange: { ratio in
                 guard !ScreenshotMode.isActive else { return }
@@ -3573,6 +3616,8 @@ extension CalendarRootScreen {
                 AppSettings.setZoomFit(fit, for: kind)
             }
         )
+        // 1.9: as the one page's, on the page the window opens on.
+        .openingAt(startHourOpening(span.layout, focusPageId: span.focusPageId, zoom: zoom, width: viewportWidth))
         // 1.5 (§2.1, R4-1): as the one page's, on the window (band lu): the event `ScreenPaths.tapTarget` answers there.
         .withEvents(
             eventAt: { point, zoom in
@@ -3745,14 +3790,14 @@ extension CalendarRootScreen {
         case .allDayBar(let id), .timedChip(let id), .timedBox(let id):
             openEdit(eventId: id)
         case .moreChips(let day), .date(let day):
-            show(kind: .day, focus: day)
+            showDay(day, tappedAt: point, zoom: zoom)
         }
     }
 
     /// A finger's double tap on the window: the day under it (`SpanLayout.dayAt`, the week's column; never on the day).
     func joinedDoubleTap(at point: CGPoint) {
         guard kind != .day, let day = paths.span?.layout.dayAt(point: point) else { return }
-        show(kind: .day, focus: day)
+        showDay(day, tappedAt: point, zoom: viewport.zoom, taps: 2)
     }
 
     /// The 予定 tool on the window: `eventRectFinished` on the page under the rect (D23: its centre's page; 24:00 and below
@@ -4590,6 +4635,11 @@ extension CalendarRootScreen {
         itemDrag.page = { paths.itemPage($0) }
         itemDrag.applyEdit = { pageId, edit in paths.applyLocalItemEdit(pageId: pageId, edit) }
         itemDrag.pasteTarget = { itemPasteTarget() }
+        itemDrag.tappedAgain = { [pencilRecency] in pencilRecency.tappedAgain }
+        itemDrag.tapsMarks = { [pencilRecency] in pencilRecency.marks(ofTapAt: $0, zoom: $1) }
+        itemDrag.tapFollowsALine = { [pencilRecency] in pencilRecency.snapshot().followsALine }
+        itemDrag.whenNoStrokeFollows = { tapWaitsForAStroke ? pencilRecency.whenNoStrokeFollows($0) : $0() }
+        itemDrag.onLeave = { [pencilRecency] in pencilRecency.dropWaiting() }
         itemDrag.onEffect = { itemEffect($0) }
         reliefItemAppear() // 1.8 integration glue (§3.1 row 14, §3.8): 「この日の中身」, the label of a page that is not open
         feedItems()
@@ -4610,6 +4660,7 @@ extension CalendarRootScreen {
     /// The layout the items' controller reads (the window's on the joined path, else the one page's, as the events'), and the
     /// items of the pages the paper shows on the board (`PaperItemsBoard`, which the paper draws).
     private func feedItems() {
+        feedEarlyMarks() // 1.9: what lies above the start hour, with the events and the items of the same pages
         if paths.path == .joined, let span = paths.span {
             itemDrag.layout = span.layout
             for page in span.layout.pages where span.isRead(page.pageId) {
@@ -4713,6 +4764,8 @@ extension CalendarRootScreen {
         case .keptUndo:
             // One frame at a time (§3.1 row 15): the item's write is the newer, the event's frame goes.
             eventDrag.discardUndo()
+        case .removeStrokes(let ids):
+            send(.removeStrokes(ids))
         }
     }
 
@@ -4795,11 +4848,13 @@ extension CalendarRootScreen {
                 let target = ReliefTap.target(layout: page, point: point, zoom: zoom, smallScreen: smallScreen, allowFinger: allowFinger,
                                               currentMonth: currentMonth, event: eventAt(point, zoom), placed: itemDrag.placements(),
                                               days: pressDays.days(ofTapAt: pencilRecency.tapBegan) ?? reliefDays(joined: joined),
-                                              selecting: reliefSelecting, recency: pencilRecency.snapshot(), readOnly: readOnly)
+                                              selecting: reliefSelecting, recency: pencilRecency.snapshot(), readOnly: readOnly,
+                                              onlyWaits: kind == .day && tapWaitsForAStroke)
                 if flipCard.anchor?.paper != point { flipCard.anchor = (point, zoom, nil, ProcessInfo.processInfo.systemUptime) }
                 return target
             },
             open: { reliefOpen($0, joined: joined) },
+            keepsDot: { lateStroke != nil },
             // §3.15 (role Y): VoiceOver's days of the month and the year.
             daySpoken: reliefDaySpoken(joined: joined),
             makeDayElements: { items, zoom, canvas in
@@ -4840,7 +4895,8 @@ extension CalendarRootScreen {
         let joined = paths.path != .onePage
         guard reliefDaysSpeak, kind == .week || kind == .day, let page = joined ? paths.span?.layout : layout else { return nil }
         let labels = ((page as? SpanLayout)?.pages ?? [page]).flatMap(\.dateLabels)
-        let names = DaySpokenHeader.names(labels, contents: reliefDayContents(Set(labels.map(\.day)), joined: joined))
+        let names = DaySpokenHeader.names(labels, contents: reliefDayContents(Set(labels.map(\.day)), joined: joined),
+                                          early: startHourEarlyDays(of: page), hour: StartHourSettingsSection.name(StartHourChoice.current)) // 1.9
         return DaySpokenHeader(names: names, offersPage: kind != .day || joined) { day, action in
             _ = reliefDaySpoke(day, action, from: headerSwipe.dateFrames.first { $0.day == day }?.frame, joined: joined)
         }
@@ -4929,10 +4985,17 @@ extension CalendarRootScreen {
     /// `ReliefCanvasWiring.open`: an event's or a day's card (true), nothing after the Pencil, a hold or a double tap (true);
     /// anything else is the screen's tap as before (false).
     private func reliefOpen(_ target: ReliefTarget, joined: Bool) -> Bool {
+        if target.opensCard, lateStroke != nil {
+            // 1.9: the dot goes when no stroke turns the card back (`openReliefCard`). One came before this tap was told (a busy device): the
+            // hand writes.
+            if pencilRecency.nextTouchIsHere {
+                pencilRecency.strokeGoesOn()
+                return true
+            }
         // The dot of this very tap that PencilKit has not handed over yet (the day page; a busy device): it goes when it comes (§3.2).
-        if target.opensCard, let tap = flipCard.anchor,
+        } else if target.opensCard, let tap = flipCard.anchor,
            PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: false) != nil {
-            itemDrag.takeLateDot(at: tap.paper, zoom: tap.zoom)
+            itemDrag.takeLateDot(at: tap.paper, zoom: tap.zoom, marks: pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom))
         }
         switch target {
         case .quiet:
@@ -4953,9 +5016,25 @@ extension CalendarRootScreen {
     /// A bar of the all-day band (`onBarTap`): the event's card (an event selected or its menu up: the tap only clears it, as
     /// the paper's); nothing while the Pencil writes or right after it (§3.2). From the middle (the band tells no frame of the bar).
     private func reliefOpenBar(_ eventId: String) {
-        guard !pencilRecency.pencilWrites(within: ReliefNumbers.pencilQuiet), !eventDrag.tap(on: eventId) else { return }
-        flipCard.open(ReliefCardOpening(subject: .event(eventId), source: .bar, from: nil,
-                                        steps: reliefSteps(for: .event(eventId), joined: paths.path != .onePage)))
+        guard !pencilRecency.pencilWrites(within: ReliefNumbers.pencilQuiet), !eventDrag.tap(on: eventId) else { return paths.bandInk.takeTapsDot() }
+        Self.openBar(ReliefCardOpening(subject: .event(eventId), source: .bar, from: nil,
+                                       steps: reliefSteps(for: .event(eventId), joined: paths.path != .onePage)),
+                     late: lateStroke, on: flipCard, ink: paths.bandInk, recency: pencilRecency)
+    }
+
+    /// 1.9: a bar's card and the dot of the tap that opens it (static: the tests run it as the screen does). `late`: a finger writes, and its next
+    /// stroke may turn the card back; one that came before the tap was told (a busy device) opens none.
+    static func openBar(_ opening: ReliefCardOpening, late: LateStroke?, on card: FlipCardController, ink: BandInkModel, recency: PencilRecency) {
+        let dot = ink.tapsDot
+        if late == nil {
+            ink.take(dot)
+        } else if recency.nextTouchIsHere {
+            return recency.strokeGoesOn()
+        }
+        card.open(opening, late: late) { wasATap in
+            // The second tap may have come through the card: its dot too.
+            if wasATap { ink.take(dot, again: recency.lateStroke != late) { recency.marks(ofTapAt: $0, zoom: $1) } } else { recency.strokeGoesOn() }
+        }
     }
 
     /// Hold then up on a slab (§3.3): at the arm the slab rises (its card's face is made under the resting finger), it tilts
@@ -4978,9 +5057,20 @@ extension CalendarRootScreen {
 
     /// Opens `subject`'s card from its slab on the screen (the canvas's last point and the finger's place on the window).
     private func openReliefCard(_ subject: ReliefCardSubject, source: ReliefCardSource, joined: Bool, paperRect: CGRect? = nil) {
-        let rect = paperRect ?? flipCard.anchor.flatMap { reliefSlabRect(at: $0.paper, zoom: $0.zoom, joined: joined) }
+        let tap = flipCard.anchor
+        let rect = paperRect ?? tap.flatMap { reliefSlabRect(at: $0.paper, zoom: $0.zoom, joined: joined) }
+        // 1.9: when the tap came down (two taps in one place: the first), for its dot.
+        let (began, touches) = pencilRecency.tapsBegan, marks = tap.map { pencilRecency.marks(ofTapAt: $0.paper, zoom: $0.zoom) }
         flipCard.open(ReliefCardOpening(subject: subject, source: source, from: rect.flatMap { reliefWindowRect(of: $0) },
-                                        steps: reliefSteps(for: subject, joined: joined)))
+                                        steps: reliefSteps(for: subject, joined: joined)), late: lateStroke) { [itemDrag, pencilRecency] wasATap in
+            guard wasATap else { return pencilRecency.strokeGoesOn() }
+            // The second one may have come through the card: its dot too.
+            let now = pencilRecency.tapsBegan
+            if let tap {
+                itemDrag.takeTapsDot(at: tap.paper, zoom: tap.zoom, since: pencilRecency.uptime() - began + 0.1, touches: now.time == began ? now.touches : touches,
+                                     marks: now.touches > touches ? pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom) : marks)
+            }
+        }
     }
 
     /// A slab's rect (paper lu) on the window (pt): from the canvas's last point and the finger's place (nil: not known).
@@ -4993,7 +5083,9 @@ extension CalendarRootScreen {
     /// only, an item selected; §3.4): the paper's point under it from the canvas on the screen, and the tap's own answer (it moves
     /// `flipCard.anchor` there).
     private func reliefTapped(at point: CGPoint, in window: UIWindow) -> ReliefCardSubject? {
-        guard !reliefCovered, !reliefSelecting, let place = ReliefPaperPlace.paperPoint(at: point, in: window) else { return nil }
+        guard !reliefCovered, !reliefSelecting else { return nil }
+        if tapWaitsForAStroke, let bar = BandInkContainer.bar(at: point, in: window) { return .event(bar.eventId) }
+        guard let place = ReliefPaperPlace.paperPoint(at: point, in: window) else { return nil }
         let smallScreen = Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewport.width)
         switch reliefCanvas(smallScreen: smallScreen, joined: paths.path != .onePage).target(place.point, place.zoom) {
         case .event(let id): return .event(id)
@@ -5008,8 +5100,12 @@ extension CalendarRootScreen {
         let joined = paths.path != .onePage
         guard !reliefToolTakesFingers,
               ReliefSink.may(drawn: reliefStyle(joined: joined) != nil, covered: reliefCovered, selecting: reliefSelecting),
-              ReliefPaperPlace.rests(in: window),
-              let place = ReliefPaperPlace.paperPoint(at: point, in: window) else { return nil }
+              ReliefPaperPlace.rests(in: window) else { return nil }
+        // 1.9: a bar whose tap waits for the next stroke is pressed in at once too.
+        if tapWaitsForAStroke, let bar = BandInkContainer.bar(at: point, in: window) {
+            return ReliefSinkPlace(subject: .event(bar.eventId), rect: bar.rect, corner: AllDayBandView.barCorner)
+        }
+        guard let place = ReliefPaperPlace.paperPoint(at: point, in: window) else { return nil }
         guard let page: any PageLayout = joined ? paths.span?.layout : layout else { return nil }
         let smallScreen = Self.usesMinTapTarget(isPhone: UIDevice.current.userInterfaceIdiom == .phone, width: viewport.width)
         let days = reliefDays(joined: joined)
@@ -5045,6 +5141,16 @@ extension CalendarRootScreen {
         return ReliefSlabPlace(rect: frame.insetBy(dx: ReliefHeaderSlab.margin, dy: ReliefHeaderSlab.margin),
                                corner: ReliefHeaderSlab.corner(small: frame.width < ReliefHeading.smallSlab))
     }
+
+    /// 1.9 (§3.2): a finger that writes with the pen or the marker may make its next stroke in a moment. So its tap waits for a second touch on
+    /// the day's page and on the bars of the all-day row too, where a double tap goes nowhere, as long as on the week (UIKit's 0.35 s). Not
+    /// with VoiceOver or Switch Control: their taps are commands.
+    var tapWaitsForAStroke: Bool {
+        PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: false) != nil && !voiceOverOn && !switchControlOn
+    }
+
+    /// 1.9: the last tap, when the next stroke of a writing finger may still turn its card back (nil for a pointer's click too).
+    private var lateStroke: LateStroke? { tapWaitsForAStroke ? pencilRecency.lateStroke : nil }
 
     /// The tool in the hand takes the fingers' taps (the canvas's own rule: the lasso and 予定 while 「指でも書く」 is on): no card
     /// opens, so no slab sinks and nothing is built ahead.
@@ -5093,6 +5199,10 @@ extension CalendarRootScreen {
             .onChange(of: readOnly, initial: true) { reliefLive.readOnly = readOnly }
             // On the next turn: the window reads its events again at the same change (`pathObservers`), in no given order.
             .onChange(of: model.revision) { Task { @MainActor in reliefEventsChanged() } }
+            // A day's card opened before the day index was built (the start with many pages) counted too few days, and ‹ › went past the others.
+            .onReceive(NotificationCenter.default.publisher(for: ReliefDayIndex.didChange)) { _ in
+                flipCard.daysChanged { reliefSteps(for: $0, joined: paths.path != .onePage) }
+            }
             // The card closed: its undo and its event's names go. A sheet over it closed: Esc and ⌘Z are the card's again.
             // Apple's age sheet waits while a card is open (`canAskAgeRangeNow`): this is its next calm moment.
             .onChange(of: flipCard.isShown) {
@@ -5195,6 +5305,7 @@ extension CalendarRootScreen {
     private func reliefShowSource(_ pageId: String, day: DayKey) {
         guard let place = ReliefSourcePage.place(of: pageId, day: day, weekStart: weekStart) else { return }
         reliefGo(to: place)
+        startHourShowTop() // 1.9: its lines may stand above the start hour
     }
 
     /// The card gives way to the page of `place`: at once when another page has to open, turning back when the page is
@@ -5414,6 +5525,7 @@ extension CalendarRootScreen {
             writingHold.receive(change)
             card.sink.receive(change, pencil: pencilRecency.pencil())
             card.bouncer.receive(change)
+            card.receive(change)
             pressDays.receive(change) {
                 allowFinger && !readOnly && (kind == .month || kind == .year) ? reliefDays(joined: paths.path != .onePage) : nil
             }
@@ -5421,6 +5533,9 @@ extension CalendarRootScreen {
         // 1.8 (§3.2): where a finger's line is writing, for the dot that follows it.
         pencilRecency.fingerWrites = { allowFinger && !readOnly }
         pencilRecency.writesAt = { [weak window] point in window.map { ReliefPaperPlace.takesInk(at: point, in: $0) } ?? false }
+        pencilRecency.inkOnItsWay = { [weak window] since in
+            (window.flatMap(ReliefPaperPlace.canvas)?.delegate as? InkCanvasView.Coordinator)?.inkStays.isWaiting(since: since) ?? false
+        }
         pencilRecency.attach(to: window)
         card.recency = { [pencilRecency] in pencilRecency.snapshot() }
         card.actions = ReliefCardActions(showDay: { day in
@@ -5474,7 +5589,7 @@ extension CalendarRootScreen {
             events: { reliefEvents(of: subject) }, facts: { model.cardFacts(eventId: $0) }, weekStart: weekStart,
             opener: Self.reliefOpener(subject, on: paths.path != .onePage ? paths.span?.layout : nil, tapped: flipCard.anchor?.paper,
                                       screen: (kind, pageId), weekStart: weekStart),
-            openPages: { paths.openPages }, near: { reliefNearPages() },
+            openPages: { reliefWithoutTapsDot(paths.openPages) }, near: { reliefNearPages() },
             shownEvents: { Self.reliefShownEvents($0, focus: $1, weekStart: weekStart, shown: reliefShownPages()) },
             pageEvents: { Self.reliefPageEvents($0, focus: $1, weekStart: weekStart, model: model) },
             movedEventPages: { await model.movedEventPages($0, from: $1, stop: $2) },
@@ -5530,12 +5645,20 @@ extension CalendarRootScreen {
         return span.layout.pages.compactMap { page in span.events[page.pageId].map { (page, $0) } }
     }
 
+    /// 1.9: what a card reads of the open pages: not the dot of the very tap that opens it, which stays until no stroke came (`openReliefCard`).
+    private func reliefWithoutTapsDot(_ pages: [InkPage]) -> [InkPage] {
+        guard let lifted = lateStroke?.lifted, let tap = flipCard.anchor, pencilRecency.uptime() - lifted < 1 else { return pages }
+        let (began, touches) = pencilRecency.tapsBegan
+        return itemDrag.withoutTapsDot(pages, at: tap.paper, zoom: tap.zoom, since: pencilRecency.uptime() - began + 0.1, touches: touches,
+                                       marks: pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom))
+    }
+
     /// The week and day pages open on the screen with their layouts (the event card's 「そばに書いたこと」 and items, §3.8, §3.9).
     private func reliefNearPages() -> [(page: InkPage, layout: ReliefNearPage)] {
         var pages: [(InkPage?, any PageLayout)] = [(onePage.page, layout)]
         if paths.path != .onePage, let span = paths.span { pages = span.layout.pages.map { (span.page($0.pageId), $0) } }
         return pages.compactMap { page, layout in
-            guard let page else { return nil }
+            guard let page = page.flatMap({ reliefWithoutTapsDot([$0]).first }) else { return nil }
             if let week = layout as? WeekPageLayout { return (page, .week(week)) }
             if let day = layout as? DayPageLayout { return (page, .day(day)) }
             return nil
@@ -5585,7 +5708,12 @@ extension CalendarRootScreen {
                            pencil: BandPencil(writes: { [pencilRecency] in pencilRecency.pencilWrites(within: $0) },
                                               handTapped: { [pencilRecency] in pencilRecency.tapIsTheWritingHands },
                                               handDoubleTapped: { [pencilRecency] in pencilRecency.doubleTapIsTheWritingHands },
-                                              twoStrokes: { [pencilRecency] in pencilRecency.tapIsOneOfTwoStrokes }))
+                                              twoStrokes: { [pencilRecency] in pencilRecency.tapIsOneOfTwoStrokes },
+                                              tappedAgain: { [pencilRecency] in pencilRecency.tappedAgain },
+                                              whenNoStrokeFollows: { [pencilRecency] in pencilRecency.whenNoStrokeFollows($0) },
+                                              tapped: { [pencilRecency] in pencilRecency.uptime() - pencilRecency.tapsBegan.time },
+                                              marks: { [pencilRecency] in pencilRecency.marks(ofTapAt: $0, zoom: $1, taps: $2) }),
+                           tapWaits: tapWaitsForAStroke)
     }
 
     /// The height (pt) the band with its writable row takes of `area` at the overview; nil: today's rule (`paperAreaHeight`).
@@ -5653,5 +5781,99 @@ extension CalendarRootScreen {
         } else {
             showToast(L.text("band.restore.none"))
         }
+    }
+
+    // MARK: - The start hour (1.9: 設定 「表示開始時刻」)
+
+    // Only where the paper stands changes: a week or a day opens with the hour at the top edge (`InkCanvasView.openingAt`, both canvases),
+    // 「今日」 and a changed choice take the page there, and the paper gets a sign over each column with something earlier
+    // (`EarlyMarksBoard`). Without a choice nothing here asks for anything, and the pages open as in 1.8.
+
+    /// `appear()`'s line: the paths ask for the choice from the first page on, and the signs hear every page this device writes (own
+    /// handwriting on a joined window is published by nobody else), after 1.8's day index and cards, which keep the hook they had.
+    private func startHourAppear() {
+        paths.startHour = { StartHourChoice.current }
+        let told = PageSlot.didWrite
+        PageSlot.didWrite = { page in
+            told?(page)
+            feedEarlyMarks()
+        }
+    }
+
+    /// What the screen watches for it: the choice, changed in the settings, and the signs, for VoiceOver's heading.
+    private func startHourObservers() -> some View {
+        Color.clear
+            .onReceive(NotificationCenter.default.publisher(for: StartHourChoice.didChange)) { _ in startHourChanged() }
+            .onReceive(NotificationCenter.default.publisher(for: EarlyMarksBoard.didChange)) { _ in
+                if reliefDaysSpeak { earlyMarksArrivals &+= 1 }
+            }
+    }
+
+    /// The week or the day on the screen: the one page, or the joined window with the page in its middle.
+    private var startHourShown: (layout: any PageLayout, focusPageId: String) {
+        if paths.path == .joined, let span = paths.span { return (span.layout, span.focusPageId) }
+        return (layout, pageId)
+    }
+
+    /// The viewport the paper has, or opens with until its canvas has said it, and the paper's area.
+    private var startHourPlace: (viewport: PaperViewport, area: CGSize) {
+        let viewport = shownViewport(width: paperArea.width)
+        return (viewport, CGSize(width: viewport.width, height: paperArea.height))
+    }
+
+    /// Where the canvas of `shown` opens (`openingAt`); nil opens it as 1.8. `zoom`: the screen's estimate for a paper column `width` wide.
+    private func startHourOpening(_ shown: any PageLayout, focusPageId: String, zoom: CGFloat, width: CGFloat) -> StartHourOpening.Start? {
+        paths.openingStart(layout: shown, focusPageId: focusPageId, zoom: zoom, area: CGSize(width: width, height: paperArea.height), fit: currentFit, now: now)
+    }
+
+    /// 「今日」 on the one page that shows today already; nil without a choice (1.8: nothing moves).
+    private func startHourTodayRect() -> CGRect? {
+        let place = startHourPlace
+        return paths.startHourTodayRect(onePage: layout, viewport: place.viewport, area: place.area, now: now)
+    }
+
+    /// The choice changed: the page behind the settings goes to the hour at once (「自動」: to where 1.8 opens it), its zoom, ↶ and what is
+    /// selected staying. A month or a year stays: the next week or day opens there.
+    private func startHourChanged() {
+        let shown = startHourShown, place = startHourPlace
+        if let rect = paths.startHourChangedRect(layout: shown.layout, focusPageId: shown.focusPageId, viewport: place.viewport, area: place.area, now: now) {
+            revealRect = rect
+            revealTrigger += 1
+        }
+        feedEarlyMarks()
+    }
+
+    /// 「元のページで見る」: 0:00 of the page it came to, where the whole day is on the screen (`ScreenPaths.startHourSourceRect`).
+    private func startHourShowTop() {
+        let shown = startHourShown, place = startHourPlace
+        guard let rect = paths.startHourSourceRect(layout: shown.layout, focusPageId: shown.focusPageId, viewport: place.viewport, area: place.area) else { return }
+        revealRect = rect
+        revealTrigger += 1
+    }
+
+    /// The signs of the pages the paper shows, made again from their events, items and handwriting (`EarlyMarksBoard.feed`, which reads the
+    /// lines only when they changed). The items are the pages' own: the paper's board gets them a line later.
+    private func feedEarlyMarks() {
+        let board = EarlyMarksBoard.shared
+        guard let hour = StartHourChoice.current else { return board.removeAll() }
+        if paths.path == .joined, let span = paths.span {
+            for page in span.layout.pages where span.isRead(page.pageId) {
+                if let held = span.page(page.pageId) { board.feed(page, startHour: hour, ink: held, items: PaperItems.items(in: held)) }
+            }
+        } else {
+            board.feed(layout, startHour: hour, ink: onePage.page, items: PaperItems.items(in: onePage.page))
+        }
+    }
+
+    /// 全て消す, the change of account: no sign of what is gone stays, and the pages on the screen get theirs again.
+    private func startHourErased() {
+        EarlyMarksBoard.shared.removeAll()
+        feedEarlyMarks()
+    }
+
+    /// The days of `page` (the one page or the window) with something above the start hour, for the heading's words.
+    private func startHourEarlyDays(of page: any PageLayout) -> Set<DayKey> {
+        _ = earlyMarksArrivals
+        return Set(((page as? SpanLayout)?.pages ?? [page]).flatMap { EarlyMarksBoard.shared.marks(pageId: $0.pageId).map(\.day) })
     }
 }

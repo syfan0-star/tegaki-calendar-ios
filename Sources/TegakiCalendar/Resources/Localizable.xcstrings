@@ -992,7 +992,7 @@
       }
     },
     "allday.label.short" : {
-      "comment" : "allday.label が入らないときの短い形。10 pt で 24 pt（2.4 em）以内（F-7）。ja はこの形を使わない（1.1 の道で allday.label を切れたまま出す）",
+      "comment" : "allday.label が入らないときの短い形。10 pt で 24 pt（2.4 em）以内（F-7）。切れた語に見える語（英語の All など）は使わず、一語で読める語にする。ja はこの形を使わない（1.1 の道で allday.label を切れたまま出す）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -1004,7 +1004,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All"
+            "value" : "Day"
           }
         },
         "es" : {
@@ -5211,6 +5211,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有手寫內容"
+          }
+        }
+      }
+    },
+    "day.spoken.early" : {
+      "comment" : "読み上げ（VoiceOver）。週・日の見出しの日付の名前の、最後の語。設定の「表示開始時刻」より前の所（画面の上に隠れる所）に、その日の予定か手書きか貼った物がある（1.9。紙の上の端の ▲ と同じ意味）。%@ は選んだ時刻（1:00〜12:00 の形）。例:「12月19日 土曜日、予定 3、手書きあり、6:00より前に予定か手書きか写真などがあります」。day.spoken.join で前の語につなぐので、文の頭の形にしない（en は小文字）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine, Handschrift oder eingefügte Elemente vor %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "events, handwriting or inserted items before %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eventos, escritura a mano o elementos insertados antes de las %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "évènements, écriture manuscrite ou éléments insérés avant %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eventi, scrittura a mano o elementi inseriti prima delle ore %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@より前に予定か手書きか写真などがあります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 전에 일정이나 손글씨, 사진 등 있음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eventos, escrita à mão ou itens inseridos antes das %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@之前有日程、手写内容或插入的照片等"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@之前有行程、手寫內容或插入的照片等"
           }
         }
       }
@@ -20461,6 +20527,138 @@
         }
       }
     },
+    "notice.readOnly.details" : {
+      "comment" : "その案内のボタン。お支払いに問題がある時。購入のシート（直し方が出る）が開く。「購読する」とは書かない",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettagli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳しく"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자세히"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalhes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "详情"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳情"
+          }
+        }
+      }
+    },
+    "notice.readOnly.free" : {
+      "comment" : "iPhone の見出しの下の 1 行の案内（2 行まで）。購読していない時。できる事を先に言う（見る事まで有料と読まれないように）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur ansehen. Ansehen und Exportieren geht weiterhin."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Only. You can still view and export."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo lectura. Puede seguir viendo y exportando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture seule. Consulter et exporter reste possible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sola lettura. Può ancora vedere ed esportare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閲覧専用です。見る・書き出すは今のまま使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보기 전용이에요. 보기와 내보내기는 그대로 쓸 수 있어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente leitura. Você ainda pode ver e exportar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅查看。仍可查看和导出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅檢視。仍可檢視和匯出。"
+          }
+        }
+      }
+    },
     "notice.readOnly.text" : {
       "comment" : "iPhone の見出しの下の 1 行の案内（2 行まで）。購読していないとき",
       "extractionState" : "manual",
@@ -20523,6 +20721,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅檢視。訂閱後可手寫和製作行程。"
+          }
+        }
+      }
+    },
+    "notice.readOnly.trial" : {
+      "comment" : "その案内のボタン。まだ無料で試せる人。購入のシートが開く。小さいボタンなので短く、幅 320 pt でも 1 行に。日数（ProductIDs.trialDays）は字で書く: de・es・fr・it・pt-BR は日数を入れると「無料」が入らないので、「無料」の方を残す（日数はトーストと購入のシートに出る）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis testen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try 14 Days Free"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar gratis"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essai gratuit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova gratis"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14 日間無料で試す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14일 무료 체험"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testar grátis"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用 14 天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免費試用 14 天"
+          }
+        }
+      }
+    },
+    "notice.readOnly.unchecked" : {
+      "comment" : "iPhone の見出しの下の 1 行の案内（2 行まで）とトースト。App Store に確かめられていない時（購読中の人かもしれないので、購読を勧めない）。ボタンは「再読み込み」",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur ansehen. Ihr Kauf konnte nicht geprüft werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Only. Your purchase could not be checked."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo lectura. No se ha podido comprobar su compra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture seule. L’état de votre achat n’a pas pu être vérifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sola lettura. Non è stato possibile verificare l’acquisto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閲覧専用です。購入の状態を確認できていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보기 전용이에요. 구입 상태를 확인하지 못했어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente leitura. Não foi possível verificar sua compra."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅查看。暂时无法确认购买状态。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅檢視。目前無法確認購買狀態。"
           }
         }
       }
@@ -22045,6 +22375,72 @@
         }
       }
     },
+    "paywall.after.kept" : {
+      "comment" : "「購入する」のボタンの下の小さな字、値段と「いつでも解約できます」の次の行。解約しても手書きは消えない事",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach einer Kündigung bleibt Ihre Handschrift erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you cancel, your handwriting stays."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si cancela, lo que ha escrito se conserva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous résiliez, ce que vous avez écrit est conservé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se disdice, ciò che ha scritto non viene cancellato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やめた後も、書いた手書きは残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해지해도 이미 쓴 손글씨는 남아 있어요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cancelar, o que você escreveu não é apagado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消订阅后，手写内容仍会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消訂閱後，手寫內容仍會保留。"
+          }
+        }
+      }
+    },
     "paywall.after.paid" : {
       "comment" : "主のボタンの下の行。試用の対象外の人",
       "extractionState" : "manual",
@@ -22771,266 +23167,200 @@
         }
       }
     },
-    "paywall.feature.events" : {
-      "comment" : "機能の 2 行目",
+    "paywall.feeReason" : {
+      "comment" : "「購入する」のボタンより下の小さな字、Apple の自動更新の説明の前。購読にしている理由。本人の言葉（2026-12-31）なので字を変えない。買い切りがいつか出ると読める言い方にしない",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Termine aus Handschrift erstellen. Termine erstellen und bearbeiten"
+            "value" : "Die Einnahmen aus den Abos fließen in die Anpassung an neue iOS-Versionen und die weitere Verbesserung der App. Deshalb gibt es sie nicht als Einmalkauf."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create events from handwriting. Create and edit events"
+            "value" : "Subscription fees go toward supporting new versions of iOS and continuing to improve the app. That is why it is not sold as a one-time purchase."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crear eventos a partir de la escritura a mano. Crear y editar eventos"
+            "value" : "El importe de las suscripciones se destina a adaptar la app a las nuevas versiones de iOS y a seguir mejorándola. Por eso no se vende como compra única."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créer des évènements à partir de l’écriture. Créer et modifier des évènements"
+            "value" : "Le prix des abonnements sert à adapter l’app aux nouvelles versions d’iOS et à continuer de l’améliorer. C’est pour cela qu’elle n’est pas proposée en achat unique."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Creare eventi dalla scrittura a mano. Creare e modificare eventi"
+            "value" : "Il ricavato degli abbonamenti serve ad adattare l’app alle nuove versioni di iOS e a continuare a migliorarla. Per questo non è proposta come acquisto una tantum."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手書きから予定を作る。予定の作成・編集"
+            "value" : "購読の料金は、新しい iOS への対応と、改善を続けるために使っています。買い切りにしていないのは、そのためです。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "손글씨로 일정 만들기. 일정 만들기와 편집"
+            "value" : "구독료는 새로운 iOS에 맞추고 앱을 계속 개선하는 데 쓰고 있어요. 한 번만 구입하는 방식으로 판매하지 않는 것은 그 때문이에요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Criar eventos a partir da escrita à mão. Criar e editar eventos"
+            "value" : "O valor das assinaturas é usado para adaptar o app às novas versões do iOS e continuar a melhorá-lo. Por isso ele não é vendido como compra única."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "根据手写内容创建日程。创建和编辑日程"
+            "value" : "订阅费用用于适配新版 iOS 和持续改进 App。没有采用买断制，正是出于这个原因。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從手寫內容製作行程。製作和編輯行程"
-          }
-        }
-      }
-    },
-    "paywall.feature.ink" : {
-      "comment" : "機能の 1 行目",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handschrift (Stift, Marker, Radierer, Lasso)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handwriting (pen, marker, eraser, lasso)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escritura a mano (pluma, marcador, goma, lazo)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écriture manuscrite (stylo, feutre, gomme, lasso)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrittura a mano (penna, marker, gomma, lazo)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手書き（ペン・マーカー・消しゴム・投げなわ）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "손글씨(펜, 마커, 지우개, 올가미)"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escrita à mão (caneta, marcador, borracha, laço)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手写（钢笔、马克笔、橡皮擦、套索）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手寫（鋼筆、麥克筆、橡皮擦、套索）"
-          }
-        }
-      }
-    },
-    "paywall.feature.sync" : {
-      "comment" : "機能の 3 行目",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synchronisierung mit iPad und iPhone über iCloud"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sync with iPad and iPhone through iCloud"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronización con iPad y iPhone mediante iCloud"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synchronisation iCloud avec iPad et iPhone"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizzazione con iPad e iPhone tramite iCloud"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud で iPad・iPhone と同期"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud로 iPad, iPhone과 동기화"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronização com iPad e iPhone pelo iCloud"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 iCloud 与 iPad 和 iPhone 同步"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "透過 iCloud 與 iPad 和 iPhone 同步"
+            "value" : "訂閱費用用於支援新版 iOS 和持續改進 App。沒有採用買斷制，正是出於這個原因。"
           }
         }
       }
     },
     "paywall.intro" : {
-      "comment" : "購入のシートの最初の 1 文",
+      "comment" : "購入のシートの最初の 1 文。購読は iPad と iPhone の両方で使えるので、両方の名前を言う（1.8 までは iPad と Apple Pencil だけ）",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Planer, in dem Sie mit dem Apple Pencil frei schreiben können, direkt auf dem Kalender Ihres iPad."
+            "value" : "Ein Planer, in dem Sie mit Apple Pencil oder Finger frei schreiben können, direkt auf dem Kalender von iPad und iPhone."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A planner you can write in freely with Apple Pencil, right over the calendar on your iPad."
+            "value" : "A planner you can write in freely with Apple Pencil or a finger, right over the calendar on your iPad and iPhone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una agenda para escribir libremente con el Apple Pencil, directamente sobre el calendario del iPad."
+            "value" : "Una agenda para escribir libremente con el Apple Pencil o el dedo, directamente sobre el calendario del iPad y del iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un agenda où écrire librement avec l’Apple Pencil, directement sur le calendrier de l’iPad."
+            "value" : "Un agenda où écrire librement avec l’Apple Pencil ou le doigt, directement sur le calendrier de l’iPad et de l’iPhone."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un’agenda su cui scrivere liberamente con Apple Pencil, direttamente sul calendario di iPad."
+            "value" : "Un’agenda su cui scrivere liberamente con Apple Pencil o con il dito, direttamente sul calendario di iPad e iPhone."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPad のカレンダーの上に、Apple Pencil で自由に書ける手帳です。"
+            "value" : "iPad と iPhone のカレンダーの上に、Apple Pencil や指で自由に書ける手帳です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPad의 캘린더 위에 Apple Pencil로 자유롭게 쓸 수 있는 플래너예요."
+            "value" : "iPad와 iPhone의 캘린더 위에 Apple Pencil이나 손가락으로 자유롭게 쓸 수 있는 플래너예요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma agenda para escrever à vontade com o Apple Pencil, direto no calendário do iPad."
+            "value" : "Uma agenda para escrever à vontade com o Apple Pencil ou o dedo, direto no calendário do iPad e do iPhone."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这是一本手帐，可以用 Apple Pencil 在 iPad 的日历上自由书写。"
+            "value" : "这是一本手帐，可以用 Apple Pencil 或手指在 iPad 和 iPhone 的日历上自由书写。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這是一本手帳，可以用 Apple Pencil 在 iPad 的行事曆上自由書寫。"
+            "value" : "這是一本手帳，可以用 Apple Pencil 或手指在 iPad 和 iPhone 的行事曆上自由書寫。"
+          }
+        }
+      }
+    },
+    "paywall.keptLead" : {
+      "comment" : "お試しか購読が終わった人の最初の 1 文。この端末に手書きがある時だけ出る。1 文目が先（消えていない事を先に伝える）。読む人を責めない・約束をしない。本人が 2026-12-31 に見て決めた文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was Sie geschrieben haben, ist weiterhin da. Um weiterzuschreiben, wählen Sie bitte ein Abo."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your handwriting is still here. To go on writing, choose a subscription."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que ha escrito sigue aquí. Para seguir escribiendo, elija una suscripción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous avez écrit est toujours là. Pour continuer à écrire, choisissez un abonnement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che ha scritto è ancora qui. Per continuare a scrivere, scelga un abbonamento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書いた手書きは、このまま残っています。続きを書くには、購読をお選びください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쓴 손글씨는 그대로 남아 있어요. 이어서 쓰려면 구독을 선택해 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que você escreveu continua aqui. Para continuar escrevendo, escolha uma assinatura."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的手写内容仍然保留着。若要继续书写，请选择订阅。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的手寫內容仍然保留著。若要繼續書寫，請選擇訂閱。"
           }
         }
       }
@@ -23497,68 +23827,926 @@
         }
       }
     },
-    "paywall.revokedLead" : {
-      "comment" : "返金か取り消しの後の最初の 1 文",
+    "paywall.revokedKeptLead" : {
+      "comment" : "返金か取り消しの後の最初の 1 文。この端末に手書きがある時だけ出る。読む人を責めない",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ihr Kauf wurde erstattet oder widerrufen. Um die App wieder zu nutzen, abonnieren Sie."
+            "value" : "Ihr Kauf wurde erstattet oder widerrufen. Was Sie geschrieben haben, ist weiterhin da. Um weiterzuschreiben, wählen Sie bitte ein Abo."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your purchase was refunded or canceled. To use the app again, subscribe."
+            "value" : "Your purchase was refunded or canceled. Your handwriting is still here. To go on writing, choose a subscription."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Su compra se ha reembolsado o cancelado. Para volver a usar la app, suscríbase."
+            "value" : "Su compra se ha reembolsado o cancelado. Lo que ha escrito sigue aquí. Para seguir escribiendo, elija una suscripción."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre achat a été remboursé ou annulé. Pour utiliser de nouveau l’app, abonnez-vous."
+            "value" : "Votre achat a été remboursé ou annulé. Ce que vous avez écrit est toujours là. Pour continuer à écrire, choisissez un abonnement."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’acquisto è stato rimborsato o annullato. Per usare di nuovo l’app, si abboni."
+            "value" : "L’acquisto è stato rimborsato o annullato. Ciò che ha scritto è ancora qui. Per continuare a scrivere, scelga un abbonamento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "購入が返金または取り消されました。再び使うには購読してください。"
+            "value" : "購入が返金または取り消されました。書いた手書きは残っています。続きを書くには、購読をお選びください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "구입이 환불되었거나 취소되었어요. 다시 쓰려면 구독해 주세요."
+            "value" : "구입이 환불되었거나 취소되었어요. 쓴 손글씨는 그대로 남아 있어요. 이어서 쓰려면 구독을 선택해 주세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sua compra foi reembolsada ou cancelada. Para usar o app de novo, assine."
+            "value" : "Sua compra foi reembolsada ou cancelada. O que você escreveu continua aqui. Para continuar escrevendo, escolha uma assinatura."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的购买已被退款或取消。若要再次使用，请订阅。"
+            "value" : "你的购买已被退款或取消。你的手写内容仍然保留着。若要继续书写，请选择订阅。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的購買已退款或取消。若要再次使用，請訂閱。"
+            "value" : "你的購買已退款或取消。你的手寫內容仍然保留著。若要繼續書寫，請選擇訂閱。"
+          }
+        }
+      }
+    },
+    "paywall.revokedLead" : {
+      "comment" : "返金か取り消しの後の最初の 1 文（この端末に手書きが無い時）。見る・書き出すは今も使えるので「再び使うには」とは書かない",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr Kauf wurde erstattet oder widerrufen. Zum Schreiben, Radieren und Erstellen von Terminen ist ein Abo nötig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your purchase was refunded or canceled. Subscribe to write, erase or create events."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su compra se ha reembolsado o cancelado. Suscríbase para escribir, borrar o crear eventos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre achat a été remboursé ou annulé. Abonnez-vous pour écrire, effacer ou créer des évènements."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’acquisto è stato rimborsato o annullato. Si abboni per scrivere, cancellare o creare eventi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入が返金または取り消されました。書く・消す・予定を作るには購読が必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구입이 환불되었거나 취소되었어요. 쓰기, 지우기, 일정 만들기는 구독이 필요해요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua compra foi reembolsada ou cancelada. Assine para escrever, apagar ou criar eventos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的购买已被退款或取消。书写、擦除或创建日程需要订阅。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的購買已退款或取消。書寫、擦除或製作行程需要訂閱。"
+          }
+        }
+      }
+    },
+    "paywall.table.events" : {
+      "comment" : "できる事の表の 4 行目（無料 －・購読 ○）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine erstellen, ändern, löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create, edit and delete events"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear, editar y eliminar eventos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer, modifier, supprimer des évènements"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creare, modificare, eliminare eventi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定を作る・直す・消す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일정 만들기, 편집, 삭제"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar, editar e apagar eventos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建、编辑和删除日程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "製作、編輯和刪除行程"
+          }
+        }
+      }
+    },
+    "paywall.table.export" : {
+      "comment" : "できる事の表の 2 行目（無料 ○・購読 ○）。設定 › データ の「手書きを書き出す」（settings.data.export）と同じ語で",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handschrift exportieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export handwriting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar escritura a mano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporter l’écriture manuscrite"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportare la scrittura a mano"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手書きを書き出す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "손글씨 내보내기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar escrita à mão"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出手写内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出手寫內容"
+          }
+        }
+      }
+    },
+    "paywall.table.free" : {
+      "comment" : "できる事の表の、左の列の見出し（購読していない時）。表が入らない時の一覧では、無料でも使える事（見る・書き出す）の見出し。短く（40 pt まで）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratuit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무료"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grátis"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免費"
+          }
+        }
+      }
+    },
+    "paywall.table.list.paid" : {
+      "comment" : "字が大きい時や幅が狭い時に表の代わりに出る一覧の、2 つ目の見出し（1 つ目は「無料」= paywall.table.free）。この下に、購読（お試しも）で使える事（書く・予定・貼る）が並ぶ",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur mit Abo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only with a subscription"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo con la suscripción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement avec l’abonnement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo con l’abbonamento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購読だけ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구독 전용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente com a assinatura"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅限订阅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅限訂閱"
+          }
+        }
+      }
+    },
+    "paywall.table.note.trial" : {
+      "comment" : "できる事の表の左上の角（「無料」「購読」の見出しの左）の小さな字。試用できる人だけ。375 pt の iPhone で 1 行（200 pt まで）。表の「無料」の列と「14 日間無料」が別の事だと分かるように",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die kostenlose Testphase enthält alles."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The free trial includes everything."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prueba gratuita lo incluye todo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’essai gratuit comprend tout."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prova gratuita comprende tutto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お試し中は、すべて使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무료 체험에는 모든 기능이 포함돼요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O teste grátis inclui tudo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用期间可以使用全部功能。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免費試用期間可以使用全部功能。"
+          }
+        }
+      }
+    },
+    "paywall.table.paid" : {
+      "comment" : "できる事の表の、右の列の見出し（購読している時）。短く（70 pt まで。長いと、行の言葉が 2 行になって「購入する」のボタンが下がる）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscripción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonné"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbonato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購読"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구독"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assinatura"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訂閱"
+          }
+        }
+      }
+    },
+    "paywall.table.paste" : {
+      "comment" : "できる事の表の 5 行目（無料 －・購読 ○）。「貼る」はツールバーのボタン（toolbar.paste）と同じ語で",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos, PDFs, Textetiketten einfügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert photos, PDFs, text labels"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insertar fotos, PDF, etiquetas de texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insérer photos, PDF, étiquettes de texte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserire foto, PDF, etichette di testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真・PDF・文字の札を貼る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진, PDF, 텍스트 라벨 삽입"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserir fotos, PDFs, etiquetas de texto"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入照片、PDF 和文字标签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入照片、PDF 和文字標籤"
+          }
+        }
+      }
+    },
+    "paywall.table.see" : {
+      "comment" : "できる事の表の 1 行目（無料 ○・購読 ○）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine und Handschrift ansehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View events and handwriting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver eventos y escritura a mano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir évènements et écriture manuscrite"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedere eventi e scrittura a mano"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定と手書きを見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일정과 손글씨 보기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver eventos e escrita à mão"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看日程和手写内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢視行程和手寫內容"
+          }
+        }
+      }
+    },
+    "paywall.table.spoken.both" : {
+      "comment" : "できる事の表の 1 行の読み上げ（VoiceOver）。無料でも使える行。○ と － の印の代わりに、文で言う",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Kostenlos und mit Abo verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Available free and with a subscription"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Disponible gratis y con la suscripción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Disponible gratuitement et avec l’abonnement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Disponibile gratis e con l’abbonamento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。無料でも購読でも使えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. 무료로도, 구독해도 사용할 수 있어요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Disponível grátis e com a assinatura"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。免费和订阅都可以使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。免費和訂閱都可以使用"
+          }
+        }
+      }
+    },
+    "paywall.table.spoken.paid" : {
+      "comment" : "できる事の表の 1 行の読み上げ（VoiceOver）。購読（お試しも）で使える行。○ と － の印の代わりに、文で言う",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Kostenlos nicht verfügbar. Mit Abo verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Not available free. Available with a subscription"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. No disponible gratis. Disponible con la suscripción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Non disponible gratuitement. Disponible avec l’abonnement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Non disponibile gratis. Disponibile con l’abbonamento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。無料では使えません。購読で使えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. 무료로는 사용할 수 없어요. 구독하면 사용할 수 있어요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Não está disponível grátis. Está disponível com a assinatura"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。未订阅时不能使用。订阅后可以使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。未訂閱時不能使用。訂閱後可以使用"
+          }
+        }
+      }
+    },
+    "paywall.table.sync" : {
+      "comment" : "できる事の表の 3 行目（無料 ○・購読 ○）。1.8 の「iCloud で iPad・iPhone と同期」の代わり。無料でもほかの端末の手書きは届く。新しく書けないので、送る物は無い。375 pt の iPhone で 2 行まで、短い言語は 1 行",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Sync (gratis nur Empfang)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud sync (free: receive only)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar con iCloud (gratis: solo recibir)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchro iCloud (gratuit : réception seule)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizzazione iCloud (gratis: solo ricezione)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud で同期（無料は受信だけ）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 동기화(무료는 받기만)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronização iCloud (grátis: só receber)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 同步（免费仅接收）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 同步（免費僅接收）"
+          }
+        }
+      }
+    },
+    "paywall.table.write" : {
+      "comment" : "できる事の表の 3 行目（無料 －・購読 ○）。ペンや指で書く事と、消しゴムで消す事",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Hand schreiben und radieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write and erase by hand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir a mano y borrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrire à la main et effacer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivere a mano e cancellare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書く・消す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "손글씨 쓰기와 지우기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrever à mão e apagar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手写和擦除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手寫和擦除"
           }
         }
       }
@@ -23696,67 +24884,67 @@
       }
     },
     "paywall.trialIneligible" : {
-      "comment" : "試用の対象外の人の行",
+      "comment" : "試用の対象外の人の行。断る言い方にしない",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die kostenlose Testphase ist für Sie nicht verfügbar (eine Testphase pro Apple Account)."
+            "value" : "Die kostenlose Testphase ist einmal pro Apple Account verfügbar."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You cannot use the free trial (one trial per Apple Account)."
+            "value" : "The free trial is available once per Apple Account."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No puede usar la prueba gratuita (una prueba por cuenta de Apple)."
+            "value" : "La prueba gratuita está disponible una vez por cuenta de Apple."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous n’avez pas droit à l’essai gratuit (un seul essai par compte Apple)."
+            "value" : "L’essai gratuit est disponible une fois par compte Apple."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non può usare la prova gratuita (una prova per Apple Account)."
+            "value" : "La prova gratuita è disponibile una volta per Apple Account."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無料試用の対象外です（お試しは 1 つの Apple Account につき 1 回）。"
+            "value" : "無料のお試しは、1 つの Apple Account につき 1 回です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "무료 체험 대상이 아니에요(체험은 Apple 계정당 1회)."
+            "value" : "무료 체험은 Apple 계정당 1회 이용할 수 있어요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você não pode usar o teste grátis (um teste por Conta Apple)."
+            "value" : "O teste grátis está disponível uma vez por Conta Apple."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你不符合免费试用的条件（每个 Apple 账户限试用一次）。"
+            "value" : "每个 Apple 账户可免费试用一次。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你不符合免費試用的條件（每個 Apple 帳號限試用一次）。"
+            "value" : "每個 Apple 帳號可免費試用一次。"
           }
         }
       }
@@ -23894,67 +25082,67 @@
       }
     },
     "paywall.trialRest" : {
-      "comment" : "試用の行の続き。paywall.trialLead にそのまま続く（文の間に空白を置く言語は値の頭に空白を入れる）",
+      "comment" : "試用の行の続き。paywall.trialLead にそのまま続く（文の間に空白を置く言語は値の頭に空白を入れる）。店の説明（docs/store/<言語>/description.txt）と同じ文。Apple の決まりは「試用の終わる 24 時間前まで」",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Nach der Testphase wird das Abo automatisch kostenpflichtig. Wenn Sie während der Testphase kündigen, fallen keine Kosten an."
+            "value" : " Nach der Testphase wird das Abo automatisch kostenpflichtig. Wenn Sie mindestens 24 Stunden vor Ende der Testphase kündigen, fallen keine Kosten an."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " When the free trial ends, it automatically becomes paid. If you cancel during the free trial, you are not charged."
+            "value" : " When the free trial ends, it automatically becomes a paid subscription. If you cancel at least 24 hours before the free trial ends, you are not charged."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Al terminar la prueba, pasa a ser de pago automáticamente. Si cancela durante la prueba, no se le cobra nada."
+            "value" : " Al terminar, la prueba se convierte automáticamente en una suscripción de pago. Si cancela al menos 24 horas antes de que termine la prueba, no se le cobra nada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " À la fin de l’essai, l’abonnement devient automatiquement payant. Si vous résiliez pendant l’essai, rien ne vous est facturé."
+            "value" : " À la fin de l’essai, l’abonnement devient automatiquement payant. Si vous résiliez au moins 24 heures avant la fin de l’essai, rien ne vous est facturé."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Alla fine della prova diventa automaticamente a pagamento. Se disdice durante la prova, non paga nulla."
+            "value" : " Al termine, la prova diventa automaticamente un abbonamento a pagamento. Se disdice almeno 24 ore prima della fine della prova, non paga nulla."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "試用期間が終わると自動的に有料になります。試用中に解約すれば料金はかかりません。"
+            "value" : "試用期間が終わると自動的に有料になります。お試しの終わる 24 時間前までに解約すれば、料金はかかりません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " 체험 기간이 끝나면 자동으로 유료가 돼요. 체험 중에 해지하면 요금이 청구되지 않아요."
+            "value" : " 체험 기간이 끝나면 자동으로 유료 구독으로 전환돼요. 체험이 끝나기 최소 24시간 전까지 해지하면 요금이 청구되지 않아요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Quando o teste termina, passa a ser pago automaticamente. Se cancelar durante o teste, nada será cobrado."
+            "value" : " Quando o teste termina, ele se torna automaticamente uma assinatura paga. Se cancelar pelo menos 24 horas antes do fim do teste, nada será cobrado."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "试用期结束后将自动转为付费。在试用期间取消不会收费。"
+            "value" : "试用期结束后将自动转为付费订阅。如在试用期结束前至少 24 小时取消，则不会收费。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "試用期結束後將自動轉為付費。在試用期間取消不會收費。"
+            "value" : "試用期結束後將自動轉為付費訂閱。如在試用期結束前至少 24 小時取消，則不會收費。"
           }
         }
       }
@@ -31676,7 +32864,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如需取消，請前往裝置上的%@。取消後，仍可使用到期間結束。"
+            "value" : "如需取消，請前往裝置上的%@。取消後，仍可使用到目前期間結束。"
           }
         }
       }
@@ -31820,61 +33008,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kündigen können Sie auf Ihrem Gerät unter %@. Nach der Kündigung können Sie die App bis zum Ende des Zeitraums nutzen. Wenn Sie während der Testphase kündigen, fallen keine Kosten an."
+            "value" : "Kündigen können Sie auf Ihrem Gerät unter %@. Nach der Kündigung können Sie die App bis zum Ende des Zeitraums nutzen. Wenn Sie mindestens 24 Stunden vor Ende der Testphase kündigen, fallen keine Kosten an."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To cancel, go to %@ on your device. After you cancel, you can keep using the app until the end of the period. If you cancel during the free trial, you are not charged."
+            "value" : "To cancel, go to %@ on your device. After you cancel, you can keep using the app until the end of the period. If you cancel at least 24 hours before the free trial ends, you are not charged."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para cancelar, vaya a %@ en su dispositivo. Tras cancelar, puede usar la app hasta el final del periodo. Si cancela durante la prueba, no se le cobra nada."
+            "value" : "Para cancelar, vaya a %@ en su dispositivo. Tras cancelar, puede usar la app hasta el final del periodo. Si cancela al menos 24 horas antes de que termine la prueba, no se le cobra nada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour résilier, allez dans %@ sur votre appareil. Après la résiliation, vous pouvez utiliser l’app jusqu’à la fin de la période. Si vous résiliez pendant l’essai, rien ne vous est facturé."
+            "value" : "Pour résilier, allez dans %@ sur votre appareil. Après la résiliation, vous pouvez utiliser l’app jusqu’à la fin de la période. Si vous résiliez au moins 24 heures avant la fin de l’essai, rien ne vous est facturé."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per disdire, vada in %@ sul dispositivo. Dopo la disdetta, può usare l’app fino alla fine del periodo. Se disdice durante la prova, non paga nulla."
+            "value" : "Per disdire, vada in %@ sul dispositivo. Dopo la disdetta, può usare l’app fino alla fine del periodo. Se disdice almeno 24 ore prima della fine della prova, non paga nulla."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解約は端末の%@から。解約しても期間の終わりまで使えます。試用中に解約すれば料金はかかりません。"
+            "value" : "解約は端末の%@から。解約しても期間の終わりまで使えます。お試しの終わる 24 時間前までに解約すれば、料金はかかりません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "해지는 기기의 %@에서 할 수 있어요. 해지해도 기간이 끝날 때까지 쓸 수 있어요. 체험 중에 해지하면 요금이 청구되지 않아요."
+            "value" : "해지는 기기의 %@에서 할 수 있어요. 해지해도 기간이 끝날 때까지 쓸 수 있어요. 체험이 끝나기 최소 24시간 전까지 해지하면 요금이 청구되지 않아요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para cancelar, acesse %@ no seu dispositivo. Depois de cancelar, você pode usar o app até o fim do período. Se cancelar durante o teste, nada será cobrado."
+            "value" : "Para cancelar, acesse %@ no seu dispositivo. Depois de cancelar, você pode usar o app até o fim do período. Se cancelar pelo menos 24 horas antes do fim do teste, nada será cobrado."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如需取消，请前往设备上的%@。取消后，你仍可使用到当前周期结束。在试用期间取消不会收费。"
+            "value" : "如需取消，请前往设备上的%@。取消后，你仍可使用到当前周期结束。如在试用期结束前至少 24 小时取消，则不会收费。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如需取消，請前往裝置上的%@。取消後，仍可使用到期間結束。在試用期間取消不會收費。"
+            "value" : "如需取消，請前往裝置上的%@。取消後，仍可使用到目前期間結束。如在試用期結束前至少 24 小時取消，則不會收費。"
           }
         }
       }
@@ -32337,6 +33525,204 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "免費試用 %@ 天"
+          }
+        }
+      }
+    },
+    "settings.startHour.auto" : {
+      "comment" : "設定 › 表示開始時刻 の選び（1.9）。時刻を決めず、1.8 までと同じ所で開く。チェックの付く行で、下に 0:00〜12:00 が並ぶ。settings.weekStart.auto（自動（%@））の括弧の前と同じ語。英語 Automatic",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatico"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動"
+          }
+        }
+      }
+    },
+    "settings.startHour.footer" : {
+      "comment" : "設定 › 表示開始時刻 の説明（1.9）。変わるのは開いた時に見える所だけで、紙も手書きも動かず、消えない。「メモ」は日のページの右の列の見出し（paper.memo と同じ語と引用符）。「指でも書く」（settings.input.allowFinger と同じ語）がオンの間は、指 1 本では線が書けてしまうので 2 本の指で引く。iPhone は初めからオン。▲ は紙の上の端に出る小さな三角の印で、どの言語でもこの字のまま。▲ は貼った写真・PDF・文字の札でも出る。端末ごとの設定（iCloud で同期しない）。最後の 2 文は settings.memoPaper.footer・settings.hand.footer と同じ言い方",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wochen- und Tagesseiten werden so geöffnet, dass die gewählte Uhrzeit ganz oben steht. Ziehen Sie das Papier mit dem Finger nach unten (mit zwei Fingern, wenn „Fingereingabe“ aktiviert ist), um frühere Stunden und den oberen Teil von „Notizen“ auf der Tagesseite zu sehen. Ein ▲ am oberen Rand bedeutet, dass es weiter oben Termine, Handschrift oder eingefügte Elemente gibt. Das Papier und Ihre Handschrift bleiben an ihrem Platz. Diese Einstellung gilt pro Gerät."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Week and day pages open with the time you choose at the top. Pull the paper down with your finger (two fingers while “Use Finger” is on) to see earlier hours and the top of the day page’s Notes. A ▲ at the top edge means there are events, handwriting or inserted items up there. The paper and your handwriting stay where they are. This setting is per device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las páginas de la semana y del día se abren con la hora elegida en la parte superior. Deslice el papel hacia abajo con el dedo (con dos dedos si “Usar el dedo” está activado) para ver las horas anteriores y la parte de arriba de Notas en la página del día. Un ▲ en el borde superior indica que más arriba hay eventos, escritura a mano o elementos insertados. El papel y su escritura a mano no cambian de lugar. Este ajuste es propio de cada dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pages de la semaine et du jour s’ouvrent avec l’heure choisie tout en haut. Faites glisser le papier vers le bas avec le doigt (avec deux doigts quand « Écrire au doigt » est activé) pour voir les heures précédentes et le haut des Notes de la page du jour. Un ▲ au bord supérieur indique qu’il y a des évènements, de l’écriture manuscrite ou des éléments insérés plus haut. Le papier et votre écriture manuscrite restent à leur place. Ce réglage est propre à chaque appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pagine della settimana e del giorno si aprono con l’ora scelta in alto. Trascini la carta verso il basso con un dito (con due dita se “Scrivi con il dito” è attivo) per vedere le ore precedenti e la parte alta di Note nella pagina del giorno. Un ▲ sul bordo superiore indica che più in alto ci sono eventi, scrittura a mano o elementi inseriti. La carta e la Sua scrittura a mano restano al loro posto. Questa impostazione vale per ogni singolo dispositivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "週と日のページを開いたとき、選んだ時刻が一番上に来ます。それより前の時刻と、日のページの「メモ」の上の方は、紙を指で下へ引くと見えます（「指でも書く」がオンのときは 2 本の指で）。そこに予定や手書き、貼った写真などがあるときは、上の端に ▲ が出ます。紙と手書きの場所は変わりません。この設定は端末ごとです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주 페이지와 일 페이지를 열면 선택한 시간이 맨 위에 와요. 그보다 이른 시간과 일 페이지 ‘메모’의 위쪽은 종이를 손가락으로 아래로 당기면 보여요(‘손가락으로 쓰기’가 켜져 있으면 두 손가락으로). 그곳에 일정이나 손글씨, 삽입한 사진 등이 있으면 위쪽 가장자리에 ▲가 나타나요. 종이와 손글씨의 위치는 그대로예요. 이 설정은 기기마다 따로 저장해요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As páginas da semana e do dia abrem com o horário escolhido no topo. Puxe o papel para baixo com o dedo (com dois dedos quando “Usar o dedo” estiver ativado) para ver os horários anteriores e a parte de cima de Notas na página do dia. Um ▲ na borda superior indica que há eventos, escrita à mão ou itens inseridos mais acima. O papel e sua escrita à mão ficam no mesmo lugar. Este ajuste é de cada dispositivo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开周页面或日页面时，所选的时间会显示在最上方。用手指将纸向下拉（“用手指书写”打开时用双指），可以看到更早的时间和日页面“备忘”的上部。如果那里有日程、手写内容或插入的照片等，上边缘会出现 ▲。纸和手写内容的位置不会改变。此设置按设备分别保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開週頁面或日頁面時，所選的時間會顯示在最上方。用手指將紙向下拉（「用手指書寫」開啟時用兩指），可以看到更早的時間和日頁面「備忘」的上半部。如果那裡有行程、手寫內容或插入的照片等，上緣會出現 ▲。紙和手寫內容的位置不會改變。此設定依裝置分別儲存。"
+          }
+        }
+      }
+    },
+    "settings.startHour.title" : {
+      "comment" : "設定の行の名前（1.9）。「利き手」のすぐ下の行で、押すと自動・0:00〜12:00 から選ぶ画面になる（その画面の題も同じ字）。週と日のページを開いた時に、画面の一番上に来る時刻。右に今の値（6:00 など）が付くので「○ は 6:00 に始まる」と読める形でよい。英語 Day Starts At（Week Starts On と同じ形）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag beginnt um"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day Starts At"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio del día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début de la journée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inizio della giornata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示開始時刻"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하루 시작 시간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Início do dia"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一天的开始时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一天的開始時間"
           }
         }
       }
@@ -35450,7 +36836,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Verbindung zum App Store. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut"
+            "value" : "App Store nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut"
           }
         },
         "en" : {
@@ -39267,6 +40653,204 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅檢視。書寫、擦除或製作行程需要訂閱"
+          }
+        }
+      }
+    },
+    "toast.readOnly.kept" : {
+      "comment" : "トースト。お試しか購読が終わった人（返金・取り消しも）が、書く・消すなどをもう一度しようとした時。この端末に手書きがある時だけ",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was Sie geschrieben haben, ist weiterhin da. Um weiterzuschreiben, wählen Sie bitte ein Abo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your handwriting is still here. To go on writing, choose a subscription"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que ha escrito sigue aquí. Para seguir escribiendo, elija una suscripción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous avez écrit est toujours là. Pour continuer à écrire, choisissez un abonnement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che ha scritto è ancora qui. Per continuare a scrivere, scelga un abbonamento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書いた手書きは残っています。続きを書くには購読が必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쓴 손글씨는 그대로 남아 있어요. 이어서 쓰려면 구독을 선택해 주세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que você escreveu continua aqui. Para continuar escrevendo, escolha uma assinatura"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的手写内容仍然保留着。若要继续书写，请选择订阅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的手寫內容仍然保留著。若要繼續書寫，請選擇訂閱"
+          }
+        }
+      }
+    },
+    "toast.readOnly.trial.one" : {
+      "comment" : "トースト。まだ無料で試せる人が、書く・消すなどをもう一度しようとした時。%@ は日数（14）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den ersten Tag (%@) können Sie kostenlos testen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can try it free for the first %@ day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede probarla gratis el primer día (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez l’essayer gratuitement le premier jour (%@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Può provarla gratis per il primo giorno (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初の %@ 日間は無料で使えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "처음 %@일은 무료로 쓸 수 있어요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode testar grátis no primeiro dia (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前 %@ 天可以免费使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前 %@ 天可以免費使用"
+          }
+        }
+      }
+    },
+    "toast.readOnly.trial.other" : {
+      "comment" : "トースト。まだ無料で試せる人が、書く・消すなどをもう一度しようとした時。%@ は日数（14）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ersten %@ Tage können Sie kostenlos testen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can try it free for the first %@ days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede probarla gratis los primeros %@ días"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez l’essayer gratuitement les %@ premiers jours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Può provarla gratis per i primi %@ giorni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初の %@ 日間は無料で使えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "처음 %@일은 무료로 쓸 수 있어요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode testar grátis nos primeiros %@ dias"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前 %@ 天可以免费使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前 %@ 天可以免費使用"
           }
         }
       }

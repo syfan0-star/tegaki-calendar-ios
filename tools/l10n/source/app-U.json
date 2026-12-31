@@ -786,6 +786,29 @@
         "購読"
       ]
     },
+    "notice.readOnly.trial": {
+      "ja": "14 日間無料で試す",
+      "target": "app",
+      "comment": "その案内のボタン。まだ無料で試せる人。購入のシートが開く。小さいボタンなので短く、幅 320 pt でも 1 行に。日数（ProductIDs.trialDays）は字で書く: de・es・fr・it・pt-BR は日数を入れると「無料」が入らないので、「無料」の方を残す（日数はトーストと購入のシートに出る）",
+      "where": [
+        "Store/ReadOnlyReader.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "購読"
+      ]
+    },
+    "notice.readOnly.details": {
+      "ja": "詳しく",
+      "target": "app",
+      "comment": "その案内のボタン。お支払いに問題がある時。購入のシート（直し方が出る）が開く。「購読する」とは書かない",
+      "where": [
+        "Store/ReadOnlyReader.swift"
+      ],
+      "was": [],
+      "args": []
+    },
     "notice.readOnly.text": {
       "ja": "閲覧専用です。手書きと予定の作成は購読すると使えます。",
       "target": "app",
@@ -802,6 +825,33 @@
         "手書き",
         "予定",
         "購読"
+      ]
+    },
+    "notice.readOnly.free": {
+      "ja": "閲覧専用です。見る・書き出すは今のまま使えます。",
+      "target": "app",
+      "comment": "iPhone の見出しの下の 1 行の案内（2 行まで）。購読していない時。できる事を先に言う（見る事まで有料と読まれないように）",
+      "where": [
+        "Store/ReadOnlyReader.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "閲覧専用",
+        "書き出す"
+      ]
+    },
+    "notice.readOnly.unchecked": {
+      "ja": "閲覧専用です。購入の状態を確認できていません。",
+      "target": "app",
+      "comment": "iPhone の見出しの下の 1 行の案内（2 行まで）とトースト。App Store に確かめられていない時（購読中の人かもしれないので、購読を勧めない）。ボタンは「再読み込み」",
+      "where": [
+        "Store/ReadOnlyReader.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "閲覧専用"
       ]
     },
     "settings.calendar.a11y.hidden": {
@@ -2128,7 +2178,7 @@
       ]
     },
     "settings.purchase.footer.trial": {
-      "ja": "解約は端末の%@から。解約しても期間の終わりまで使えます。試用中に解約すれば料金はかかりません。",
+      "ja": "解約は端末の%@から。解約しても期間の終わりまで使えます。お試しの終わる 24 時間前までに解約すれば、料金はかかりません。",
       "target": "app",
       "comment": "購入の節の説明（試用中）。%@ は iOS の画面の道順（kit.plan.cancelPath）。前半は settings.purchase.footer.cancel と同じ文に",
       "where": [
@@ -2986,6 +3036,50 @@
         "予定"
       ]
     },
+    "toast.readOnly.trial.one": {
+      "ja": "最初の %@ 日間は無料で使えます",
+      "target": "app",
+      "comment": "トースト。まだ無料で試せる人が、書く・消すなどをもう一度しようとした時。%@ は日数（14）",
+      "where": [
+        "Store/ReadOnlyReader.swift"
+      ],
+      "was": [],
+      "args": [
+        "日数"
+      ],
+      "glossary": [
+        "購読"
+      ]
+    },
+    "toast.readOnly.trial.other": {
+      "ja": "最初の %@ 日間は無料で使えます",
+      "target": "app",
+      "comment": "トースト。まだ無料で試せる人が、書く・消すなどをもう一度しようとした時。%@ は日数（14）",
+      "where": [
+        "Store/ReadOnlyReader.swift"
+      ],
+      "was": [],
+      "args": [
+        "日数"
+      ],
+      "glossary": [
+        "購読"
+      ]
+    },
+    "toast.readOnly.kept": {
+      "ja": "書いた手書きは残っています。続きを書くには購読が必要です",
+      "target": "app",
+      "comment": "トースト。お試しか購読が終わった人（返金・取り消しも）が、書く・消すなどをもう一度しようとした時。この端末に手書きがある時だけ",
+      "where": [
+        "Store/ReadOnlyReader.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "手書き",
+        "購読"
+      ]
+    },
     "toast.strokeBudget.full": {
       "ja": "このページはいっぱいです（線 %@ 本）。線を消すと、また書けます。",
       "target": "app",
@@ -3141,6 +3235,47 @@
       "glossary": [
         "週の始まり",
         "手書き"
+      ]
+    },
+    "settings.startHour.title": {
+      "ja": "表示開始時刻",
+      "target": "app",
+      "comment": "設定の行の名前（1.9）。「利き手」のすぐ下の行で、押すと自動・0:00〜12:00 から選ぶ画面になる（その画面の題も同じ字）。週と日のページを開いた時に、画面の一番上に来る時刻。右に今の値（6:00 など）が付くので「○ は 6:00 に始まる」と読める形でよい。英語 Day Starts At（Week Starts On と同じ形）",
+      "where": [
+        "Views/StartHourSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "settings.startHour.auto": {
+      "ja": "自動",
+      "target": "app",
+      "comment": "設定 › 表示開始時刻 の選び（1.9）。時刻を決めず、1.8 までと同じ所で開く。チェックの付く行で、下に 0:00〜12:00 が並ぶ。settings.weekStart.auto（自動（%@））の括弧の前と同じ語。英語 Automatic",
+      "where": [
+        "Views/StartHourSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": []
+    },
+    "settings.startHour.footer": {
+      "ja": "週と日のページを開いたとき、選んだ時刻が一番上に来ます。それより前の時刻と、日のページの「メモ」の上の方は、紙を指で下へ引くと見えます（「指でも書く」がオンのときは 2 本の指で）。そこに予定や手書き、貼った写真などがあるときは、上の端に ▲ が出ます。紙と手書きの場所は変わりません。この設定は端末ごとです。",
+      "target": "app",
+      "comment": "設定 › 表示開始時刻 の説明（1.9）。変わるのは開いた時に見える所だけで、紙も手書きも動かず、消えない。「メモ」は日のページの右の列の見出し（paper.memo と同じ語と引用符）。「指でも書く」（settings.input.allowFinger と同じ語）がオンの間は、指 1 本では線が書けてしまうので 2 本の指で引く。iPhone は初めからオン。▲ は紙の上の端に出る小さな三角の印で、どの言語でもこの字のまま。▲ は貼った写真・PDF・文字の札でも出る。端末ごとの設定（iCloud で同期しない）。最後の 2 文は settings.memoPaper.footer・settings.hand.footer と同じ言い方",
+      "where": [
+        "Views/StartHourSettingsSection.swift"
+      ],
+      "was": [],
+      "args": [],
+      "glossary": [
+        "メモ",
+        "指でも書く",
+        "予定",
+        "手書き",
+        "紙",
+        "日のページ",
+        "週のページ"
       ]
     }
   }

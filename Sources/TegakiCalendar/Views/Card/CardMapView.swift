@@ -9,7 +9,8 @@ import UIKit
 ///   permission.
 /// - A place with text but no coordinates is turned into coordinates when the card opens (`CardGeocoder`: memory only, never
 ///   saved). With no network or no answer the map is not shown and 「マップで開く」 stays (it searches by the text); after a
-///   failure of the network it is asked again when the card opens again or the network is back (`CardMapLoader`).
+///   failure of the network it is asked again when the card opens again or the network is back (`CardMapLoader`). Since the version
+///   after 1.8 a map is shown only for an answer that has the typed words in it (`CardPlaceRule`): no map rather than a wrong one.
 /// - Screenshot mode draws a sample map (no network, `sample`).
 /// - Showing the map sends the place's text or coordinates to Apple's map service (not to the developer; the privacy
 ///   policy's line, §7.5).

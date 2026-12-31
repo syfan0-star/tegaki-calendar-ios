@@ -89,7 +89,7 @@ final class SettingsScreenTests: XCTestCase {
         let trial = SettingsScreen.purchaseFooter(trialMonthly)
         XCTAssertTrue(trial.contains(PlanText.cancelPath), trial)
         XCTAssertTrue(trial.hasPrefix(active), trial)
-        XCTAssertTrue(trial.hasSuffix("試用中に解約すれば料金はかかりません。"), trial)
+        XCTAssertTrue(trial.hasSuffix("お試しの終わる 24 時間前までに解約すれば、料金はかかりません。"), trial)
         XCTAssertEqual(SettingsScreen.purchaseFooter(cancelledTrial), trial)
 
         let grace = SettingsScreen.purchaseFooter(graceYearly)
@@ -105,7 +105,7 @@ final class SettingsScreenTests: XCTestCase {
             XCTAssertTrue(text.hasSuffix("新しく書く・消す・動かす、予定の作成・編集、Web 版からの取り込みは購読すると使えます。"), text)
         }
         XCTAssertTrue(SettingsScreen.purchaseFooter(.readOnly(.billingRetry)).contains(PlanText.paymentPath))
-        XCTAssertTrue(SettingsScreen.purchaseFooter(.readOnly(.unknown)).contains("回線が戻ると自動で確認します"))
+        XCTAssertTrue(SettingsScreen.purchaseFooter(.readOnly(.unknown)).contains("アプリを開き直すと、もう一度確認します。"))
     }
 
     func testPlanIsProblemAndFailure() {
@@ -118,6 +118,7 @@ final class SettingsScreenTests: XCTestCase {
             XCTAssertFalse(SettingsScreen.planIsProblem(.readOnly(reason)), "\(reason)")
         }
         XCTAssertTrue(SettingsScreen.isFailure(.failed(StoreStrings.offline)))
+        XCTAssertTrue(SettingsScreen.isFailure(.unanswered))
         XCTAssertFalse(SettingsScreen.isFailure(.restored))
         XCTAssertFalse(SettingsScreen.isFailure(.nothingToRestore))
     }

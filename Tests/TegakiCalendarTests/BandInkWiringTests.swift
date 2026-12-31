@@ -79,15 +79,16 @@ final class BandInkWiringTests: XCTestCase {
         XCTAssertEqual(try body(of: "private var bandRestoreAsk: (() -> Void)? {", in: code),
                        " guard bandRestore.has(on: bandRestorePage, laneCount: ownBandLanes) else { return nil } return { showSettings = false "
                        + "Task { @MainActor in try? await Task.sleep(for: .seconds(Self.sheetGap)) askBandRestore() } } }")
-        XCTAssertEqual(count("openPages: { paths.openPages }", in: code), 1)
+        XCTAssertEqual(count("openPages: { reliefWithoutTapsDot(paths.openPages) }", in: code), 1)
         XCTAssertTrue(try body(of: "private func reliefDayContents(_ days: Set<DayKey>, joined: Bool) -> [DayKey: DaySpokenContents] {", in: code)
             .contains("openPages: paths.openPages,"))
         XCTAssertEqual(count(".inRelief(reliefStyle(joined: paths.path != .onePage)) .bandInk(bandInkHost)", in: code), 1)
         // The writing hand opens nothing from the band (§3.2, §3.11).
         XCTAssertTrue(try body(of: "private var bandInkHost: BandInkHost? {", in: code)
-            .contains("pencil: BandPencil(writes: { [pencilRecency] in pencilRecency.pencilWrites(within: $0) }, handTapped: { [pencilRecency] in pencilRecency.tapIsTheWritingHands }, handDoubleTapped: { [pencilRecency] in pencilRecency.doubleTapIsTheWritingHands }, twoStrokes: { [pencilRecency] in pencilRecency.tapIsOneOfTwoStrokes })"))
+            .contains("pencil: BandPencil(writes: { [pencilRecency] in pencilRecency.pencilWrites(within: $0) }, handTapped: { [pencilRecency] in pencilRecency.tapIsTheWritingHands }, handDoubleTapped: { [pencilRecency] in pencilRecency.doubleTapIsTheWritingHands }, twoStrokes: { [pencilRecency] in pencilRecency.tapIsOneOfTwoStrokes }, tappedAgain: { [pencilRecency] in pencilRecency.tappedAgain }, whenNoStrokeFollows: { [pencilRecency] in pencilRecency.whenNoStrokeFollows($0) }, tapped: { [pencilRecency] in pencilRecency.uptime() - pencilRecency.tapsBegan.time }, marks: { [pencilRecency] in pencilRecency.marks(ofTapAt: $0, zoom: $1, taps: $2) }), tapWaits: tapWaitsForAStroke)"))
         XCTAssertTrue(try body(of: "private func reliefOpenBar(_ eventId: String) {", in: code)
-            .hasPrefix(" guard !pencilRecency.pencilWrites(within: ReliefNumbers.pencilQuiet), !eventDrag.tap(on: eventId) else { return }"))
+            .hasPrefix(" guard !pencilRecency.pencilWrites(within: ReliefNumbers.pencilQuiet), !eventDrag.tap(on: eventId) else { return paths.bandInk.takeTapsDot() }"),
+                      "nothing opens, and the tap's dot goes all the same")
     }
 
     /// The screenshot procedure: the writable row with `--screenshot-relief on` only, its sample handwriting with `--screenshot-band-ink`.

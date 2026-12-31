@@ -164,6 +164,14 @@
 # from 00-span by at most 17 of 255 levels, `before` has some names, lines and strokes 1 px aside; not measured at 1320 px).
 # A photo that is missing or cut off fails its job now, after the upload (0r-142): until 1.7 it was a warning in a green job, which
 # `gh run rerun --failed` does not take again.
+#
+# 1.9: three things seen in 1.8's photos (run 52901310955). (1) The year ended in the numbers of the 31st, because the demo's four
+# all-day events of the 16th made that row taller: every launch with the store's ink passes `--screenshot-store-whole-year` (on the year two of
+# the four stay, the other pages keep them all; ScreenshotMode.swift, ScreenshotModeWholeYearTests). (2) Now and then the simulator draws the camera into a photo, on the Duo a
+# black disc right of the paper, on the 6.9-inch iPhone the Dynamic Island. Such a photo is bad: the Duo's is taken again at once
+# (`photo`, tools/duo/shot_checks.py `camera`; still there after 3 retakes, that take is not kept), the iPhone's once 3 s later (tools/ci/island.sh,
+# as in build.yml), and a photo kept with it fails its job ("check"; "All 14 photos are there"). (3) That disc is no handwriting
+# (tools/shots/ink_check.swift): it made the photo with the disc the fuller one, which was kept.
 name: store-shots
 
 on:
@@ -440,6 +448,9 @@ jobs:
             es_MX) STATUS_TEXT="9:41 a.m." ;;
             *) STATUS_TEXT="" ;;
           esac
+          # 1.9 (the head of this file): the iPhone's photo with the Dynamic Island in it is taken once more after 3 s, as in build.yml.
+          . tools/ci/island.sh
+          island_setup shots-island || true
           shoot() {  # shoot <page> [<file tag> <more arguments>…]: one photo; a failure only loses this one file
             local PAGE="$1" TAG="${2:-$1}"
             shift; [ $# -gt 0 ] && shift
@@ -447,7 +458,7 @@ jobs:
             sleep 1
             # ${@+"$@"}: no more arguments is not an unbound variable under set -u in bash 3.2.
             xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page "$PAGE" \
-              --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-relief on ${@+"$@"} \
+              --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-store-whole-year --screenshot-relief on ${@+"$@"} \
               -AppleLanguages "($SET_LANGUAGE)" -AppleLocale "$SET_LOCALE" || { echo "::warning::launch failed ($ID, $TAG)"; return 0; }
             sleep 9
             # `grep` without -q reads the whole list (docs/M7C.md, S1 の残り, decision 8): with -q it stops at the first match,
@@ -456,6 +467,7 @@ jobs:
             # none in the prototype's span-shots, removed in S6, which read the whole list). An app not in the list, or no list, still warns.
             xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep tegakicalendar > /dev/null || echo "::warning::The app is not running after 9 s ($ID, $TAG)"
             xcrun simctl io "$UDID" screenshot "shots/$ID-portrait-$TAG.png" || echo "::warning::screenshot failed ($ID, $TAG)"
+            island_shot "$UDID" "shots/$ID-portrait-$TAG.png" "$ID-portrait-$TAG.png" || true
           }
           # device-id | exact first choice | prefix fallbacks (in order). As in build.yml, on "iPad Air 13-inch"
           # the pixels are still accepted; on "iPhone 17 Pro" they are 6.3-inch and the next step warns.
@@ -534,6 +546,7 @@ jobs:
             xcrun simctl launch "$UDID" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page month --screenshot-relief on || true
             sleep 120
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+            island_device "$ID" || true
             for ROUND in first retake; do   # the retake is the file that is kept (see the head of this file)
               for PAGE in month week day year span; do
                 # 1.4.3 (docs/R1_4_3_CONTRACT.md §12.6, 0g-39): the month and the year on the joined path, the overview with
@@ -557,6 +570,7 @@ jobs:
               PIXELS="$(sips -g pixelWidth -g pixelHeight "shots/$ID-portrait-month.png" 2>/dev/null | awk '/pixel(Width|Height)/ { printf "%s%s", (n++ ? "x" : ""), $2 }' || true)"
               echo "iphone69 pixels: ${PIXELS:-no photo} ($ID-portrait-month.png)" >> shots/env.txt || true
             fi
+            island_count "$ID" || true
             xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
             xcrun simctl shutdown "$UDID" || true
           done
@@ -705,6 +719,15 @@ jobs:
           print("photos: %d of 14" % (14 - len(missing)))
           sys.exit(1 if missing else 0)
           EOF
+          # 1.9: a photo kept with the Dynamic Island in it is bad too (island_check ends with 3; not built, nothing is looked at).
+          BAD=0
+          for PHOTO in shots/iphone69-portrait-*.png; do
+            [ -x "$RUNNER_TEMP/island_check" ] || { echo "::warning::tools/ci/island_check.swift was not built: look at the iPhone's photos for the Dynamic Island."; break; }
+            RC=0
+            "$RUNNER_TEMP/island_check" "$PHOTO" || RC=$?
+            if [ "$RC" = 3 ]; then echo "::error::$PHOTO has the Dynamic Island in it: run this job again."; BAD=1; fi
+          done
+          exit "$BAD"
 
   # 1.4 D2 (docs/M7D_CONTRACT.md §7.1, §3.8, §3.10; the head of this file): the iPhone Duo's App Store photos, the outer
   # screen in portrait, in four jobs of three sets (at most four at once). Each set: the Duo in the set's language and
@@ -940,6 +963,9 @@ jobs:
           set -euo pipefail
           python3 -I tools/duo/shot_checks.py --self-test
           python3 -I tools/shots/duo_store.py --self-test
+          # 1.9: and the handwriting check's own, when the background step above has built it (else its place stays unproven, with a warning).
+          if [ -x "$RUNNER_TEMP/ink_check.build/ink_check" ]; then "$RUNNER_TEMP/ink_check.build/ink_check" --self-test
+          else echo "::warning::tools/shots/ink_check.swift is not built yet; its self-test is not run."; fi
 
       # Best effort for each photo (a launch or a photo that fails loses that one, and the final check names it); the step
       # fails when the app is not built, the Duo does not boot (a set whose boot fails loses its five photos, the others
@@ -1041,7 +1067,8 @@ jobs:
           }
           # photo <file>: the outer screen's photo; a black (or unreadable) one is taken again 30 s later, three times at
           # most (§3.8; duo-shots' photo). A display simctl cannot choose fails alike every time: an error, no retake. 1 when
-          # there is no photo, or it is still black.
+          # there is no photo, or it is still black. 1.9 (the head of this file): one with the camera's black disc is taken again 5 s
+          # later, within the same four takes; when the last has it too there is no photo, so decide takes the page again.
           photo() {
             local FILE="$1" TAKE RC ERR
             for TAKE in 1 2 3 4; do
@@ -1063,7 +1090,19 @@ jobs:
               RC=0
               python3 -I tools/duo/shot_checks.py black "$FILE" > /dev/null || RC=$?
               if [ "$RC" = 1 ]; then
-                [ "$TAKE" = 1 ] || echo "${FILE#"$RAW"/}: not black at take $TAKE"
+                RC=0
+                python3 -I tools/duo/shot_checks.py camera "$FILE" > /dev/null || RC=$?
+                if [ "$RC" = 0 ]; then
+                  echo "${FILE#"$RAW"/}: the camera's black disc at take $TAKE"
+                  if [ "$TAKE" = 4 ]; then
+                    echo "::warning::${FILE#"$RAW"/} still has the camera's black disc after three retakes; that take is not kept."
+                    rm -f "$FILE"
+                    return 1
+                  fi
+                  sleep 5
+                  continue
+                fi
+                [ "$TAKE" = 1 ] || echo "${FILE#"$RAW"/}: not black and without the camera's disc at take $TAKE"
                 return 0
               fi
               echo "${FILE#"$RAW"/}: black or unreadable at take $TAKE (§3.8)"
@@ -1084,7 +1123,7 @@ jobs:
             sleep 1
             # ${@+"$@"}: no more arguments is not an unbound variable under set -u in bash 3.2.
             if ! xcrun simctl launch "$DUO" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page "$PAGE" \
-                --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-pencil-phone --screenshot-relief on ${@+"$@"} \
+                --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-store-whole-year --screenshot-pencil-phone --screenshot-relief on ${@+"$@"} \
                 -AppleLanguages "($SET_LANGUAGE)" -AppleLocale "$SET_LOCALE" > /dev/null; then
               echo "::warning::launch failed (${FILE#"$RAW"/})"
               rm -f "$FILE"
@@ -1277,7 +1316,7 @@ jobs:
             # The app in front, drawing the set's month with the store's handwriting (PencilKit's first drawing, build.yml's
             # FIX3), for DUO_WAIT s (§3.8).
             xcrun simctl launch "$DUO" "$BUNDLE" --screenshot-mode --screenshot-month 2026-10 --screenshot-page month \
-              --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-pencil-phone --screenshot-relief on \
+              --screenshot-holidays auto --screenshot-week-start auto --screenshot-store-ink --screenshot-store-whole-year --screenshot-pencil-phone --screenshot-relief on \
               -AppleLanguages "($SET_LANGUAGE)" -AppleLocale "$SET_LOCALE" > /dev/null || echo "::warning::$SET_ID: the first launch failed."
             sleep "$DUO_WAIT"
             for ROUND in 1 2; do

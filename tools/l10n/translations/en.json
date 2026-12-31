@@ -71,7 +71,7 @@
     },
     "allday.label.short": {
       "jaSha1": "32d20f0404",
-      "text": "All"
+      "text": "Day"
     },
     "app.name": {
       "jaSha1": "5b2537ae89",
@@ -324,6 +324,10 @@
     "census.noInk": {
       "jaSha1": "1aaec544c9",
       "text": "No handwriting yet"
+    },
+    "day.spoken.early": {
+      "jaSha1": "d02940ed5c",
+      "text": "events, handwriting or inserted items before %@"
     },
     "day.spoken.ink": {
       "jaSha1": "b279250395",
@@ -1294,8 +1298,8 @@
       "text": "Your purchase was refunded or canceled."
     },
     "kit.plan.note.unknown": {
-      "jaSha1": "9a244ec99d",
-      "text": "Your purchase could not be checked. It is checked automatically when you are back online."
+      "jaSha1": "00e82f866e",
+      "text": "Your purchase could not be checked. Open the app again where you have an internet connection, and it is checked again."
     },
     "kit.plan.paymentPath": {
       "jaSha1": "f6b64195fa",
@@ -1441,9 +1445,25 @@
       "jaSha1": "95a3390dcc",
       "text": "Subscribe"
     },
+    "notice.readOnly.trial": {
+      "jaSha1": "22ca882f0e",
+      "text": "Try 14 Days Free"
+    },
+    "notice.readOnly.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "Details"
+    },
     "notice.readOnly.text": {
       "jaSha1": "183091940d",
       "text": "View Only. Subscribe to write by hand and create events."
+    },
+    "notice.readOnly.free": {
+      "jaSha1": "1cdd1c471e",
+      "text": "View Only. You can still view and export."
+    },
+    "notice.readOnly.unchecked": {
+      "jaSha1": "7f7b5de79a",
+      "text": "View Only. Your purchase could not be checked."
     },
     "onboarding.access.text": {
       "jaSha1": "d52dcfe96c",
@@ -1537,6 +1557,14 @@
       "jaSha1": "31aad514fb",
       "text": "You cannot insert anything on the year page. Use a day, week or month page"
     },
+    "paywall.after.kept": {
+      "jaSha1": "7753209f14",
+      "text": "If you cancel, your handwriting stays."
+    },
+    "paywall.feeReason": {
+      "jaSha1": "559bf10f1b",
+      "text": "Subscription fees go toward supporting new versions of iOS and continuing to improve the app. That is why it is not sold as a one-time purchase."
+    },
     "paywall.after.paid": {
       "jaSha1": "7eed0f4ad1",
       "text": "%@. Renews automatically. Cancel anytime."
@@ -1581,21 +1609,13 @@
       "jaSha1": "efebe5cf89",
       "text": "Subscriptions renew automatically. Unless you cancel at least 24 hours before the end of the current period, the subscription renews for the same period at the same price and your Apple Account is charged. You are charged when the free trial ends. You can cancel anytime in %@ on your device. After you cancel, you can keep using the app until the end of the period you have paid for."
     },
-    "paywall.feature.events": {
-      "jaSha1": "4a8d61cb9c",
-      "text": "Create events from handwriting. Create and edit events"
-    },
-    "paywall.feature.ink": {
-      "jaSha1": "0180b3f704",
-      "text": "Handwriting (pen, marker, eraser, lasso)"
-    },
-    "paywall.feature.sync": {
-      "jaSha1": "11b8cc250d",
-      "text": "Sync with iPad and iPhone through iCloud"
-    },
     "paywall.intro": {
-      "jaSha1": "19bd09dd43",
-      "text": "A planner you can write in freely with Apple Pencil, right over the calendar on your iPad."
+      "jaSha1": "81e0ca6a86",
+      "text": "A planner you can write in freely with Apple Pencil or a finger, right over the calendar on your iPad and iPhone."
+    },
+    "paywall.keptLead": {
+      "jaSha1": "0b552a4ec4",
+      "text": "Your handwriting is still here. To go on writing, choose a subscription."
     },
     "paywall.later": {
       "jaSha1": "df045200ae",
@@ -1626,8 +1646,60 @@
       "text": "Restore Purchases"
     },
     "paywall.revokedLead": {
-      "jaSha1": "d461a8cca5",
-      "text": "Your purchase was refunded or canceled. To use the app again, subscribe."
+      "jaSha1": "91ddb8b6be",
+      "text": "Your purchase was refunded or canceled. Subscribe to write, erase or create events."
+    },
+    "paywall.revokedKeptLead": {
+      "jaSha1": "25c841f06c",
+      "text": "Your purchase was refunded or canceled. Your handwriting is still here. To go on writing, choose a subscription."
+    },
+    "paywall.table.events": {
+      "jaSha1": "f54d95fab0",
+      "text": "Create, edit and delete events"
+    },
+    "paywall.table.export": {
+      "jaSha1": "bed7b93489",
+      "text": "Export handwriting"
+    },
+    "paywall.table.sync": {
+      "jaSha1": "6879cfa870",
+      "text": "iCloud sync (free: receive only)"
+    },
+    "paywall.table.free": {
+      "jaSha1": "501451d6eb",
+      "text": "Free"
+    },
+    "paywall.table.list.paid": {
+      "jaSha1": "28f59ef2e3",
+      "text": "Only with a subscription"
+    },
+    "paywall.table.note.trial": {
+      "jaSha1": "5323631cc4",
+      "text": "The free trial includes everything."
+    },
+    "paywall.table.paid": {
+      "jaSha1": "44f6b4ba00",
+      "text": "Subscribed"
+    },
+    "paywall.table.paste": {
+      "jaSha1": "012acc8553",
+      "text": "Insert photos, PDFs, text labels"
+    },
+    "paywall.table.see": {
+      "jaSha1": "e435b8716e",
+      "text": "View events and handwriting"
+    },
+    "paywall.table.spoken.both": {
+      "jaSha1": "ea508029f9",
+      "text": "%@. Available free and with a subscription"
+    },
+    "paywall.table.spoken.paid": {
+      "jaSha1": "3c8af70f6f",
+      "text": "%@. Not available free. Available with a subscription"
+    },
+    "paywall.table.write": {
+      "jaSha1": "fc157d8af1",
+      "text": "Write and erase by hand"
     },
     "paywall.terms": {
       "jaSha1": "5978cbf78a",
@@ -1638,8 +1710,8 @@
       "text": "Tegaki"
     },
     "paywall.trialIneligible": {
-      "jaSha1": "05b3529c54",
-      "text": "You cannot use the free trial (one trial per Apple Account)."
+      "jaSha1": "3a92188459",
+      "text": "The free trial is available once per Apple Account."
     },
     "paywall.trialLead.one": {
       "jaSha1": "512b357b5c",
@@ -1650,8 +1722,8 @@
       "text": "Try free for %@ days."
     },
     "paywall.trialRest": {
-      "jaSha1": "5e25c1d75b",
-      "text": " When the free trial ends, it automatically becomes paid. If you cancel during the free trial, you are not charged."
+      "jaSha1": "e0e47142b6",
+      "text": " When the free trial ends, it automatically becomes a paid subscription. If you cancel at least 24 hours before the free trial ends, you are not charged."
     },
     "paywall.yearlyNote.both": {
       "jaSha1": "7f2985ec8f",
@@ -2130,8 +2202,8 @@
       "text": "%@ In View Only, you can view events and handwriting, move between pages, zoom, receive from iCloud, erase all handwriting on this device, export handwriting and change settings. Subscribe to write, erase or move handwriting, to create or edit events, and to import from the Web version."
     },
     "settings.purchase.footer.trial": {
-      "jaSha1": "226bfc1627",
-      "text": "To cancel, go to %@ on your device. After you cancel, you can keep using the app until the end of the period. If you cancel during the free trial, you are not charged."
+      "jaSha1": "94b9572674",
+      "text": "To cancel, go to %@ on your device. After you cancel, you can keep using the app until the end of the period. If you cancel at least 24 hours before the free trial ends, you are not charged."
     },
     "settings.purchase.header": {
       "jaSha1": "234283a496",
@@ -2160,6 +2232,18 @@
     "settings.purchase.trial.other": {
       "jaSha1": "97906f141e",
       "text": "Try Free for %@ Days"
+    },
+    "settings.startHour.auto": {
+      "jaSha1": "9a06880846",
+      "text": "Automatic"
+    },
+    "settings.startHour.footer": {
+      "jaSha1": "5bf522b8f1",
+      "text": "Week and day pages open with the time you choose at the top. Pull the paper down with your finger (two fingers while “Use Finger” is on) to see earlier hours and the top of the day page’s Notes. A ▲ at the top edge means there are events, handwriting or inserted items up there. The paper and your handwriting stay where they are. This setting is per device."
+    },
+    "settings.startHour.title": {
+      "jaSha1": "df9cdcfb5e",
+      "text": "Day Starts At"
     },
     "settings.sync.header": {
       "jaSha1": "efacc27bc2",
@@ -2580,6 +2664,18 @@
     "toast.readOnly": {
       "jaSha1": "b4a0045460",
       "text": "View Only. Subscribe to write, erase or create events"
+    },
+    "toast.readOnly.trial.one": {
+      "jaSha1": "57375e9468",
+      "text": "You can try it free for the first %@ day"
+    },
+    "toast.readOnly.trial.other": {
+      "jaSha1": "57375e9468",
+      "text": "You can try it free for the first %@ days"
+    },
+    "toast.readOnly.kept": {
+      "jaSha1": "a63ced8421",
+      "text": "Your handwriting is still here. To go on writing, choose a subscription"
     },
     "toast.strokeBudget.full": {
       "jaSha1": "6b0edb3d70",

@@ -17,7 +17,8 @@ public struct HolidayFlags: OptionSet, Hashable, Sendable {
 
 /// One holiday of one day, ready to show: `full` for the day, week and month headers, titles, the
 /// spoken text and PDF (with the estimate mark of the screen's language, 0-17), `short` for the
-/// narrow year cells (no observed suffix, no mark).
+/// narrow year cells and week columns (no observed suffix, no mark; in Taiwan's and Korea's own language
+/// an observed day has only the word for it, 「補假」, 「대체 휴일」).
 public struct HolidayEntry: Hashable, Sendable {
     public var full: String
     public var short: String
@@ -131,8 +132,14 @@ public struct HolidayCalendar: Sendable, Equatable {
     /// The separator of two holidays on one day (0-16).
     public static let separator = " · "
 
+    /// The same name twice is written once: the short name of an observed day can be the word for such a day
+    /// (Korea's 2025-05-06 has two).
     private static func joined(_ entries: [HolidayEntry], style: NameStyle) -> String {
-        entries.map { style == .full ? $0.full : $0.short }.joined(separator: separator)
+        var names: [String] = []
+        for name in entries.map({ style == .full ? $0.full : $0.short }) where !names.contains(name) {
+            names.append(name)
+        }
+        return names.joined(separator: separator)
     }
 }
 

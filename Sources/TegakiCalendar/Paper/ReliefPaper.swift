@@ -395,7 +395,7 @@ enum ReliefPaper {
                                 under items: [CGRect], onClear: Bool = false) {
         if !items.isEmpty {
             PaperItemUnderlay.fill(ctx, events: content.bars.map(\.frame), corner: 4, items: items, dirty: dirty, onClear: onClear)
-            let near = content.chips.filter { chip in chip.frame.intersects(dirty) && items.contains { $0.intersects(chip.frame) } }
+            let near = MonthPaper.chips(content, meeting: items, dirty: dirty, zoom: zoom)
             PaperItemUnderlay.fill(ctx, events: near.compactMap { MonthPaper.chipTextBox($0, zoom: zoom) }, items: items, dirty: dirty, onClear: onClear)
         }
         let size = PaperText.fontSize(PaperText.monthChip, zoom: zoom, readable: monthReadable)
@@ -416,7 +416,9 @@ enum ReliefPaper {
             let textRect = CGRect(x: face.minX + pad + (bar.continuesLeft ? 0 : eventStripe), y: face.minY,
                                   width: face.width - 2 * pad - (bar.continuesLeft ? 0 : eventStripe), height: face.height)
             if textRect.width > size {
-                PaperText.drawLine(bar.title, in: textRect, font: barFont, color: tint.text)
+                // On a page made small a line is higher than the face: the feet of g and p end in it, not on the side band.
+                let whole = PaperText.wholeLetters(bar.title, in: textRect, font: barFont)
+                PaperText.drawLine(bar.title, in: whole.rect, font: whole.font, color: tint.text, wholeLetters: true)
             }
             ctx.restoreGState()
         }
@@ -425,18 +427,18 @@ enum ReliefPaper {
         let timeFont = UIFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
         let moreFont = UIFont.systemFont(ofSize: size, weight: .semibold)
         for chip in content.chips {
-            let frame = chip.frame
-            guard frame.intersects(dirty), frame.width > 0, frame.height > 0 else { continue }
+            let frame = chip.frame, place = MonthPaper.chipPlace(frame, zoom: zoom)
+            guard place.intersects(dirty), frame.width > 0, frame.height > 0 else { continue }
             let alpha: CGFloat = inMonth.contains(chip.day) ? 1 : 0.55
             let pad = size * 0.35
             var x = frame.minX + pad
             ctx.saveGState()
-            ctx.clip(to: frame)
+            ctx.clip(to: place)
             defer { ctx.restoreGState() }
             if chip.moreCount > 0 {
                 let text = chip.title.isEmpty ? LayoutWords.of(L.language).more(chip.moreCount) : chip.title
                 PaperText.drawLine(text, in: CGRect(x: x, y: frame.minY, width: max(0, frame.maxX - pad - x), height: frame.height),
-                                   font: moreFont, color: ReliefInk.ink2.withAlphaComponent(alpha))
+                                   font: moreFont, color: ReliefInk.ink2.withAlphaComponent(alpha), wholeLetters: true)
                 continue
             }
             let dot = size * 0.55
@@ -447,12 +449,12 @@ enum ReliefPaper {
             if !chip.timeText.isEmpty {
                 let timeWidth = PaperText.width(of: chip.timeText, font: timeFont)
                 let timeRect = CGRect(x: x, y: frame.minY, width: min(timeWidth, max(0, frame.maxX - pad - x)), height: frame.height)
-                PaperText.drawLine(chip.timeText, in: timeRect, font: timeFont, color: ReliefInk.ink2.withAlphaComponent(alpha))
+                PaperText.drawLine(chip.timeText, in: timeRect, font: timeFont, color: ReliefInk.ink2.withAlphaComponent(alpha), wholeLetters: true)
                 x = timeRect.maxX + size * 0.3
             }
             let titleRect = CGRect(x: x, y: frame.minY, width: max(0, frame.maxX - pad - x), height: frame.height)
             if titleRect.width > size {
-                PaperText.drawLine(chip.title, in: titleRect, font: titleFont, color: ReliefInk.ink1.withAlphaComponent(alpha))
+                PaperText.drawLine(chip.title, in: titleRect, font: titleFont, color: ReliefInk.ink1.withAlphaComponent(alpha), wholeLetters: true)
             }
         }
     }
@@ -1019,8 +1021,8 @@ enum ReliefPaper {
         for box in boxes {
             drawEventSlab(pixels, box: box, kind: kind, relief: relief, textSize: textSize, dirty: dirty, zoom: zoom, readable: readable)
         }
-        if let line = layout.nowLine, line.y >= dirty.minY - 8, line.y <= dirty.maxY + 8 {
-            drawNowLine(ctx, line: line, dotRadius: max(kind == .day ? 6 : 5, 4 / zoom), zoom: zoom)
+        if let line = layout.nowLine, nowLinePlace(line, kind: kind, zoom: zoom).insetBy(dx: 0, dy: -1).intersects(dirty) {
+            drawNowLine(ctx, line: line, kind: kind, zoom: zoom)
         }
     }
 
@@ -1127,8 +1129,32 @@ enum ReliefPaper {
     /// The ring of the event in progress (pt on the screen): 2, thinner on a page made small, where a box is hardly 20 pt wide【仮】.
     static func ringPoints(zoom: CGFloat) -> CGFloat { min(2, max(1.25, 4 * zoom)) }
 
+    /// The dot at the now line's left end (lu): 4 pt around the column's edge, at least 1.7's 5 (the day: 6). Beside the time column it stays
+    /// clear of the hours, whose last digit ends 8 lu before the edge (up to 1.8 it covered the last 0 of 「10:00」): it moves to the right, and
+    /// where that would lay it on an event's first letters (`nowDotRoom`) it is smaller, at least 3 pt.
+    static func nowDot(_ line: NowLine, kind: PageKind, zoom: CGFloat) -> CGRect {
+        let point = 1 / max(zoom, 0.0001), gutter = kind == .day ? PaperSpec.dayGutter : PaperSpec.weekGutter
+        var radius = max(kind == .day ? 6 : 5, 4 * point), left = line.x0 - radius
+        if line.x0 <= gutter + 0.5, radius > hourLabelPad - 0.5 * point {
+            left = line.x0 - hourLabelPad + 0.5 * point
+            radius = max(3 * point, min(radius, (line.x0 + nowDotRoom - left) / 2))
+        }
+        return CGRect(x: left, y: line.y - radius, width: 2 * radius, height: 2 * radius)
+    }
+
+    /// Between the hours and the edge of the time column (lu), as `TimeGridPaper.drawHourGrid` has it.
+    static let hourLabelPad: CGFloat = 8
+    /// How far an event's words are from the edge of its column (lu).
+    private static let nowDotRoom: CGFloat = 20
+
+    /// What `drawNowLine` covers.
+    static func nowLinePlace(_ line: NowLine, kind: PageKind, zoom: CGFloat) -> CGRect {
+        let half = PaperSpec.nowLineWidthPoints / max(zoom, 0.0001) / 2
+        return nowDot(line, kind: kind, zoom: zoom).union(CGRect(x: line.x0, y: line.y - half, width: max(0, line.x1 - line.x0), height: 2 * half))
+    }
+
     /// The now line in the relief red (`ReliefPalette.nowLine`), 2 pt with its dot, above the event slabs (§3.12, RF-29).
-    static func drawNowLine(_ ctx: CGContext, line: NowLine, dotRadius: CGFloat, zoom: CGFloat) {
+    static func drawNowLine(_ ctx: CGContext, line: NowLine, kind: PageKind, zoom: CGFloat) {
         ctx.setStrokeColor(ReliefInk.nowLine.cgColor)
         ctx.setLineWidth(PaperSpec.nowLineWidthPoints / max(zoom, 0.0001))
         ctx.setLineCap(.butt)
@@ -1137,6 +1163,6 @@ enum ReliefPaper {
         ctx.addLine(to: CGPoint(x: line.x1, y: line.y))
         ctx.strokePath()
         ctx.setFillColor(ReliefInk.nowLine.cgColor)
-        ctx.fillEllipse(in: CGRect(x: line.x0 - dotRadius, y: line.y - dotRadius, width: dotRadius * 2, height: dotRadius * 2))
+        ctx.fillEllipse(in: nowDot(line, kind: kind, zoom: zoom))
     }
 }
