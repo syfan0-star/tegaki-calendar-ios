@@ -1,6 +1,6 @@
 # 用語集（1.2「世界対応」）
 
-アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える・31 日の行・紙の端）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。1.5 で足した語（長押し・持ち上げる・つまみ・複製・取り消す・この回だけ・変更できない予定・ここに予定を作る・読み上げの操作）と、アプリの新しい 18 キーの訳は §9 です（[R1_5_CONTRACT.md](../R1_5_CONTRACT.md) §7.1・§7.3）。1.4.5 で足した語（iOS の低電力モードと省データモードの名前）は §10 です（[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md) §7.2。1.4.5 は 1.5 より先に出ましたが、§9 は 1.5 の番号なので、1.4.5 の main では §9 を空けていました）。1.5.1 で足した語（雲のボタン・日本時間・規約の改定のお知らせ・改定後の・この機能のある版）と、アプリの新しい 9 キーの訳は §11 です（[R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md) §7.1）。1.6 で足した語（繰り返し・終わり・カスタム・1 回だけ変えた回・1 回だけ消した回・前の回と後の回・最初の回）と、アプリの新しい 26 キーの訳は §12 です（[R1_6_CONTRACT.md](../R1_6_CONTRACT.md) §7.1）。
+アプリ・ストアの文の語を、言語ごとに 1 つに決めた表です（[M7B_CONTRACT.md](../M7B_CONTRACT.md) §6.1・§6.2、書いた人は X）。英語は契約が決めた語です。1.4.1 で足した語（等倍・利き手・ツールバーを動かす）は §5 です（[R1_4_1_CONTRACT.md](../R1_4_1_CONTRACT.md) §8.1・§8.2。等倍の語は §16.9 で直し、「動かす」ボタンの名前は §17.3 で足した）。1.4.2 で足した語（ペンの色の名前 4 つ・色の板・メモ欄の紙）は §6 です（[R1_4_2_CONTRACT.md](../R1_4_2_CONTRACT.md) §8.1・§8.2）。1.4.2 では §2 の「指でも書く」の de・es・pt-BR と en も短くしました（§4 の「指でも書く」）。1.4.3 で足した語（月と年の横つなぎ・下のメモ欄でまたぐ・月の札と年の札・等倍のボタンの見た目）は §7 です（[R1_4_3_CONTRACT.md](../R1_4_3_CONTRACT.md) §13.2）。1.4.3 では §5 の等倍の定義を「日・週・月・年とも 1 ページの幅が画面の幅にちょうど合う大きさ」に直しました（語は替えていない）。1.4.4 で足した語（マス・行・行が広がる・はみ出して書く・重なる・割れて見える・ずれて見える・31 日の行・紙の端）は §8 です（[R1_4_4_CONTRACT.md](../R1_4_4_CONTRACT.md) §7.2〜§7.4。アプリの字は替えない版なので、店と Web の文だけの語）。1.5 で足した語（長押し・持ち上げる・つまみ・複製・取り消す・この回だけ・変更できない予定・ここに予定を作る・読み上げの操作）と、アプリの新しい 18 キーの訳は §9 です（[R1_5_CONTRACT.md](../R1_5_CONTRACT.md) §7.1・§7.3）。1.4.5 で足した語（iOS の低電力モードと省データモードの名前）は §10 です（[R1_4_5_CONTRACT.md](../R1_4_5_CONTRACT.md) §7.2。1.4.5 は 1.5 より先に出ましたが、§9 は 1.5 の番号なので、1.4.5 の main では §9 を空けていました）。1.5.1 で足した語（雲のボタン・日本時間・規約の改定のお知らせ・改定後の・この機能のある版）と、アプリの新しい 9 キーの訳は §11 です（[R1_5_1_CONTRACT.md](../R1_5_1_CONTRACT.md) §7.1）。1.6 で足した語（繰り返し・終わり・カスタム・1 回だけ変えた回・1 回だけ消した回・前の回と後の回・最初の回）と、アプリの新しい 26 キーの訳は §12 です（[R1_6_CONTRACT.md](../R1_6_CONTRACT.md) §7.1）。1.8 で足した語（カード・余白・終日の欄・書類・目次・いまここ・元のページ）と、カードのキーの訳は §14 です（[R1_8_CONTRACT.md](../R1_8_CONTRACT.md) §7.1。§13 は 1.7 の語のために空けてあります）。
 
 **正直に書くこと**: 訳は Claude が書き、別の Claude が日本語の元を見ずに訳し戻して照らします（`REVIEW.md`）。**各言語を母語とする人の確認はありません。** 本人は日本語しか読めません。誤りはサポートのメールで受け、次の版で直します（§6.1 の 8）。
 
@@ -447,7 +447,7 @@ it の短い形は Tutto が 25 pt で入らないので 24h にしました（�
 
 | 日本語 | en | zh-Hans | zh-Hant | ko | fr | de | es | it | pt-BR |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. 長押し（指で押したままにする。約 0.5 秒、「指でも書く」がオンのときは約 0.7 秒。アプリの `toolbar.dock.hint.*` の語） | touch and hold | 长按 | 長按 | 길게 누르다 | maintenir le doigt sur | gedrückt halten（画面のヒントの短い形は Halten） | mantener pulsado | tenere premuto | manter pressionado（pt-PT は tocar e manter o dedo） |
+| 1. 長押し（指で押したままにする。約 0.5 秒、「指でも書く」がオンのときは約 0.7 秒。アプリの `toolbar.dock.hint.*` の語） | touch and hold | 长按 | 長按 | 길게 누르다 | maintenir le doigt sur | gedrückt halten（画面のヒントの短い形は Halten） | mantener pulsado | tenere premuto | manter pressionado（pt-PT は tocar sem soltar。1.8 の「新機能」の訳し戻しの後に替えた。1.7 までの店の文は tocar e manter o dedo） |
 | 2. 持ち上がる・浮き上がる（長押しした予定が紙から浮く。アプリの字には無い） | the event is picked up（pick up） | 浮起 | 浮起 | 떠오르다 | se soulever | sich anheben | elevarse | sollevarsi | se elevar（pt-PT は elevar-se） |
 | 3. 指を離す（持ち上げた予定を置く・長押しを終える） | lift your finger | 松开手指 | 放開手指 | 손가락을 떼다 | relâcher le doigt | loslassen | soltar el dedo | staccare il dito | levantar o dedo |
 | 4. 予定を動かす（動詞） | move | 移动 | 移動 | 옮기다 | déplacer | verschieben | mover | spostare | mover |
@@ -685,3 +685,50 @@ V と S が D1v・D1c で足す仮の訳は、この表の字にします（D2 �
 - **各言語の iOS のカレンダーの字は、Apple の記事で確かめていません**（この段ではウェブを読んでいません）。en は契約の字です（ただし 6 キーは D2 で直しました。上の頭の段）。ほかの言語の「繰り返し」「終わり」の行の名前と選び（Wiederholen・Wiederholung beenden・Jeden Tag・Am Datum・Benutzerdefiniert、Répéter・Fin de la répétition・Personnalisé、Repetir・Fin de la repetición・Personalizado、Ripeti・Fine ripetizione・Personalizzato、Repetir・Fim da repetição・Personalizado、반복・반복 종료・사용자 지정、重复・结束重复・自定义、重複・結束重複・自訂）は、覚えている iOS の字と、その言語の普段の語から書きました。D1 の後の手元の通し（契約 §8.1）か §9 の字の通しで、シミュレータの「カレンダー」のアプリをその言語で開けば見比べられます（違っても、意味は通じる字です）。
 - de・fr・es の長い行（Wiederholung beenden と Am Datum、Fin de la répétition と À une date、Fin de la repetición と En una fecha）が iPhone で切れないかは、写真の段の de の 4 枚（契約 §6.1・§7.1）と TestFlight で見ます。問いの文（`confirmationDialog`）と赤い字は写真には写りません（写真の段「Repeat sheet shots (1.6)」が撮るのは create-weekly と edit-custom だけ）。いちばん長い問いの文は `recurrence.message.rule` の fr・pt-BR の 294 字（es 292・de 290・it 290）、いちばん長い赤い字は `event.error.repeatMonthEndBlocked` の de の 254 字（fr 231）です（D2 の見直しの後）。この 2 つは、D3 の §9 の字の通し（契約 §8.1）で、iPhone を de と fr にして 1 回ずつ見ます（問いの文は 31 日の毎月の途中の回を「2 週ごと」にする時、赤い字は P0-36 の形で出ます）。
 - 「終わり」の「回数」の前置詞だけの選び（Nach・Après・Después de・Dopo・Após）が、メニューの中で 1 つで読みにくくないか。
+
+## 14. 1.8 の語（カード・余白・終日の欄・書類・目次・いまここ・元のページ）
+
+[R1_8_CONTRACT.md](../R1_8_CONTRACT.md) §7.1 の語です（2026-12-23、書いた人は D2 の役 X、枝 `r18-w-xt`）。使う所は、カードのキー（`app-D.json`・`app-F.json`・`app-P.json` の 50 行）と、ページの呼び方（`kit-K.json` の `kit.budget.page.weekBand`・`dayBand`・`dayCard`・`eventCard`）です。D2 で足すキー（`band.*`・`day.spoken.*`・`relief.*`）も、この表の語を使ってください。訳し戻しと判定は `REVIEW.md` の 31 です（元を見ない逆翻訳は 31.13）。母語の人の確認が無いことは、上の「正直に書くこと」のとおりです。
+
+### 14.1 語
+
+| 日本語 | en | zh-Hans | zh-Hant | ko | fr | de | es | it | pt-BR |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. カード（日や予定を押すと開く、中身の一覧） | card | 卡片 | 卡片 | 카드 | fiche | Karte（合成語 Tageskarte・Terminkarte） | tarjeta | scheda | cartão |
+| 2. 日のカード・予定のカード | day card・event card | 日卡片・日程卡片 | 日卡片・行程卡片 | 일 카드・일정 카드 | fiche du jour・fiche d’évènement | Tageskarte・Terminkarte | tarjeta del día・tarjeta de un evento | scheda del giorno・scheda di un evento | cartão do dia・cartão de um evento |
+| 3. 余白（カードの下の、書ける所。`card.margin`） | Margin | 空白处 | 空白處 | 여백 | Marge | Rand | Margen | Margine | Margem |
+| 4. 終日の欄（週・日のページの上の、終日の予定の所。`card.source.band`） | all-day area（row・band と書かない） | 全天栏 | 整天欄 | 종일 칸 | zone « Journée entière » | Bereich „Ganztägig“ | zona de todo el día | area “Tutto il giorno” | área de dia inteiro |
+| 5. 年・月・週・日のページ（`card.source.*`） | Year・Month・Week・Day Page | 年・月・周・日页面 | 年・月・週・日頁面 | 연・월・주・일 페이지 | Page de l’année・du mois・de la semaine・du jour | Jahres-・Monats-・Wochen-・Tagesseite | Página del año・del mes・de la semana・del día | Pagina dell’anno・del mese・della settimana・del giorno | Página do ano・do mês・da semana・do dia |
+| 6. この日のページへ（`card.toDayPage`） | Go to This Day’s Page | 前往当天页面 | 前往當天頁面 | 이날의 페이지로 이동 | Aller à la page du jour | Zur Tagesseite | Ir a la página del día | Alla pagina del giorno | Ir à página do dia |
+| 7. 元のページで見る・紙の上で見る | Show on Original Page・Show on the Paper | 在原页面中查看・在纸上查看 | 在原頁面中檢視・在紙上檢視 | 원래 페이지에서 보기・종이 위에서 보기 | Afficher sur la page d’origine・Afficher sur le papier | Auf der Originalseite anzeigen・Auf dem Papier anzeigen | Ver en la página original・Ver en el papel | Mostra nella pagina originale・Mostra sulla carta | Ver na página original・Ver no papel |
+| 8. 書類（貼った PDF。iOS の字） | document | 文稿 | 文件 | 문서 | document | Dokument | documento | documento | documento |
+| 9. 目次（長いメモの見出しの一覧） | Contents | 目录 | 目錄 | 목차 | Sommaire | Inhaltsverzeichnis | Índice | Indice | Índice |
+| 10. いまここ（長いメモの、今の時刻の所の印） | Now | 现在到这里 | 現在到這裡 | 지금 여기 | Ici maintenant | Jetzt hier | Ahora aquí | Ora qui | Agora aqui |
+| 11. そばに書いたこと・ほかのページに書いたこと | Written Near This Event・Written on Other Pages | 写在旁边的内容・写在其他页面的内容 | 寫在旁邊的內容・寫在其他頁面的內容 | 옆에 쓴 내용・다른 페이지에 쓴 내용 | Écrit à côté・Écrit sur d’autres pages | Daneben geschrieben・Auf anderen Seiten geschrieben | Escrito al lado・Escrito en otras páginas | Scritto accanto・Scritto su altre pagine | Escrito ao lado・Escrito em outras páginas |
+| 12. マップで開く（iOS の字） | Open in Maps | 在“地图”中打开 | 在「地圖」中打開 | 지도에서 열기 | Ouvrir dans Plans | In „Karten“ öffnen | Abrir en Mapas | Apri in Mappe | Abrir no app Mapas |
+| 13. 開始時刻・n 前・n 後（予定の知らせ。iOS の字。ko・zh-Hant の 1 つ目だけは同じ意味のアプリの字） | At time of event・%@ before・%@ after | 日程开始时・%@前・%@后 | 行程開始時・%@前・%@後 | 시작 시간・%@ 전・%@ 후 | À l’heure de l’évènement・%@ avant・%@ après | Bei Terminbeginn・%@ vorher・%@ danach | A la hora del evento・%@ antes・%@ después | All’ora dell’evento・%@ prima・%@ dopo | Na hora do evento・%@ antes・%@ depois |
+| 14. この予定の中身（読み上げの操作。`allday.bar.action.content`） | Event Contents | 此日程的内容 | 此行程的內容 | 이 일정의 내용 | Contenu de l’évènement | Inhalt des Termins | Contenido del evento | Contenuto dell’evento | Conteúdo do evento |
+| 15. 立体のマス（設定 › 表示 のスイッチ。`relief.title`） | Raised Cells | 立体格子 | 立體格子 | 입체 칸 | Cases en relief | Felder mit 3D-Effekt | Casillas en relieve | Caselle in rilievo | Células em relevo |
+| 16. 浮いた板（「立体のマス」がオンの時の、日や予定の見た目） | raised tiles | 浮起的方块 | 浮起的方塊 | 떠 있는 판 | tuiles en relief | leicht angehobene Kacheln | placas en relieve | tessere in rilievo | blocos em relevo |
+| 17. 以前の終日欄の手書きを戻す（`relief.bandRestore.title`） | Restore Old All-Day Handwriting | 将以前的手写内容移回全天栏 | 將以前的手寫內容移回整天欄 | 이전 종일 칸의 손글씨 되돌리기 | Rétablir l’ancienne écriture manuscrite de « Journée entière » | Frühere Handschrift aus „Ganztägig“ zurückholen | Recuperar la escritura a mano antigua de la zona de todo el día | Ripristina la vecchia scrittura a mano di “Tutto il giorno” | Restaurar a escrita à mão antiga da área de dia inteiro |
+| 18. この日の中身（項目のメニュー。`item.menu.dayContents`） | Contents of This Day | 这一天的内容 | 這一天的內容 | 이날의 내용 | Contenu de ce jour | Inhalt dieses Tages | Contenido de este día | Contenuto di questo giorno | Conteúdo deste dia |
+| 19. 表示（設定の節。`relief.header`） | Display | 显示 | 顯示 | 화면 표시 | Affichage | Anzeige | Visualización | Visualizzazione | Exibição |
+| 20. 戻す（昔の手書きを終日の欄へ。`band.restore.restore`） | Restore | 移回 | 移回 | 되돌리기 | Remettre | Zurückholen | Recuperar | Ripristina | Restaurar |
+| 21. Apple のマップのサービス（`onboarding.access.text`・許可・プライバシーの文） | Apple’s Maps service | Apple 的地图服务 | Apple 的地圖服務 | Apple의 지도 서비스 | service de cartographie d’Apple | Kartendienst von Apple | servicio de mapas de Apple | servizio di mappe di Apple | serviço de mapas da Apple |
+| 22. 手書きあり（読み上げの日。`day.spoken.ink`） | handwriting | 有手写内容 | 有手寫內容 | 손글씨 있음 | écriture manuscrite | Handschrift | escritura a mano | scrittura a mano | escrita à mão |
+
+### 決めたこと
+
+- **終日の欄の en は area です**（SUPPORT.en と §9 の語）。row は表の行、band はコードの中の名前なので、画面の字では使いません。
+- **fr・it の「カード」は fiche・scheda です**。carte は「地図」、carta は「紙」とも読めます（予定のカードには小さな地図があり、アプリは「紙」の語を使う）。
+- **de の「カードの余白」は、日付が付く所は Rand der Tageskarte・Rand einer Terminkarte**、短い札（`card.source.margin`）は Kartenrand です。
+- **手書き・写真・文字の札・メモ・予定は、今のアプリの語です**（§2・1.7 のキー）。新しい語を作りません。
+- 「済み」の札（`card.chip.done`）は、予定が終わった印です。en は Ended（Done は「済ませた」とも「閉じる」のボタンとも読めるため、訳を見ない読み手の確かめで替えた）、ほかの言語は iOS の「終了」の語（已结束・종료됨・Terminé・Beendet・Finalizado・Terminato・Encerrado）です。やる事を済ませた印ではありません。
+- **fr の「戻す」のボタンは Remettre です**。Rétablir は ↷「やり直す」の語（`toolbar.redo`）で、隣の Annuler が ↶「取り消す」と同じ字だからです。設定の行の題（17）は Rétablir のままです。
+- **「表示していないカレンダー」は、設定の「表示するカレンダー」（`settings.calendar.shown`）で外してあるカレンダー**です。訳は「表示されていない」と言い、「隠した」「無効」とは書きません（本人が外した物だけでなく、アプリが初めから外す物もあるため）。
+- **場所の送り先は「Apple のマップのサービス」**と書き、「Apple」だけにしません（中国本土では一部をほかの会社が行うと、Apple の公開の文にあるため）。店の文（`docs/store/`）には、この名前を書きません（会社とサービスの名前を書かない決まり）。
+
+### 確かめていないこと
+
+- iOS の字は、手元の iOS 27.2 のシミュレータの字の表で読みました。Apple の記事では確かめていません。
+- 大きな字（Dynamic Type）で、`card.toDayPage` と左の札が並んだ時の見た目。

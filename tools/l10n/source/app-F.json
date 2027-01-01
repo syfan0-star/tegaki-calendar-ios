@@ -1,0 +1,54 @@
+{
+  "keys": {
+    "card.next.event": {
+      "comment": "読み上げ（ボタンの名前）。予定のカードの見出しの ›。時刻の順で次の予定のカードへ送る（1.8、契約 §3.5・§3.15）",
+      "glossary": [
+        "予定"
+      ],
+      "ja": "次の予定",
+      "target": "app",
+      "where": [
+        "Views/Card/FlipCardHost.swift"
+      ]
+    },
+    "card.previous.event": {
+      "comment": "読み上げ（ボタンの名前）。予定のカードの見出しの ‹。時刻の順で前の予定のカードへ送る（1.8、契約 §3.5・§3.15）",
+      "glossary": [
+        "予定"
+      ],
+      "ja": "前の予定",
+      "target": "app",
+      "where": [
+        "Views/Card/FlipCardHost.swift"
+      ]
+    },
+    "item.menu.dayContents": {
+      "comment": "写真・書類・札を長押しして出るメニューの項目。押すと、その項目のある日のカード（その日の予定・手書き・写真を集めた一覧）が開く（1.8、契約 §3.1 の 14・§3.6）",
+      "glossary": [],
+      "ja": "この日の中身",
+      "target": "app",
+      "where": [
+        "Views/PaperItemMenu.swift"
+      ]
+    },
+    "relief.tip.press": {
+      "comment": "一度だけの教え（1.8、契約 §3.16 の 11）の題。ページの上の日や予定の板が少し傾いて戻る時に、画面の下に出る。板（日や予定）を押すとカード（中身の一覧）が開く",
+      "glossary": [],
+      "ja": "押すと開きます",
+      "target": "app",
+      "where": [
+        "Views/ReliefTip.swift"
+      ]
+    },
+    "relief.tip.pull": {
+      "comment": "同じ教えの 2 行目（「指でも書く」がオフの時だけ）。日や予定の板に指を 0.25 秒ほど止めてから上へ引くと、板が裏返ってカードになる。止めずに引くとページが動くだけなので、「少し止めて」を落とさない",
+      "glossary": [],
+      "ja": "指を少し止めて上に引くと、くるりと裏返ります",
+      "target": "app",
+      "where": [
+        "Views/ReliefTip.swift"
+      ]
+    }
+  },
+  "owner": "F"
+}

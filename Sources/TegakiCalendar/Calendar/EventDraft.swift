@@ -132,6 +132,9 @@ struct CalendarOption: Identifiable, Equatable {
     var isSubscribed: Bool
     /// `type == .birthday`
     var isBirthday: Bool
+    /// 1.8: off in the settings' 「表示するカレンダー」 when the list was made (`EventStoreModel.calendarOptions`): its events are
+    /// not on the paper. The event sheet says so under the row, and the toast after the save.
+    var isHidden: Bool = false
 
     init(id: String, title: String, colorHex: String, sourceTitle: String, isWritable: Bool, isSubscribed: Bool, isBirthday: Bool) {
         self.id = id

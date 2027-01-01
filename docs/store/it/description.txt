@@ -1,18 +1,25 @@
-Tegaki è un’app agenda che Le permette di scrivere a mano direttamente sugli eventi del calendario. Su iPad scriva con Apple Pencil. Su iPhone scriva con il dito.
+Tegaki è un’app agenda che Le permette di scrivere a mano direttamente sugli eventi del calendario. Le pagine sono unite in orizzontale: da una settimana all’altra la carta continua. Su iPad scriva con Apple Pencil. Su iPhone scriva con il dito.
+
+I primi 14 giorni sono gratis. Inizi la prova gratuita per usare tutte le funzioni. Al termine, la prova diventa automaticamente un abbonamento a pagamento. Se disdice almeno 24 ore prima della fine della prova, non paga nulla.
+
+■ Che cosa è gratis e che cosa richiede l’abbonamento
+• Gratis: vedere gli eventi e ciò che ha scritto a mano, ed esportare la scrittura.
+• Con l’abbonamento (prova gratuita inclusa): scrivere a mano e cancellare; creare, modificare ed eliminare eventi; inserire foto, PDF ed etichette di testo.
+• Quando l’abbonamento finisce, ciò che ha scritto non viene cancellato.
 
 ■ Che cosa può fare
 • Scrivere con la penna o il marker sulle pagine di mese, settimana, giorno e anno, come in un’agenda di carta.
 • Vedere sulle stesse pagine gli eventi dell’app Calendario del dispositivo (iCloud, Google Calendar, Exchange e altri).
 • Cerchiare la scrittura con il lazo e toccare “Crea evento” per aggiungerla al calendario come evento. Se è un evento di Google Calendar, appare anche in Google Calendar.
-• Toccare un evento per modificarlo o eliminarlo. Creare nuovi eventi con “+ Evento” o tracciando sulla pagina.
+• Toccare un evento per aprirne la scheda e modificarlo o eliminarlo. Creare nuovi eventi con “+ Evento” o tracciando sulla pagina.
 • Nelle pagine di settimana e giorno, cambiare anche l’orario, il giorno o la durata di un evento con orario tenendolo premuto con il dito.
 • Vedere tutti gli eventi di tutto il giorno, senza che ne manchi nessuno.
 • Vedere le festività di Paesi e zone di tutto il mondo. Può anche scegliere uno Stato o una zona, come uno Stato degli USA, oppure “Nessuna” per non mostrare festività.
-• Usare l’app in 10 lingue (giapponese, inglese, cinese semplificato e tradizionale, coreano, francese, tedesco, spagnolo, italiano e portoghese). Segue la lingua del dispositivo.
+• Usare l’app in 10 lingue. Segue la lingua del dispositivo.
 • Far iniziare le settimane di lunedì o di domenica. Gli orari sulle pagine sono nel formato 24 ore.
 • Passare dalla penna alla gomma con il doppio tocco o la pressione di Apple Pencil.
 • Conservare la scrittura sul dispositivo e nel Suo iCloud (con sincronizzazione tra iPad e iPhone). Non viene inviata a nessun server dello sviluppatore. Non c’è alcun account da creare.
-• Esportare la scrittura in Impostazioni > Dati > “Esporta scrittura a mano”, come file di dati (JSON) di tutte le pagine o come PDF della pagina aperta. L’esportazione funziona senza abbonamento.
+• Esportare la scrittura in Impostazioni > Dati > “Esporta scrittura a mano”, come file di dati (JSON) di tutte le pagine o come PDF della pagina aperta.
 
 ■ Spazio per scrivere e zoom
 • Le pagine del giorno e della settimana hanno, sotto la sezione delle 24 ore, un’ampia area “Note libere” (lunga almeno il doppio della sezione delle ore). La pagina del giorno ha anche una colonna “Note” a destra.
@@ -25,7 +32,7 @@ Nell’app Impostazioni, vada in App > Calendario > Account Calendario, aggiunga
 Google Calendar è un marchio di Google LLC. Questa app è sviluppata da un privato e non è affiliata a Google LLC.
 
 ■ Prezzi
-Abbonamenti mensili e annuali con rinnovo automatico. Se è un nuovo utente, può provarla gratis per 14 giorni. I prezzi sono mostrati nell’App Store nella valuta del Suo Paese.
+Abbonamenti mensili e annuali con rinnovo automatico. I prezzi sono mostrati nell’App Store nella valuta del Suo Paese.
 Condizioni d’uso (EULA standard di Apple): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Condizioni del servizio (in inglese): https://syfan0-star.github.io/tegaki-calendar/app/en/terms.html
 Informativa sulla privacy (in inglese): https://syfan0-star.github.io/tegaki-calendar/app/en/privacy.html

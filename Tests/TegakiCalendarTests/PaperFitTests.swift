@@ -172,6 +172,26 @@ final class PaperFitTests: XCTestCase {
         XCTAssertFalse(PaperWords.weekColumnStacksWeekday(.ja), "ja: 1.1's row (J-4)")
     }
 
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.12): the raised heading of a narrow week column (`StickyHeaderView`'s 11 pt sign beside 17 pt numbers, today's
+    /// in its circle). Whole in every language on an iPhone at the overview, the smallest first; 320 pt (the enlarged display) shrinks the sign,
+    /// never to 「…」 (0.6).
+    func testTheRaisedWeekHeadingIsWholeOnAnIPhone() {
+        let number = width("28", UIFont.monospacedDigitSystemFont(ofSize: 17, weight: .semibold))
+        for language in languages where !PaperWords.weekColumnStacksWeekday(language) {
+            for screen in [320, 375, 390, 402, 440] as [CGFloat] {
+                let column = screen / PaperSpec.weekWidth * PaperSpec.weekColumnWidth
+                XCTAssertLessThan(column, ReliefHeading.smallSlab)
+                for weekday in 0..<7 {
+                    let sign = PaperWords.weekColumnWeekday(weekday, columnWidth: column, language)
+                    for (weight, beside) in [(UIFont.Weight.medium, 3 + number), (.bold, 2 + max(26, number + 2 * 2))] {
+                        let scale: CGFloat = screen == 320 ? 0.6 : 1
+                        XCTAssertLessThanOrEqual(width(sign, UIFont.systemFont(ofSize: 11, weight: weight)) * scale, column - 2 * 2 - beside, "\(language) \(sign) at \(screen) pt")
+                    }
+                }
+            }
+        }
+    }
+
     /// F-9: outside ja a holiday's full name that does not fit a week column gives way to the short name;
     /// ja keeps 1.1's one text.
     func testWeekColumnShortHoliday() {
@@ -271,7 +291,7 @@ final class PaperFitTests: XCTestCase {
         XCTAssertEqual(dayHeading(holiday: "Festa nazionale di San Francesco d'Assisi, patrono d'Italia", column: 131.3, language: .it)?.size.height ?? 0, 52, accuracy: 0.5)
     }
 
-    /// 1.7.1 (0r-119): on the joined days a holiday's name is read whole in ja too (up to 1.7 the narrow column wrapped the month's name, the
+    /// 1.8 (0r-119): on the joined days a holiday's name is read whole in ja too (up to 1.7 the narrow column wrapped the month's name, the
     /// weekday and even 「23」 and squeezed the capsule), at an iPhone's 131.3 pt and at the narrowest column with the whole date, 100 pt.
     func testJoinedDayHeadingNameIsReadInJapanese() {
         func heading(_ holiday: String?, column: CGFloat) -> UIImage? {

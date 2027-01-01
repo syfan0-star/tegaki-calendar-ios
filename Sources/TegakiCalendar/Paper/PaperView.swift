@@ -216,6 +216,18 @@ final class PaperView: UIView {
         }
     }
 
+    /// 1.8 (docs/R1_8_CONTRACT.md §2.1, §3.12, §3.14): the relief this view draws; nil (the default) is today's flat paper, pixel for
+    /// pixel. Never read from the settings here (`init` does not touch it: the frozen pixel tests run with nil); only the canvas
+    /// sets it (`InkCanvasView.paperRelief`, R8-2). A different value redraws once, as `span`'s and `memoPaper`'s.
+    var relief: ReliefStyle? = nil {
+        didSet {
+            guard relief != oldValue else { return }
+            // 1.7's pictures of the events that lie on items show the relief too (`PaperEventsSplit.Look.relief`).
+            madeSplit = nil
+            setNeedsDisplay()
+        }
+    }
+
     /// The range this view holds, in content coordinates (paper × zoom, pt);
     /// `frame.size == contentWindow.size`. (Named `window` in M4B_CONTRACT §1.6; `UIView.window`
     /// is taken.)
@@ -259,7 +271,7 @@ final class PaperView: UIView {
     /// otherwise — then no layer is made and `draw` draws the whole page as before.
     private(set) var itemStage: PaperItemsStage?
 
-    /// `eventsSplit()` as last made; nil after a change of the content or the items.
+    /// `eventsSplit()` as last made; nil after a change of the content, the relief or the items.
     private var madeSplit: PaperEventsSplit?
 
     /// 1.7 (§3.10, 0q-60): `eventsSplit()` when `draw` made the picture this view holds; nil: it was made without items.
@@ -550,8 +562,13 @@ final class PaperView: UIView {
         let dirty = CGRect(x: (rect.minX + contentWindow.minX) / zoom, y: (rect.minY + contentWindow.minY) / zoom,
                            width: rect.width / zoom, height: rect.height / zoom)
 
-        ctx.setFillColor(PaperPalette.paper.cgColor)
-        ctx.fill(dirty)
+        // 1.8 (docs/R1_8_CONTRACT.md §3.13): the relief paper's colour; nil (the default) keeps today's.
+        if relief != nil {
+            ReliefPaper.fillPaper(ctx, dirty: dirty)
+        } else {
+            ctx.setFillColor(PaperPalette.paper.cgColor)
+            ctx.fill(dirty)
+        }
 
         // 1.7 (§3.10, 0q-59): with items shown, the paper and the events no item touches; the rest are the layers above.
         drawnSplit = itemStage == nil ? nil : eventsSplit()
@@ -629,9 +646,9 @@ final class PaperView: UIView {
         let split: PaperEventsSplit
         if let span = span {
             split = PaperEventsSplit(pages: span.pages.enumerated().map { ($0.element, span.origin(ofSlot: $0.offset)) },
-                                     joined: span.pages.count > 1, pageWidth: span.pageWidth, items: itemPlacements, zoom: zoom)
+                                     joined: span.pages.count > 1, pageWidth: span.pageWidth, items: itemPlacements, zoom: zoom, relief: relief)
         } else {
-            split = PaperEventsSplit(pages: [(content, 0)], joined: false, pageWidth: content.size.width, items: itemPlacements, zoom: zoom)
+            split = PaperEventsSplit(pages: [(content, 0)], joined: false, pageWidth: content.size.width, items: itemPlacements, zoom: zoom, relief: relief)
         }
         madeSplit = split
         return split

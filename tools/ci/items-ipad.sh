@@ -5,6 +5,8 @@
 # shutdown all), a new boot, tools/ci/sim-quiet.sh ("sim quiet: ipad13-items", N204), light, the 9:41 status bar, the
 # banner's 60 s, then xcodebuild test-without-building of the job's build/FixedRowsData with
 # -only-testing:TegakiCalendarUITests/ItemsUITests, no retry (§5.5: a failure is answered in the test, V does not loosen it).
+# 1.8 (docs/R1_8_CONTRACT.md 0r-134) adds ItemsJoinedUITests, one test: the iPad on its side with the pages joined (it skips
+# itself on an iPhone). The numbers of result.txt are of both classes.
 # GitHub refuses a workflow file over 500 KB and 1.7 keeps build.yml at 340,000 bytes or less (§6.2), so this bash is here;
 # build.yml's step "Items UI on an iPad (1.7)" only calls it.
 #
@@ -21,6 +23,7 @@
 set -uo pipefail
 
 CLASS="ItemsUITests"
+JOINED="ItemsJoinedUITests"    # 1.8, 0r-134
 OUT="$PWD/shots/items-ipad"
 LOG="$OUT/items-ipad-log.txt"
 RESULT_BUNDLE="build/items-ipad.xcresult"
@@ -57,6 +60,7 @@ xcodebuild \
   -derivedDataPath build/FixedRowsData \
   -resultBundlePath "$RESULT_BUNDLE" \
   -only-testing:"TegakiCalendarUITests/$CLASS" \
+  -only-testing:"TegakiCalendarUITests/$JOINED" \
   test-without-building > "$LOG" 2>&1 || STATUS=$?
 # The tests' own lines (if they write "items UI: …" lines), each once, then xcodebuild's test case lines.
 grep -a 'items UI:' "$LOG" | awk '{ i = index($0, "items UI:"); if (i > 1) $0 = substr($0, i); if (!seen[$0]++) print }' || true
@@ -66,9 +70,9 @@ xcrun xcresulttool export attachments --path "$RESULT_BUNDLE" --output-path "$OU
   || echo "::warning::xcresulttool could not export the items UI tests' screenshots"
 find "$HOME/Library/Logs/DiagnosticReports" -name 'TegakiCalendar*' -newer "$START_MARK" -exec cp {} "$OUT/" \; 2>/dev/null || true
 xcrun simctl shutdown "$UDID" || true
-count() {  # count <passed|skipped|failed>: the class's test cases that ended so, each name once
-  { grep -a -oE "$CLASS[ .][A-Za-z0-9_]+(\(\))?\]?' $1" "$LOG" || true; } \
-    | sed -E "s/^$CLASS[ .]([A-Za-z0-9_]+).*\$/\1/" | sort -u | wc -l | tr -d ' '
+count() {  # count <passed|skipped|failed>: the two classes' test cases that ended so, each name once
+  { grep -a -oE "($CLASS|$JOINED)[ .][A-Za-z0-9_]+(\(\))?\]?' $1" "$LOG" || true; } \
+    | sed -E "s/^($CLASS|$JOINED)[ .]([A-Za-z0-9_]+).*\$/\2/" | sort -u | wc -l | tr -d ' '
 }
 PASSED="$(count passed)"; SKIPPED="$(count skipped)"; FAILURES="$(count failed)"
 echo "items UI (13-inch iPad): $PASSED passed, $SKIPPED skipped, $FAILURES failed (xcodebuild $STATUS), $(( $(date +%s) - STARTED )) s with the boot" | tee "$OUT/result.txt"
@@ -76,10 +80,10 @@ echo "items UI (13-inch iPad): $PASSED passed, $SKIPPED skipped, $FAILURES faile
   echo "### Items UI on an iPad (1.7)"
   echo ""
   echo "- $(cat "$OUT/result.txt")"
-  echo "- $CLASS on the iPhone: in the job UI tests (iPhone), with every UI test class. §5.6's estimate for the iPad: 6 (V declares the number)."
+  echo "- $CLASS on the iPhone: in the job UI tests (iPhone), with every UI test class. §5.6's estimate for the iPad: 6 (V declares the number). $JOINED (1.8): the iPad alone."
 } >> "$SUMMARY" 2>/dev/null || true
 if [ "$FAILURES" != 0 ] || [ "$STATUS" != 0 ]; then
-  echo "::error::$CLASS ended with $STATUS on the 13-inch iPad, $FAILURES failed (shots/items-ipad/items-ipad-log.txt in the artifact items-ipad)."
+  echo "::error::$CLASS or $JOINED ended with $STATUS on the 13-inch iPad, $FAILURES failed (shots/items-ipad/items-ipad-log.txt in the artifact items-ipad)."
   exit 1
 fi
 if [ "$PASSED" = 0 ]; then

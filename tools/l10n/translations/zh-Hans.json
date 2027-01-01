@@ -6,8 +6,8 @@
       "text": "Tegaki"
     },
     "NSCalendarsFullAccessUsageDescription": {
-      "jaSha1": "13238f13b8",
-      "text": "用于在手帐页面上显示日历日程，以及根据手写内容创建日程。iOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程只在此设备上处理，不会发送到外部。"
+      "jaSha1": "9fa3f5e9ab",
+      "text": "用于在手帐页面上显示日历日程，以及根据手写内容创建日程。iOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程不会发送给开发者。"
     },
     "account.cancel": {
       "jaSha1": "269b0f92e4",
@@ -53,6 +53,10 @@
       "jaSha1": "8a5d15aaf6",
       "text": "无法保存手写内容"
     },
+    "allday.bar.action.content": {
+      "jaSha1": "18728cc15e",
+      "text": "此日程的内容"
+    },
     "allday.bar.spoken": {
       "jaSha1": "1d0c529b57",
       "text": "%@（编辑日程）"
@@ -73,6 +77,238 @@
       "jaSha1": "5b2537ae89",
       "text": "Tegaki"
     },
+    "band.restore.cancel": {
+      "jaSha1": "18ca8614b7",
+      "text": "取消"
+    },
+    "band.restore.close": {
+      "jaSha1": "1b14ee2f2d",
+      "text": "关闭此行"
+    },
+    "band.restore.done": {
+      "jaSha1": "b5d44624b4",
+      "text": "已移回全天栏"
+    },
+    "band.restore.failed": {
+      "jaSha1": "8c86583144",
+      "text": "无法移回。手写内容仍在原来的位置。"
+    },
+    "band.restore.none": {
+      "jaSha1": "073695f76d",
+      "text": "此页面上没有以前写在全天栏的手写内容。"
+    },
+    "band.restore.otherDevice": {
+      "jaSha1": "0cff96a1c8",
+      "text": "请先将另一台设备也更新到 1.8，再轻点“移回”。在使用 1.7 或更早版本的设备上，将不再显示这些手写内容。"
+    },
+    "band.restore.question": {
+      "jaSha1": "f88c87028f",
+      "text": "要将这些手写内容移回全天栏吗？移回后，0:00 处将不再显示。"
+    },
+    "band.restore.restore": {
+      "jaSha1": "d1dc42fd1b",
+      "text": "移回"
+    },
+    "band.restore.row": {
+      "jaSha1": "b6e3447005",
+      "text": "有以前写在此栏的手写内容（移回）"
+    },
+    "card.alarm.after": {
+      "jaSha1": "7b8eb8693b",
+      "text": "%@后"
+    },
+    "card.alarm.atStart": {
+      "jaSha1": "1b47ee0e96",
+      "text": "日程开始时"
+    },
+    "card.alarm.before": {
+      "jaSha1": "34f167b5ef",
+      "text": "%@前"
+    },
+    "card.chip.documents.one": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ 份文稿"
+    },
+    "card.chip.documents.other": {
+      "jaSha1": "8ede8486dc",
+      "text": "%@ 份文稿"
+    },
+    "card.chip.done": {
+      "jaSha1": "6e0efbc272",
+      "text": "已结束"
+    },
+    "card.chip.events.one": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ 个日程"
+    },
+    "card.chip.events.other": {
+      "jaSha1": "c1b2804fc3",
+      "text": "%@ 个日程"
+    },
+    "card.chip.ink": {
+      "jaSha1": "3b6bbd5e77",
+      "text": "手写内容"
+    },
+    "card.chip.labels.one": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ 个标签"
+    },
+    "card.chip.labels.other": {
+      "jaSha1": "7d1eec6025",
+      "text": "%@ 个标签"
+    },
+    "card.chip.now": {
+      "jaSha1": "d2130d70a0",
+      "text": "现在"
+    },
+    "card.chip.photos.one": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ 张照片"
+    },
+    "card.chip.photos.other": {
+      "jaSha1": "3d280e4f8c",
+      "text": "%@ 张照片"
+    },
+    "card.contents": {
+      "jaSha1": "6b1eeb27b1",
+      "text": "目录"
+    },
+    "card.copyText": {
+      "jaSha1": "b51d0ed801",
+      "text": "拷贝文本"
+    },
+    "card.margin": {
+      "jaSha1": "3f4cde2785",
+      "text": "空白处"
+    },
+    "card.memo.characters.one": {
+      "jaSha1": "0d231d0b19",
+      "text": "备注 %@ 字"
+    },
+    "card.memo.characters.other": {
+      "jaSha1": "0d231d0b19",
+      "text": "备注 %@ 字"
+    },
+    "card.memo.chip": {
+      "jaSha1": "e5b5cc8ef1",
+      "text": "%1$@ · %2$@"
+    },
+    "card.memo.minutes.one": {
+      "jaSha1": "ca5939974d",
+      "text": "约 %@ 分钟"
+    },
+    "card.memo.minutes.other": {
+      "jaSha1": "ca5939974d",
+      "text": "约 %@ 分钟"
+    },
+    "card.nearby": {
+      "jaSha1": "e3a9b7659b",
+      "text": "写在旁边的内容"
+    },
+    "card.next.event": {
+      "jaSha1": "da3b82ec87",
+      "text": "下一个日程"
+    },
+    "card.nowHere": {
+      "jaSha1": "318c0c4043",
+      "text": "现在到这里"
+    },
+    "card.open": {
+      "jaSha1": "fb792c2350",
+      "text": "打开 ›"
+    },
+    "card.openInMaps": {
+      "jaSha1": "90e6b3dd51",
+      "text": "在“地图”中打开"
+    },
+    "card.otherPages": {
+      "jaSha1": "41df92e480",
+      "text": "写在其他页面的内容"
+    },
+    "card.position": {
+      "jaSha1": "e0c205cdd7",
+      "text": "%1$@ / %2$@"
+    },
+    "card.previous.event": {
+      "jaSha1": "1038ce5eb0",
+      "text": "上一个日程"
+    },
+    "card.readingTime.one": {
+      "jaSha1": "65f6425173",
+      "text": "阅读约需 %@ 分钟"
+    },
+    "card.readingTime.other": {
+      "jaSha1": "65f6425173",
+      "text": "阅读约需 %@ 分钟"
+    },
+    "card.section.details": {
+      "jaSha1": "1bbc5eb1f2",
+      "text": "详细信息"
+    },
+    "card.section.documents": {
+      "jaSha1": "aad0bc9770",
+      "text": "文稿"
+    },
+    "card.section.events": {
+      "jaSha1": "eb000e9544",
+      "text": "日程"
+    },
+    "card.section.labels": {
+      "jaSha1": "43f6623d1c",
+      "text": "文字标签"
+    },
+    "card.section.photos": {
+      "jaSha1": "1f4ae9397e",
+      "text": "照片"
+    },
+    "card.showAllEvents": {
+      "jaSha1": "47ec97849c",
+      "text": "轻点可展开全部日程"
+    },
+    "card.showOnPaper": {
+      "jaSha1": "17c2eee7b7",
+      "text": "在纸上查看"
+    },
+    "card.showSource": {
+      "jaSha1": "cb3bfb7a31",
+      "text": "在原页面中查看"
+    },
+    "card.source.band": {
+      "jaSha1": "2e123161fc",
+      "text": "全天栏"
+    },
+    "card.source.day": {
+      "jaSha1": "3c4ce894e5",
+      "text": "日页面"
+    },
+    "card.source.margin": {
+      "jaSha1": "0da8a0f09f",
+      "text": "卡片空白处"
+    },
+    "card.source.month": {
+      "jaSha1": "fa5f89db3b",
+      "text": "月页面"
+    },
+    "card.source.week": {
+      "jaSha1": "6dd3673037",
+      "text": "周页面"
+    },
+    "card.source.year": {
+      "jaSha1": "847b0a54d1",
+      "text": "年页面"
+    },
+    "card.thisPage": {
+      "jaSha1": "dbe29c06fb",
+      "text": "此页面"
+    },
+    "card.toDayPage": {
+      "jaSha1": "37fa1e6334",
+      "text": "前往当天页面"
+    },
+    "card.unlinked": {
+      "jaSha1": "f2bf4818c7",
+      "text": "没有关联日程的手写内容"
+    },
     "census.counting": {
       "jaSha1": "1dd488ea29",
       "text": "正在统计…"
@@ -89,6 +325,22 @@
       "jaSha1": "1aaec544c9",
       "text": "还没有手写内容"
     },
+    "day.spoken.ink": {
+      "jaSha1": "b279250395",
+      "text": "有手写内容"
+    },
+    "day.spoken.join": {
+      "jaSha1": "14d55d8e33",
+      "text": "%1$@，%2$@"
+    },
+    "day.spoken.others.one": {
+      "jaSha1": "2639c96467",
+      "text": "其他页面上的照片、PDF 和标签共 %@ 个"
+    },
+    "day.spoken.others.other": {
+      "jaSha1": "2639c96467",
+      "text": "其他页面上的照片、PDF 和标签共 %@ 个"
+    },
     "demo.calendar.events": {
       "jaSha1": "fadc771a23",
       "text": "活动"
@@ -104,6 +356,14 @@
     "demo.calendar.work": {
       "jaSha1": "5dc4a4fa47",
       "text": "工作"
+    },
+    "demo.card.memo": {
+      "jaSha1": "e5ca819f98",
+      "text": "■ 携带物品\n- 文具和资料\n- 去年的照片\n\n■ 流程\n10:00 开场问候\n10:15 回顾去年。每人说一件做得好的事，以及一件下次想改进的事。\n10:45 决定今年的分工\n\n■ 要决定的事\n- 日期和集合时间\n- 盒饭的数量\n- 下雨时的地点\n\n■ 结束后\n归还会场的钥匙，把照片发给大家。下次聚会预定在下个月的第 1 周。"
+    },
+    "demo.card.place": {
+      "jaSha1": "0f8a919466",
+      "text": "绿色会馆 2 楼"
     },
     "demo.event.birthday": {
       "jaSha1": "b981696f04",
@@ -224,6 +484,10 @@
     "event.calendar": {
       "jaSha1": "340ba3962c",
       "text": "日历"
+    },
+    "event.calendarHiddenNote": {
+      "jaSha1": "9ef66b0e9e",
+      "text": "此日历未显示，所以日程不会出现在页面上。可以在设置的“显示的日历”中将其设为显示。"
     },
     "event.calendarReadOnlyNote": {
       "jaSha1": "eb0c4e3fe3",
@@ -865,6 +1129,10 @@
       "jaSha1": "759b80ff62",
       "text": "此 App 的译文由 AI 生成，并通过译回日语进行了核对。目前尚未经过母语人士审核。如果发现错误，请写信至 syfan0@gmail.com。"
     },
+    "item.menu.dayContents": {
+      "jaSha1": "932fe7bb12",
+      "text": "这一天的内容"
+    },
     "item.menu.delete": {
       "jaSha1": "5cbdf1fd70",
       "text": "删除"
@@ -909,6 +1177,18 @@
       "jaSha1": "4ed1d179a0",
       "text": "日页面（%@）"
     },
+    "kit.budget.page.dayBand": {
+      "jaSha1": "01e57e5208",
+      "text": "日页面的全天栏（%@）"
+    },
+    "kit.budget.page.dayCard": {
+      "jaSha1": "797a855939",
+      "text": "日卡片的空白处（%@）"
+    },
+    "kit.budget.page.eventCard": {
+      "jaSha1": "24fb1ba9d6",
+      "text": "日程卡片的空白处"
+    },
     "kit.budget.page.month": {
       "jaSha1": "40568f61af",
       "text": "月页面（%@）"
@@ -916,6 +1196,10 @@
     "kit.budget.page.week": {
       "jaSha1": "0026a4ade1",
       "text": "周页面（%@）"
+    },
+    "kit.budget.page.weekBand": {
+      "jaSha1": "1b313dc238",
+      "text": "周页面的全天栏（%@）"
     },
     "kit.budget.page.year": {
       "jaSha1": "9e1122aeb8",
@@ -1162,8 +1446,8 @@
       "text": "仅查看。订阅后可手写和创建日程。"
     },
     "onboarding.access.text": {
-      "jaSha1": "4ff6bcf2be",
-      "text": "下一个屏幕将请求日历的“完全访问”权限，用于在手帐页面上显示日程，以及根据手写内容创建日程。\n\niOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程只在此设备上处理，不会发送给开发者或其他任何人。"
+      "jaSha1": "d52dcfe96c",
+      "text": "下一个屏幕将请求日历的“完全访问”权限，用于在手帐页面上显示日程，以及根据手写内容创建日程。\n\niOS 和 iPadOS 没有只读权限，因此需要“完全访问”。日程不会发送给开发者。为了用小地图显示日程的地点，只有该地点会发送给 Apple 的地图服务。"
     },
     "onboarding.access.title": {
       "jaSha1": "47388e7b3b",
@@ -1269,13 +1553,13 @@
       "jaSha1": "701899d4b5",
       "text": "书写、擦除或创建日程需要订阅。"
     },
-    "paywall.blockedTrial.one": {
-      "jaSha1": "b406d6cff8",
-      "text": "可免费试用 %@ 天。"
+    "paywall.blockedTrialFirst.one": {
+      "jaSha1": "2558762899",
+      "text": "前 %@ 天免费。开始免费试用后，即可手写、擦除笔迹，以及创建日程。"
     },
-    "paywall.blockedTrial.other": {
-      "jaSha1": "b406d6cff8",
-      "text": "可免费试用 %@ 天。"
+    "paywall.blockedTrialFirst.other": {
+      "jaSha1": "2558762899",
+      "text": "前 %@ 天免费。开始免费试用后，即可手写、擦除笔迹，以及创建日程。"
     },
     "paywall.cta.buy": {
       "jaSha1": "363f4becb9",
@@ -1436,6 +1720,34 @@
     "recurrence.title": {
       "jaSha1": "e0bfa4b878",
       "text": "这是重复日程"
+    },
+    "relief.bandRestore.text": {
+      "jaSha1": "116f4b6017",
+      "text": "用旧版本写在全天栏的手写内容，现在位于周页面或日页面的 0:00 附近。打开该页面后，全天栏中会出现一行，可将其移回。请先将另一台设备也更新到 1.8，再轻点该行：在使用 1.7 或更早版本的设备上，手写内容会从原来的位置消失，也不会显示在全天栏中（内容并未删除）。"
+    },
+    "relief.bandRestore.title": {
+      "jaSha1": "110757d123",
+      "text": "将以前的手写内容移回全天栏"
+    },
+    "relief.footer": {
+      "jaSha1": "3d1829ab4f",
+      "text": "打开后，有日程或手写内容的日期，以及周、日页面上的日程，看起来会像浮起的方块，颜色也会变得柔和沉稳。关闭后，会恢复为以前的平面纸张和颜色。无论打开还是关闭，轻点日期或日程都会打开其内容。此设置按设备分别保存。"
+    },
+    "relief.header": {
+      "jaSha1": "a469243621",
+      "text": "显示"
+    },
+    "relief.tip.press": {
+      "jaSha1": "58aab2b97a",
+      "text": "轻点即可打开"
+    },
+    "relief.tip.pull": {
+      "jaSha1": "bc5b317337",
+      "text": "手指稍停片刻再向上拉，就会翻转过来"
+    },
+    "relief.title": {
+      "jaSha1": "412a2d5b16",
+      "text": "立体格子"
     },
     "selection.delete": {
       "jaSha1": "5cbdf1fd70",
@@ -2204,6 +2516,10 @@
     "toast.event.duplicated": {
       "jaSha1": "d5ece88008",
       "text": "已复制日程"
+    },
+    "toast.event.hiddenCalendar": {
+      "jaSha1": "c29b2b46f8",
+      "text": "已保存。日历“%@”未显示，所以日程不会出现在页面上。"
     },
     "toast.event.moved": {
       "jaSha1": "00fec4a3b9",

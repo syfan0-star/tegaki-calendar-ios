@@ -51,8 +51,24 @@ public enum SpanGuard {
     /// The page ids this version writes: "d-YYYY-MM-DD", "w-YYYY-MM-DD" whose day is a Monday or a
     /// Sunday (K-11), "m1-YYYY-MM", "y-YYYY", ASCII digits (§6.1; the form, as the contract's regex: a
     /// "d-" or "m1-" date that does not exist still has the form; a "w-" day must exist to be a Monday
-    /// or a Sunday).
+    /// or a Sunday). Since 1.8 (docs/R1_8_CONTRACT.md §3.10, §3.11, §5.1 G8, K-10, K-11, 0r-48) also the
+    /// four pages `CardPageKey` makes, whole ids only: "wa-YYYY-MM-DD" (the week's all-day band; a day that
+    /// exists and is a Monday or a Sunday, as "w-"), "da-YYYY-MM-DD" (the day's band) and "dc-YYYY-MM-DD"
+    /// (the day card's margin) of a day that exists, written exactly so, and "ec-" + 32 lower-case hex
+    /// (an event card's margin). "wb-" and "db-" stay outside it (the frozen KitChecks' names of a later
+    /// version), and "d-", "w-", "m1-", "y-" keep their answers. `SpanName` reads "wa-…|" and "da-…|" in
+    /// front of a name too (the band's window); "dc-" and "ec-" make no window.
     public static func isWriteForm(_ pageId: String) -> Bool {
+        let utf8 = Array(pageId.utf8)
+        if utf8.count == 35, pageId.hasPrefix("ec-") {
+            return utf8[3...].allSatisfy { (0x30...0x39).contains($0) || (0x61...0x66).contains($0) }
+        }
+        if utf8.count == 13, pageId.hasPrefix("wa-") || pageId.hasPrefix("da-") || pageId.hasPrefix("dc-") {
+            let ymd = String(pageId.dropFirst(3))
+            guard utf8[3...].allSatisfy({ (0x30...0x39).contains($0) || $0 == 0x2D }), let day = DayKey(ymd: ymd),
+                  day.description == ymd else { return false }
+            return !pageId.hasPrefix("wa-") || day.weekday == 0 || day.weekday == 1
+        }
         // `SpanName` reads exactly these forms in front of "|": the id is of the form when the whole of
         // "<id>|" is a prefix with nothing after it.
         guard let parts = SpanName.split(pageId + String(SpanName.separator)), parts.local.isEmpty,

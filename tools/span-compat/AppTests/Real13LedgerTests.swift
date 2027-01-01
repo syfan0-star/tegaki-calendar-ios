@@ -37,6 +37,12 @@ import XCTest
 /// 1.7 pastes (photos, PDFs, text labels: tools 1.3 does not know): fixtures 1–8 (every key, the Sunday-start month, a Monday
 /// and a Sunday week, the day's grid and memo, a moved copy with its tombstones, the cap of 30, a later key and an unknown
 /// colour). Its week and day pages also go through 1.3's joined window, with every item kept byte for byte.
+///
+/// 1.8 (docs/R1_8_CONTRACT.md §4, §5.4): the compat-relief folder too (TEGAKI_COMPAT_RELIEF_FIXTURES), one page of each id 1.8
+/// adds (the week's and the day's all-day band "wa-" / "da-", the day card's "dc-" and an event card's "ec-" margin). 1.3 has
+/// no page of these ids, so they are not in the tests above (no layout, no window); `testReliefPagesAreNo13Page` and
+/// `testSyncOn13CarriesReliefPagesUnchanged` read them: never opened, refused by 1.3's one save (`PageSlot.persist`: not of
+/// 1.3's write form, so 1.3 cannot write over them), carried by the sync byte for byte, nothing sent back.
 @MainActor
 final class Real13LedgerTests: XCTestCase {
     private var directory: URL!
@@ -166,6 +172,46 @@ final class Real13LedgerTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(out.count, 32, "the 16 compat-span files (S1's 13 and the week memo's 3), compat-span-143's 8 and compat-span-17's 8 are there")
         XCTAssertEqual(Set(out.map(\.name)).count, out.count, "no file name is in two folders")
         return out
+    }
+
+    // MARK: - 1.8: the compat-relief folder
+
+    /// 1.8 (docs/R1_8_CONTRACT.md §4, §5.4): the compat-relief files (TEGAKI_COMPAT_RELIEF_FIXTURES), one page of each id 1.8
+    /// adds. 1.3 has no page of these ids: its screen never opens them (nothing is drawn, nothing is saved from it), its
+    /// sync carries them. A new MANIFEST row of that folder needs its name here.
+    private let reliefFiles: Set<String> = [
+        "wa-2027-03-01.band.json",                        // 1: the week band (3 columns, a tombstone, a label)
+        "da-2027-03-02.band.json",                        // 2: the day band (a photo)
+        "dc-2027-03-02.note.json",                        // 3: the day card's margin (a PDF)
+        "ec-5385a18d531e690c00d8aa77fabbc1e7.note.json",  // 4: an event card's margin (a label)
+    ]
+
+    /// Every file compat-relief's MANIFEST lists, in its order.
+    private func reliefFixtures() throws -> [Fixture] {
+        let url = try folder("TEGAKI_COMPAT_RELIEF_FIXTURES")
+        let text = try String(contentsOf: url.appendingPathComponent("MANIFEST"), encoding: .utf8)
+        var out: [Fixture] = []
+        for line in text.split(separator: "\n", omittingEmptySubsequences: true) where !line.hasPrefix("#") {
+            let parts = line.split(separator: " ")
+            XCTAssertEqual(parts.count, 3, "MANIFEST line \"\(line)\"")
+            guard parts.count == 3 else { continue }
+            let name = String(parts[0])
+            let data = try Data(contentsOf: url.appendingPathComponent(name))
+            out.append(Fixture(name: name, shape: String(parts[2]), data: data, json: try JSONValue.parse(data)))
+        }
+        XCTAssertEqual(out.count, 4, "compat-relief's 4 files are there")
+        return out
+    }
+
+    /// The fixture with one more stroke from another 1.8 device, in the page's own cell (a later edit of that page reaching
+    /// this device by the sync).
+    private func laterEdit(of fixture: Fixture) throws -> Fixture {
+        var page = try InkPageCodec.decode(fixture.data)
+        let cell = try XCTUnwrap(page.liveStrokes.first?.cell, fixture.name)
+        let points = (0..<4).map { InkPoint(x: 30 + CGFloat($0) * 6, y: 40, dtMs: $0 * 8, sizeW: 3.5, sizeH: 3.5, opacity: 1, force: 0.5, azimuth: 0, altitude: 1.571) }
+        page.add(InkStroke(id: "0f0e0d0c-0b0a-4000-9000-0000000018aa", cell: cell, tool: .pen, color: "#1f2937", t: 1_791_990_000_000, dev: "another-1.8", points: points))
+        let data = try InkPageCodec.encode(page)
+        return Fixture(name: fixture.name, shape: fixture.shape, data: data, json: try JSONValue.parse(data))
     }
 
     /// The "now" of the one-page layouts (the engine's clock starts here too).
@@ -581,5 +627,69 @@ final class Real13LedgerTests: XCTestCase {
         }
         XCTAssertEqual(windows, 2 * (joined.filter { $0.pageId.hasPrefix("w-") }.count + 2 * joined.filter { $0.pageId.hasPrefix("d-") }.count))
         XCTAssertEqual(mismatches, [])
+    }
+
+    // MARK: - 5. 1.8's pages (compat-relief): never opened, carried by the sync
+
+    func testReliefPagesAreNo13Page() throws {
+        let relief = try reliefFixtures()
+        XCTAssertEqual(Set(relief.map(\.name)), reliefFiles, "every compat-relief row is named in reliefFiles")
+        XCTAssertEqual(Set(relief.map(\.shape)), ["monday"], "every compat-relief row is of shape monday")
+        XCTAssertTrue(Set(relief.map(\.name)).isDisjoint(with: try fixtures().map(\.name)), "no compat-relief file name is in another folder")
+        for fixture in relief {
+            let page = try InkPageCodec.decode(fixture.data)
+            XCTAssertTrue(fixture.name.hasPrefix(page.pageId + "."), fixture.name)
+            XCTAssertNil(PageNavigation.parse(pageId: page.pageId), "\(fixture.name): 1.3's navigation has no such page")
+            XCTAssertNil(layout13(page), "\(fixture.name): 1.3 makes no layout of it (never opens it)")
+            XCTAssertEqual(try InkPageCodec.encode(page), fixture.data, "\(fixture.name): read and written back, the same bytes")
+            XCTAssertEqual(BandMigration.migrate(page), page, "\(fixture.name): nothing moves on the way in")
+            XCTAssertEqual(InkPage.merge(page, page), page, fixture.name)
+            XCTAssertEqual(Set(page.strokes.keys).union(page.unknownStrokes.keys), Set(fixture.rawItems.keys), "\(fixture.name): every entry is kept")
+            // 1.3's one save refuses the page id (not of its write form): 1.3 can never write over the page.
+            let outcome = PageSlot.persist(page, added: [], mode: .release,
+                                           willWrite: { _ in XCTFail("\(fixture.name): the guard repaired the page") },
+                                           write: { _ in XCTFail("\(fixture.name): 1.3 wrote a page it has no screen for") })
+            XCTAssertEqual(outcome, .refused, "\(fixture.name): SpanGuard.checkForSave refuses it")
+            XCTAssertTrue(SpanGuard.checkForTransfer(page), "\(fixture.name): the export and the import keep it")
+        }
+    }
+
+    func testSyncOn13CarriesReliefPagesUnchanged() async throws {
+        for fixture in try reliefFixtures() {
+            makeEngine()
+            await startSynced()
+            let id = fixture.pageId
+            db.simulateRemoteSave(try record(fixture))
+            await engine.syncNow()
+            // The file on the device is the 1.8 page, byte for byte; nothing is sent back.
+            let fileURL = store.url(for: id)
+            XCTAssertEqual(try rawJSON(compressed: Data(contentsOf: fileURL)).serialized(), fixture.json.serialized(), "\(fixture.name): the file is the 1.8 page")
+            XCTAssertFalse(engine.state.dirty.contains(id), "\(fixture.name): not sent back")
+            XCTAssertEqual(count(.save), 0, fixture.name)
+            XCTAssertEqual(store.load(id), try InkPageCodec.decode(fixture.data), "\(fixture.name): the store reads the same page")
+
+            // The same page again (a new version tag): still nothing to send.
+            db.simulateRemoteSave(try record(fixture))
+            await engine.syncNow()
+            XCTAssertFalse(engine.state.dirty.contains(id), "\(fixture.name): fetched again, not dirty")
+            XCTAssertEqual(count(.save), 0, fixture.name)
+
+            // A later edit from another 1.8 device: merged into the file (every entry of the first kept), nothing sent back.
+            let later = try laterEdit(of: fixture)
+            db.simulateRemoteSave(try record(later))
+            await engine.syncNow()
+            let file = try rawJSON(compressed: Data(contentsOf: fileURL))
+            XCTAssertEqual(file.serialized(), later.json.serialized(), "\(fixture.name): the file is the later 1.8 page")
+            let fileItems = file["strokes"]?.objectValue ?? [:]
+            for (itemId, json) in fixture.rawItems {
+                XCTAssertEqual(fileItems[itemId]?.serialized(), json.serialized(), "\(fixture.name): \(itemId) unchanged")
+            }
+            XCTAssertEqual(file["deleted"]?.serialized(), fixture.json["deleted"]?.serialized(), "\(fixture.name): the tombstones unchanged")
+            XCTAssertFalse(engine.state.dirty.contains(id), "\(fixture.name): the later page is not sent back")
+            XCTAssertEqual(count(.save), 0, fixture.name)
+            XCTAssertEqual(PageSlot.persist(store.load(id), added: [], mode: .release, willWrite: { _ in }, write: { try self.engine.save($0) }), .refused,
+                           "\(fixture.name): 1.3's one save still refuses it")
+            XCTAssertEqual(try rawJSON(compressed: Data(contentsOf: fileURL)).serialized(), later.json.serialized(), "\(fixture.name): the file is untouched")
+        }
     }
 }

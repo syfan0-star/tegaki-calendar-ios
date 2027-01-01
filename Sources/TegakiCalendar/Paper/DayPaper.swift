@@ -19,6 +19,8 @@ enum DayPaper: PaperRenderer {
     /// `PaperView.draw`, the items above it and the events part (`drawEvents`) above them; `draw` is the two parts in a row,
     /// so a paper without items is 1.6.1's, pixel for pixel.
     static func drawPaper(_ content: DayPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView) {
+        // 1.8 (docs/R1_8_CONTRACT.md §3.12, §3.14): the relief paper (ReliefPaper.swift); nil, the default, draws on below as today.
+        if view.relief != nil { return ReliefPaper.drawDayPaper(content, in: ctx, dirty: dirty, zoom: zoom, view: view) }
         let layout = content.layout
         let scale = view.contentScaleFactor
         // 1.4.2 (docs/R1_4_2_CONTRACT.md §4.3, §4.4): the memo paper's pattern, read once here and passed down.
@@ -98,9 +100,15 @@ enum DayPaper: PaperRenderer {
     /// 1.7 (§3.10, 0q-59, 0q-70): the events part of `draw` — today's step 6 (the timed boxes, then the now line across the
     /// timeline column), the same calls in the same order. `under` are the items' rects (paper units of this page): where a box
     /// meets one, the paper's colour at 0.85 is laid under the box first (`PaperItemUnderlay`). Empty (the default, every paper
-    /// without items): nothing is laid. `onClear`: `ctx` is empty (`PaperEventsPiece`).
+    /// without items): nothing is laid. `onClear`: `ctx` is empty (`PaperEventsPiece`); `beside`: slabs
+    /// that are not drawn here, the relief paper lays no shadow on them.
     static func drawEvents(_ content: DayPaperContent, in ctx: CGContext, dirty: CGRect, zoom: CGFloat, view: PaperView,
-                           under items: [CGRect] = [], onClear: Bool = false) {
+                           under items: [CGRect] = [], onClear: Bool = false, beside: [CGRect] = []) {
+        // 1.8 (docs/R1_8_CONTRACT.md §3.12, §3.14): the relief paper (ReliefPaper.swift); nil, the default, draws on below as today.
+        if let relief = view.relief {
+            return ReliefPaper.drawTimedEvents(content.layout, kind: .day, relief: relief, in: ctx, dirty: dirty, zoom: zoom, under: items,
+                                               onClear: onClear, beside: beside)
+        }
         let layout = content.layout
         let readable = ZoomPolicy.readableZoom(.day)
         if !items.isEmpty {

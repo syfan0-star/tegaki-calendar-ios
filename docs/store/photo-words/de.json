@@ -1,0 +1,33 @@
+{
+  "set": "de",
+  "locales": [
+    "de-DE"
+  ],
+  "pages": {
+    "span": {
+      "iphone69": "Woche an Woche\nauf einem langen Blatt",
+      "ipad13": "Woche an Woche\nauf einem langen Blatt",
+      "small": "Seitwärts streichen – das Papier geht weiter"
+    },
+    "month": {
+      "iphone69": "Von Hand schreiben,\ndirekt auf Ihre Termine",
+      "ipad13": "Von Hand schreiben,\ndirekt auf Ihre Termine",
+      "small": "Die Termine Ihres Kalenders sind schon da"
+    },
+    "week": {
+      "iphone69": "Ihre Woche,\nStunde für Stunde",
+      "ipad13": "Ihre Woche,\nStunde für Stunde",
+      "small": "Darunter viel Platz für freie Notizen"
+    },
+    "day": {
+      "iphone69": "Neben dem Tag\nPlatz für Notizen",
+      "ipad13": "Neben dem Tag\nPlatz für Notizen",
+      "small": "Notieren Sie, was Ihnen gerade einfällt"
+    },
+    "year": {
+      "iphone69": "Das ganze Jahr\nauf einer Seite",
+      "ipad13": "Das ganze Jahr\nauf einer Seite",
+      "small": "Zoomen und in kleine Felder schreiben"
+    }
+  }
+}

@@ -195,6 +195,12 @@ final class ScreenPaths: ObservableObject {
 
     let sync: SyncEngine
     let onePage: OnePageSession
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.11, 0r-28): the all-day band's handwriting, the second set of pages the screen holds, on both
+    /// paths: every boundary below calls it right after the grid's session. It holds nothing until the screen turns it on
+    /// (`BandInkSession.isOn`).
+    let band: BandInkSession
+    /// The band's ledger and ↶ ↷, for its canvas (made when the screen first asks).
+    private(set) lazy var bandInk = BandInkModel(session: band, deviceId: PencilPhone.deviceMark())
     /// Screenshot mode (its engine never writes; nothing is remembered; the one-page path reads the demo page).
     let screenshot: Bool
     /// Screenshot mode's arguments (`ScreenshotMode.current`; nil in normal use): the joined pages' arguments of §3.12
@@ -284,6 +290,8 @@ final class ScreenPaths: ObservableObject {
     private var pendingHeading: Heading?
     private var lanes = AllDayBandLanes()
     private var watches: [AnyCancellable] = []
+    /// 1.8: the band's window follows the heading's.
+    private var bandWatch: AnyCancellable?
     private var firstViewportSeen = false
     private var lastBudgetFullAt: Date?
     private var saveFailureUp = false
@@ -343,6 +351,36 @@ final class ScreenPaths: ObservableObject {
         screenshotSpan = screenshot && ScreenshotMode.pageSpanAtLaunch(shot)
         reportsShotState = screenshot && Self.reportsState(shot)
         engineWentToBackground = { [sync] in sync.applicationDidEnterBackground() }
+        band = BandInkSession(sync: sync, sleep: sleep, clock: clock)
+        band.writes = !screenshot
+        band.loader = { [weak self, sync] id in self?.readBand(id) ?? sync.load(id) }
+        band.onSaveFailed = { [weak self] _ in self?.saveFailed("") }
+        band.onOwnInk = { [weak self] at in self?.onOwnInk?(at) }
+        bandWatch = $heading.sink { [weak self] in self?.bandFollows($0) }
+    }
+
+    // MARK: The all-day band's pages (1.8, docs/R1_8_CONTRACT.md §3.11, 0r-28)
+
+    /// The joined path's band has the pages of the heading's window, at the same x, from the turn the heading (and so the columns of
+    /// the band) shows them. nil (a window is being let go) tells nothing: the path that opens next does.
+    private func bandFollows(_ shown: Heading?) {
+        guard let shown else { return }
+        band.show(BandInkWindow(span: shown.span))
+    }
+
+    /// Where a page of the band is read from: as a window's page (`read`), empty while 「全て消す」 deletes the files and in
+    /// screenshot mode (its engine reads nothing), but for the sample handwriting of `--screenshot-band-ink`.
+    private func readBand(_ pageId: String) -> InkPage {
+        if erasingStore {
+            guard !cloudErasePendingAtErase, sync.state.pendingCloudErase else { return InkPage(pageId: pageId) }
+        }
+        return screenshot ? sampleBand(pageId) : sync.load(pageId)
+    }
+
+    private func sampleBand(_ pageId: String) -> InkPage {
+        guard let shot, shot.bandInk else { return InkPage(pageId: pageId) }
+        return [PageKind.week, .day].lazy.compactMap { ScreenshotMode.bandInkPage(kind: $0, focus: shot.focus, weekStart: shot.weekStart) }
+            .first { $0.pageId == pageId } ?? InkPage(pageId: pageId)
     }
 
     // MARK: The one place that decides the path (§5.1)
@@ -378,6 +416,8 @@ final class ScreenPaths: ObservableObject {
     @discardableResult
     func saveCurrent() -> [String] {
         drainClosing()
+        // 1.8: the band's pages right after the path's, on every path (R7: one function, one order).
+        defer { band.saveAll() }
         switch path {
         case .joined:
             return span?.saveAll() ?? []
@@ -419,6 +459,7 @@ final class ScreenPaths: ObservableObject {
     /// §2 #14: after an import the window opens anew on the store (a switch of the week start, if the import made one,
     /// has already done so). The one-page path: nothing (1.2.3's `applyRemote` took the shown page's update).
     func importDidFinish(_ o: Opening) {
+        band.reload()
         guard path == .joined else { return }
         open(o)
     }
@@ -428,9 +469,10 @@ final class ScreenPaths: ObservableObject {
     func dirtyPageForWeekStartCheck(shownPageId: String) -> String? {
         switch path {
         case .onePage:
-            return onePage.isDirty ? shownPageId : nil
+            // 1.8: a line on the band that is not written yet counts as the page's own.
+            return onePage.isDirty ? shownPageId : band.dirtyPageIds.first
         case .joined:
-            return saveCurrent().first
+            return saveCurrent().first ?? band.dirtyPageIds.first
         case .erasing:
             return nil
         }
@@ -468,11 +510,13 @@ final class ScreenPaths: ObservableObject {
             guard !eraseAndStartWaits else {
                 // H2 (the plan §4.4): no window while 「消して始める」 waits; the page is read after the answer.
                 path = .erasing
+                band.show(.empty)
                 return .erasing
             }
             guard let device = o.device else {
                 waitingForScene = true
                 path = .erasing
+                band.show(.empty)
                 return .waiting
             }
             let session = makeSession(o, device: device)
@@ -514,6 +558,8 @@ final class ScreenPaths: ObservableObject {
         // M4B contract §3.3: the week / day band's handwriting moves onto the grid (idempotent; the
         // ledger does the same). A page that changed is saved and sent right away (M4B-11).
         onePage.open(loaded)
+        // 1.8: the band of the one page (nothing for a month and a year).
+        band.show(BandInkWindow(kind: o.kind, focus: o.focus, weekStart: o.weekStart))
     }
 
     /// The screen's windows cap the iPhone's landscape overview (P-B6 イ, 11/18: `overviewCap: true`; 3 weeks / 5 days
@@ -819,6 +865,7 @@ final class ScreenPaths: ObservableObject {
         closing = []
         erasingStore = !screenshot
         cloudErasePendingAtErase = sync.state.pendingCloudErase
+        band.eraseAll()
         guard path == .joined, let current = span else { return }
         current.cancelAll()
         watches = []
@@ -827,6 +874,7 @@ final class ScreenPaths: ObservableObject {
         guard let o, let device = o.device else {
             path = .erasing
             waitingForScene = true
+            band.show(.empty)
             return
         }
         adopt(makeSession(o, device: device))
@@ -853,6 +901,7 @@ final class ScreenPaths: ObservableObject {
         }
         if choice == .eraseInk {
             onePage.beginEraseAndStart()
+            band.beginEraseAndStart()
             eraseAndStartWaits = true
             for c in closing {
                 c.session.closeWithoutSaving()
@@ -877,10 +926,12 @@ final class ScreenPaths: ObservableObject {
             guard choice != .later, !screenshot else {
                 if self.path == .erasing { reload() }
                 self.onePage.endEraseAndStart()
+                self.band.endEraseAndStart()
                 return
             }
             reload()
             self.onePage.endEraseAndStart()
+            self.band.endEraseAndStart()
         }
     }
 
@@ -891,6 +942,7 @@ final class ScreenPaths: ObservableObject {
         } else {
             open(o)
         }
+        band.reload()
     }
 
     // MARK: From iCloud (§2 #17, #18, H1)
@@ -900,6 +952,8 @@ final class ScreenPaths: ObservableObject {
     /// A closing window does not (it is saved and let go).
     @discardableResult
     func remoteUpdated(_ page: InkPage, shownPageId: String) -> Bool {
+        // 1.8: a page of the band (its ids are no grid's: neither path below holds one).
+        band.applyRemote(page)
         switch path {
         case .onePage:
             guard page.pageId == shownPageId else { return false }
@@ -929,6 +983,14 @@ final class ScreenPaths: ObservableObject {
         }
     }
 
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.11; role B): the band's handwriting of the shown grid page, for its PDF; nil: no line on it.
+    func pdfBand(of gridPageId: String) -> InkPage? {
+        guard let id = BandRestore.bandPageId(of: gridPageId), band.isShown else { return nil }
+        band.collect?()
+        guard let page = band.page(id), page.liveStrokeCount > 0 else { return nil }
+        return page
+    }
+
     /// 1.7 (§3.5): the real page `pageId` as the path on the screen holds it (the window's slot or the one page), for the
     /// items' room and their edits; nil when the path does not hold it (or holds only a placeholder not read yet).
     func itemPage(_ pageId: String) -> InkPage? {
@@ -948,6 +1010,7 @@ final class ScreenPaths: ObservableObject {
     /// the selection and lays the paper out again; its canvas is made anew).
     @discardableResult
     func remoteDeleted(_ pageId: String, shownPageId: String) -> Bool {
+        band.remoteDeleted(pageId)
         for c in closing {
             c.session.remoteDeleted(pageId)
         }
@@ -1291,6 +1354,30 @@ final class ScreenPaths: ObservableObject {
     func revealRect(_ rect: CGRect?, for session: SpanSession) -> CGRect? {
         guard let rect, revealWindowId == session.id else { return nil }
         return rect
+    }
+
+    /// 1.8 (§3.11 P-7): `rect` (band lu) for the screen's `revealRect`, made for the window on the screen; nil on the one page.
+    func revealOnWindow(_ rect: CGRect) -> CGRect? {
+        guard path == .joined, let session = span else { return nil }
+        revealWindowId = session.id
+        return rect
+    }
+
+    /// 1.8 (docs/R1_8_CONTRACT.md §3.7, §3.8): a place of one page of the window (`rect`, page lu) for the screen's `revealRect`,
+    /// in band lu, made for this window. Its x is kept inside the page (5 % of the width from each side), so the least movement
+    /// that shows it never pulls the paper toward another page. nil on the one page (its canvas takes page lu) and for a page
+    /// the window does not hold.
+    func revealOnPage(_ rect: CGRect, pageId: String) -> CGRect? {
+        guard path == .joined, let session = span, let slot = session.layout.slot(ofPage: pageId) else { return nil }
+        revealWindowId = session.id
+        return Self.onPage(rect, origin: session.layout.origin(ofSlot: slot), width: session.layout.plan.pageWidth)
+    }
+
+    /// `rect` (page lu) on a page at `origin` (band lu) of `width`, its x kept 5 % of the width inside the page.
+    static func onPage(_ rect: CGRect, origin: CGFloat, width: CGFloat) -> CGRect {
+        let margin = width * 0.05
+        let minX = min(max(rect.minX, margin), width - margin), maxX = min(max(rect.maxX, margin), width - margin)
+        return CGRect(x: origin + minX, y: rect.minY, width: max(0, maxX - minX), height: rect.height)
     }
 
     /// Whether the paper is zoomed in past the overview (the ratio of the reported zoom over the window's opening zoom,

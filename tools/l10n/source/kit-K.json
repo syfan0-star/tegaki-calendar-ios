@@ -861,6 +861,48 @@
         "日付"
       ]
     },
+    "kit.budget.page.weekBand": {
+      "ja": "週の終日の欄（%@）",
+      "target": "kit",
+      "comment": "1 ページの線が多いときの案内と 設定 › 情報 に出る、ページの呼び方。週のページの上の終日の欄に書いた手書きのページ（wa-。1.8、契約 §3.11・§5.4）。%@ は週の範囲（kit.budget.page.week と同じ「Sep 28 – Oct 4, 2026」の型）。「、」でつなぐ一覧に入るので読点を入れない。en「All-day area of the week page (%@)」の型",
+      "where": [
+        "InkModel/StrokeBudget.swift"
+      ],
+      "args": [
+        "週の範囲"
+      ]
+    },
+    "kit.budget.page.dayBand": {
+      "ja": "日の終日の欄（%@）",
+      "target": "kit",
+      "comment": "1 ページの線が多いときの案内と 設定 › 情報 に出る、ページの呼び方。日のページの上の終日の欄に書いた手書きのページ（da-。1.8、契約 §3.11・§5.4）。%@ は曜日も祝日名も無い日付（「October 7, 2026」の型）。en「All-day area of the day page (%@)」の型",
+      "where": [
+        "InkModel/StrokeBudget.swift"
+      ],
+      "args": [
+        "日付"
+      ]
+    },
+    "kit.budget.page.dayCard": {
+      "ja": "日のカードの余白（%@）",
+      "target": "kit",
+      "comment": "1 ページの線が多いときの案内と 設定 › 情報 に出る、ページの呼び方。日のカードの余白に書いた手書きのページ（dc-。1.8、契約 §3.10・§5.4）。%@ は曜日も祝日名も無い日付（「October 7, 2026」の型）。en「Margin of the day card (%@)」の型",
+      "where": [
+        "InkModel/StrokeBudget.swift"
+      ],
+      "args": [
+        "日付"
+      ]
+    },
+    "kit.budget.page.eventCard": {
+      "ja": "予定のカードの余白",
+      "target": "kit",
+      "comment": "1 ページの線が多いときの案内と 設定 › 情報 に出る、ページの呼び方。予定のカードの余白に書いた手書きのページ（ec-。1.8、契約 §3.10・§5.4）。ページの名前に日付が無いので引数は無い。en「Margin of an event card」の型",
+      "where": [
+        "InkModel/StrokeBudget.swift"
+      ],
+      "args": []
+    },
     "kit.budget.count.one": {
       "ja": "%@ 本",
       "target": "kit",

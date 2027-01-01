@@ -20,7 +20,7 @@ settings:
     SWIFT_STRICT_CONCURRENCY: minimal
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     TARGETED_DEVICE_FAMILY: "1,2"
-    MARKETING_VERSION: "1.7.1"
+    MARKETING_VERSION: "1.8"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
     # DEVELOPMENT_TEAM is intentionally unset: CI builds for the Simulator with CODE_SIGNING_ALLOWED=NO.
@@ -86,10 +86,12 @@ targets:
           - it
           - pt-BR
         LSRequiresIPhoneOS: true
+        # 1.8 (docs/R1_8_CONTRACT.md §3.4, 0r-61): the card's own motion at the iPhone's full rate (120 Hz).
+        CADisableMinimumFrameDurationOnPhone: true
         # Same wording as docs/DESIGN.md §4.1 and docs/PRIVACY.md 付録 B (keep the three in sync). The two
         # Japanese values here are only the plist's own values: every `.lproj` has InfoPlist.strings
         # (Resources/InfoPlist.xcstrings, docs/M7B_CONTRACT.md §2.2).
-        NSCalendarsFullAccessUsageDescription: カレンダーの予定を手帳のページに表示し、手書きから予定を作るために使います。iOS と iPadOS には読み取りだけの許可が無いため、フルアクセスをお願いしています。予定はこの端末の中だけで扱い、外部には送りません。
+        NSCalendarsFullAccessUsageDescription: カレンダーの予定を手帳のページに表示し、手書きから予定を作るために使います。iOS と iPadOS には読み取りだけの許可が無いため、フルアクセスをお願いしています。予定が開発者に届くことはありません。
         UISupportsDocumentBrowser: false
         UILaunchScreen: {}
         # Silent pushes of the CloudKit zone subscription (docs/M4_CONTRACT.md §2.1, §6.7).

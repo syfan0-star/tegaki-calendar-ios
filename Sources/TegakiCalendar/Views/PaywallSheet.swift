@@ -45,7 +45,8 @@ struct PaywallSheet: View {
     static let intro = L.text("paywall.intro")
     /// `.blocked` (§3.3)
     static let blockedLead = L.text("paywall.blockedLead")
-    static let blockedTrial = L.plural("paywall.blockedTrial", count: ProductIDs.trialDays, L.count(ProductIDs.trialDays))
+    /// 1.8: who can try it free reads that first (a review of 2026-12-27 took the need of a subscription for a price).
+    static let blockedTrialFirst = L.plural("paywall.blockedTrialFirst", count: ProductIDs.trialDays, L.count(ProductIDs.trialDays))
     /// `access == .readOnly(.billingRetry)`, whatever the reason (§3.3)
     static let billingRetryLead = L.format("paywall.billingRetryLead", PlanText.paymentPath(language: L.language))
     /// `access == .readOnly(.revoked)` (§3.3)
@@ -87,7 +88,7 @@ struct PaywallSheet: View {
         }
         switch reason {
         case .blocked:
-            return eligible ? blockedLead + blockedTrial : blockedLead
+            return eligible ? blockedTrialFirst : blockedLead
         case .firstLaunch, .settings, .badge:
             return intro
         }

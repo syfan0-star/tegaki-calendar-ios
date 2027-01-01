@@ -31,6 +31,9 @@ struct PaperEventsSplit {
         /// The page's rectangle in a joined window, when it cuts them.
         let cut: CGRect?
         let look: Look
+        /// 1.8 (docs/R1_8_CONTRACT.md §3.12): the page's other events where these cast their shadow (the page's units): no shadow
+        /// lies on a slab, wherever that slab is drawn. Empty on the flat paper.
+        var beside: [CGRect] = []
     }
 
     /// Everything a group's drawing depends on besides the scale and the place.
@@ -42,6 +45,8 @@ struct PaperEventsSplit {
         var inMonth: [DayKey] = []
         var boxes: [TimedEventBox] = []
         var nowLine: NowLine?
+        /// 1.8 (§3.12): what the relief paper adds to their drawing; nil: the flat paper.
+        var relief: ReliefPaper.EventsLook?
     }
 
     let zoom: CGFloat
@@ -55,8 +60,8 @@ struct PaperEventsSplit {
     /// The items' shadow is gone this far from them (`shadowBlur` is the spread of a Gaussian).
     static let shadowReach = PaperItemStyle.shadowOffset + 3 * PaperItemStyle.shadowBlur
 
-    /// `pages`: the pages shown, each at its x; `joined`: cut to their rectangles.
-    init(pages: [(page: PaperContent, x: CGFloat)], joined: Bool, pageWidth: CGFloat, items: [PaperItemPlacement], zoom: CGFloat) {
+    /// `pages`: the pages shown, each at its x; `joined`: cut to their rectangles. `relief`: the paper's (1.8); nil: flat.
+    init(pages: [(page: PaperContent, x: CGFloat)], joined: Bool, pageWidth: CGFloat, items: [PaperItemPlacement], zoom: CGFloat, relief: ReliefStyle? = nil) {
         self.zoom = zoom
         var paper: [PaperContent] = []
         var groups: [Group] = []
@@ -65,12 +70,12 @@ struct PaperEventsSplit {
         for (slot, entry) in pages.enumerated() {
             let (page, x) = entry
             let pageRect = CGRect(x: x, y: 0, width: pageWidth, height: page.size.height)
-            let events = Events(page, zoom: zoom)
-            let rects = events.rects.map { $0.offsetBy(dx: x, dy: 0) }
+            let events = Events(page, zoom: zoom, relief: relief)
+            let rects = events.rects.map { $0.offsetBy(dx: x, dy: 0) }, shapes = events.shapes.map { $0.offsetBy(dx: x, dy: 0) }
             var over = rects.map { rect in !rect.isEmpty && near.contains { $0.intersects(rect) } }
             // What is drawn over an event above the items is above them too.
             for i in rects.indices where over[i] {
-                for j in rects.indices where j > i && !over[j] && rects[j].intersects(rects[i]) { over[j] = true }
+                for j in rects.indices where j > i && !over[j] && shapes[j].intersects(shapes[i]) { over[j] = true }
             }
             guard over.contains(true) else {
                 paper.append(page)
@@ -78,7 +83,7 @@ struct PaperEventsSplit {
             }
             paper.append(events.page { !over[$0] })
             let under = items.filter { $0.slot == slot }.map(\.pageRect), pageId = page.layout.pageId + "#"
-            for members in Self.together(rects, over: over, apart: events.nowIndex) {
+            for members in Self.together(shapes, over: over, apart: events.nowIndex) {
                 let rect = members.reduce(CGRect.null) { $0.union(rects[$1]) }
                 let shown = joined ? rect.intersection(pageRect) : rect
                 let look = events.look(members)
@@ -89,7 +94,7 @@ struct PaperEventsSplit {
                 let local = rect.offsetBy(dx: -x, dy: 0)
                 groups.append(Group(id: id, slot: slot, x: x, page: events.page(of: look), rect: shown,
                                     under: under.filter { $0.intersects(local) }, cut: joined && !pageRect.contains(rect) ? pageRect : nil,
-                                    look: look))
+                                    look: look, beside: events.beside(members)))
             }
         }
         self.paper = paper
@@ -122,30 +127,63 @@ struct PaperEventsSplit {
         let whole: PaperContent
         /// What each covers when it is drawn (the page's units); empty: it draws nothing.
         let rects: [CGRect]
+        /// What the ones after it lie on: on the relief paper the slabs without their shadows, which lie under every slab; else
+        /// `rects`.
+        let shapes: [CGRect]
         let nowIndex: Int?
+        private let relief: ReliefStyle?
 
-        init(_ page: PaperContent, zoom: CGFloat) {
+        init(_ page: PaperContent, zoom: CGFloat, relief: ReliefStyle?) {
             whole = page
-            // A box's ring lies half outside its frame.
-            let ring = PaperText.hairline(zoom)
-            func boxes(_ boxes: [TimedEventBox], _ line: NowLine?, dot: CGFloat) -> [CGRect] {
-                boxes.map { $0.frame.isEmpty ? .zero : $0.frame.insetBy(dx: -ring, dy: -ring) }
-                    + (line.map { [TimeGridPaper.nowLineRect($0, dotRadius: dot, zoom: zoom)] } ?? [])
+            self.relief = relief
+            // A box's ring lies half outside its frame; so does a slab's edge.
+            let ring = relief.map { ReliefPaper.edgeReach($0, zoom: zoom) } ?? PaperText.hairline(zoom)
+            func ringed(_ frame: CGRect) -> CGRect { frame.isEmpty ? .zero : frame.insetBy(dx: -ring, dy: -ring) }
+            func now(_ line: NowLine?, dot: CGFloat) -> [CGRect] { line.map { [TimeGridPaper.nowLineRect($0, dotRadius: dot, zoom: zoom)] } ?? [] }
+            func shaded(_ boxes: [TimedEventBox]) -> [CGRect] {
+                boxes.map { box in
+                    guard let relief, !box.frame.isEmpty else { return ringed(box.frame) }
+                    return ReliefPaper.slabPlace(box.frame, relief: relief, zoom: zoom)
+                        .union(ReliefPaper.shadow(of: box, kind: page.kind, relief: relief, zoom: zoom) ?? .null)
+                }
             }
             switch page {
             case .month(let month):
-                rects = month.bars.map(\.frame) + month.chips.map(\.frame)
+                shapes = month.bars.map(\.frame) + month.chips.map(\.frame)
+                rects = relief.map { relief in
+                    month.bars.map { $0.frame.isEmpty ? .zero : ReliefPaper.barPlace($0.frame, kind: .month, relief: relief, zoom: zoom) } + month.chips.map(\.frame)
+                } ?? shapes
                 nowIndex = nil
             case .week(let week):
-                rects = boxes(week.layout.timedBoxes, week.layout.nowLine, dot: WeekPaper.nowDotRadius(zoom))
-                nowIndex = week.layout.nowLine == nil ? nil : week.layout.timedBoxes.count
+                let line = now(week.layout.nowLine, dot: WeekPaper.nowDotRadius(zoom))
+                shapes = week.layout.timedBoxes.map { ringed($0.frame) } + line
+                rects = relief == nil ? shapes : shaded(week.layout.timedBoxes) + line
+                nowIndex = line.isEmpty ? nil : week.layout.timedBoxes.count
             case .day(let day):
-                rects = boxes(day.layout.timedBoxes, day.layout.nowLine, dot: DayPaper.nowDotRadius(zoom))
-                nowIndex = day.layout.nowLine == nil ? nil : day.layout.timedBoxes.count
+                let line = now(day.layout.nowLine, dot: DayPaper.nowDotRadius(zoom))
+                shapes = day.layout.timedBoxes.map { ringed($0.frame) } + line
+                rects = relief == nil ? shapes : shaded(day.layout.timedBoxes) + line
+                nowIndex = line.isEmpty ? nil : day.layout.timedBoxes.count
             case .year:
+                shapes = []
                 rects = []
                 nowIndex = nil
             }
+        }
+
+        /// 1.8 (§3.12): the boxes of the others where the shadows of `members` reach.
+        func beside(_ members: [Int]) -> [CGRect] {
+            guard relief != nil else { return [] }
+            let boxes: [TimedEventBox]
+            switch whole {
+            case .week(let week): boxes = week.layout.timedBoxes
+            case .day(let day): boxes = day.layout.timedBoxes
+            case .month, .year: return []
+            }
+            let shaded = members.filter { $0 != nowIndex }.map { rects[$0] }
+            return boxes.indices.filter { i in
+                !boxes[i].frame.isEmpty && !members.contains(i) && shaded.contains { $0.intersects(boxes[i].frame) }
+            }.map { boxes[$0].frame }
         }
 
         /// The event's name on its page: its id and its place there.
@@ -161,7 +199,7 @@ struct PaperEventsSplit {
             case .year:
                 event = ""
             }
-            return index == nowIndex ? event : "\(event) \(Int(rects[index].minX)) \(Int(rects[index].minY))"
+            return index == nowIndex ? event : "\(event) \(Int(shapes[index].minX)) \(Int(shapes[index].minY))"
         }
 
         /// The page with only the events `keeps` says.
@@ -229,6 +267,7 @@ struct PaperEventsSplit {
             case .year:
                 break
             }
+            look.relief = relief.map { ReliefPaper.EventsLook(look.boxes, relief: $0) }
             return look
         }
 
@@ -295,7 +334,7 @@ struct PaperEventsPicture {
         var look: PaperEventsSplit.Look
         var zoom: CGFloat
         var scale: CGFloat
-        /// Its size, where the page lies in it, what it is cut to and the items under the events, in 1/256 px.
+        /// Its size, where the page lies in it, what it is cut to, the items under the events and the slabs beside them, in 1/256 px.
         var place: [Int]
     }
 
@@ -315,7 +354,8 @@ struct PaperEventsPicture {
         let own = group.rect.offsetBy(dx: -group.x, dy: 0)
         key = Key(look: group.look, zoom: zoom, scale: scale,
                   place: [Int(size.width), Int(size.height), number(page.x + own.minX * big), number(page.y + own.minY * big)]
-                      + (group.cut.map { numbers($0.offsetBy(dx: -group.x, dy: 0)) } ?? []) + group.under.flatMap { numbers($0.intersection(own)) })
+                      + (group.cut.map { numbers($0.offsetBy(dx: -group.x, dy: 0)) } ?? []) + group.under.flatMap { numbers($0.intersection(own)) }
+                      + group.beside.flatMap(numbers))
     }
 
     /// Draws it into `ctx`, which is empty and counts in its pixels from its top left.
@@ -332,17 +372,25 @@ struct PaperEventsPicture {
         case .month(let month):
             MonthPaper.drawEvents(month, in: ctx, dirty: dirty, zoom: zoom, view: view, under: group.under, onClear: true)
         case .week(let week):
-            WeekPaper.drawEvents(week, in: ctx, dirty: dirty, zoom: zoom, view: view, under: group.under, onClear: true)
+            WeekPaper.drawEvents(week, in: ctx, dirty: dirty, zoom: zoom, view: view, under: group.under, onClear: true, beside: group.beside)
         case .day(let day):
-            DayPaper.drawEvents(day, in: ctx, dirty: dirty, zoom: zoom, view: view, under: group.under, onClear: true)
+            DayPaper.drawEvents(day, in: ctx, dirty: dirty, zoom: zoom, view: view, under: group.under, onClear: true, beside: group.beside)
         case .year:
             break
         }
         ctx.restoreGState()
     }
 
-    /// The picture as an image. It takes over the memory it was drawn in (`makeImage` would copy it).
+    /// The picture as an image.
     func image(in view: PaperView) -> CGImage? {
+        PaperPixelGrid.image(size) { draw(in: $0, view: view) }
+    }
+}
+
+extension PaperPixelGrid {
+    /// What `draw` draws into `size` pixels, which are empty and count from their top left. The image takes over the memory it was drawn in
+    /// (`makeImage` would copy it).
+    static func image(_ size: CGSize, _ draw: (CGContext) -> Void) -> CGImage? {
         let width = Int(size.width), height = Int(size.height), row = (width * 4 + 63) / 64 * 64
         let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
         guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB), let memory = calloc(height, row) else { return nil }
@@ -356,7 +404,7 @@ struct PaperEventsPicture {
         guard let ctx = CGContext(data: memory, width: width, height: height, bitsPerComponent: 8, bytesPerRow: row, space: space, bitmapInfo: info.rawValue) else { return nil }
         ctx.translateBy(x: 0, y: size.height)
         ctx.scaleBy(x: 1, y: -1)
-        draw(in: ctx, view: view)
+        draw(ctx)
         ctx.flush()
         return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row, space: space, bitmapInfo: info,
                        provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
@@ -605,22 +653,33 @@ final class PaperMendLayer: CALayer {
         if !same { setNeedsDisplay() }
     }
 
+    /// Drawn one pixel larger on every side and cut to the place: a line whose path lies just beyond what is drawn into is left out,
+    /// though half of its width reaches in (the edge of an event that begins where the place ends).
+    override func display() {
+        let larger = place.insetBy(dx: -1, dy: -1).size, own = CGRect(origin: CGPoint(x: 1, y: 1), size: place.size)
+        contents = place.isEmpty ? nil : PaperPixelGrid.image(larger) { draw(in: $0) }?.cropping(to: own)
+    }
+
     override func draw(in ctx: CGContext) {
         guard let paper, let grid else { return }
         MainActor.assumeIsolated {
             UIGraphicsPushContext(ctx)
             defer { UIGraphicsPopContext() }
-            // The layer's points → its pixels, which end at its bottom (as `PaperEventsLayer`), → the paper's units.
+            // The pixels of `display`'s picture → the paper's units.
+            let place = place.insetBy(dx: -1, dy: -1)
             let scale = grid.scale, zoom = max(paper.zoomScale, 0.01), big = zoom * scale, window = paper.contentWindow
-            ctx.translateBy(x: 0, y: bounds.height - place.height / scale)
-            ctx.scaleBy(x: 1 / scale, y: 1 / scale)
             let page = CGPoint(x: -window.minX * scale - place.minX, y: -window.minY * scale + grid.shift - place.minY)
             ctx.translateBy(x: page.x, y: page.y)
             ctx.scaleBy(x: big, y: big)
             // A little more than the place: the ring of an event next to it reaches in.
             let part = CGRect(x: -page.x / big, y: -page.y / big, width: place.width / big, height: place.height / big).insetBy(dx: -4 / zoom, dy: -4 / zoom)
-            ctx.setFillColor(PaperPalette.paper.cgColor)
-            ctx.fill(part)
+            // 1.8 (§3.13): as `PaperView.draw`.
+            if paper.relief != nil {
+                ReliefPaper.fillPaper(ctx, dirty: part)
+            } else {
+                ctx.setFillColor(PaperPalette.paper.cgColor)
+                ctx.fill(part)
+            }
             paper.drawPaperPart(in: ctx, dirty: part, zoom: zoom)
         }
     }

@@ -1,0 +1,98 @@
+{
+  "keys": {
+    "band.restore.cancel": {
+      "comment": "ボタン。昔の終日の欄の手書きを戻す問いを閉じる（1.8）",
+      "glossary": [],
+      "ja": "やめる",
+      "target": "app",
+      "where": [
+        "Views/BandRestore.swift"
+      ]
+    },
+    "band.restore.close": {
+      "comment": "読み上げ（ボタンの名前）。「以前この欄に書いた手書きがあります（戻す）」の行の ×。閉じると同じページでは出ない（1.8）",
+      "glossary": [],
+      "ja": "この行を閉じる",
+      "target": "app",
+      "where": [
+        "Views/BandRestore.swift"
+      ]
+    },
+    "band.restore.done": {
+      "comment": "お知らせ（トースト）。昔の終日の欄の手書きを戻した後（1.8）",
+      "glossary": [
+        "終日"
+      ],
+      "ja": "終日の欄へ戻しました",
+      "target": "app",
+      "where": [
+        "Views/CalendarRootScreen.swift"
+      ]
+    },
+    "band.restore.failed": {
+      "comment": "お知らせ（トースト、失敗）。終日の欄を保存できなかった時（1.8）。何も変わっていない",
+      "glossary": [
+        "手書き"
+      ],
+      "ja": "戻せませんでした。手書きは元の場所にあります。",
+      "target": "app",
+      "where": [
+        "Views/CalendarRootScreen.swift"
+      ]
+    },
+    "band.restore.none": {
+      "comment": "お知らせ（トースト）。設定 › 表示 の「以前の終日欄の手書きを戻す」を押した時、今のページに候補が無い（1.8）",
+      "glossary": [
+        "終日",
+        "手書き"
+      ],
+      "ja": "このページには、以前の終日の欄の手書きがありません。",
+      "target": "app",
+      "where": [
+        "Views/CalendarRootScreen.swift"
+      ]
+    },
+    "band.restore.otherDevice": {
+      "comment": "上の問いの下の小さな字（1.8、契約 §4 の K-8）。1.8・1.7 は版の番号",
+      "glossary": [],
+      "ja": "もう 1 台も 1.8 にしてから押してください。1.7 までの端末では見えなくなります。",
+      "target": "app",
+      "where": [
+        "Views/BandRestore.swift"
+      ]
+    },
+    "band.restore.question": {
+      "comment": "上の行を押した時の問い（1.8、契約 §3.11 の P-7）。手書きの絵の下に出る",
+      "glossary": [
+        "終日",
+        "手書き"
+      ],
+      "ja": "この手書きを終日の欄へ戻しますか？ 0:00 の所からは消えます。",
+      "target": "app",
+      "where": [
+        "Views/BandRestore.swift"
+      ]
+    },
+    "band.restore.restore": {
+      "comment": "ボタン。昔の終日の欄の手書きを終日の欄へ戻す（1.8）。ほかの「戻す」（取り消し）とは別",
+      "glossary": [],
+      "ja": "戻す",
+      "target": "app",
+      "where": [
+        "Views/BandRestore.swift"
+      ]
+    },
+    "band.restore.row": {
+      "comment": "終日の欄の下の小さな行（1.8、契約 §3.11 の P-7）。押すと、その手書きの絵と「戻す」「やめる」が開く。昔の版で終日の欄に書いた手書きは、今は 0:00 のあたりにある",
+      "glossary": [
+        "手書き"
+      ],
+      "ja": "以前この欄に書いた手書きがあります（戻す）",
+      "target": "app",
+      "where": [
+        "Views/BandRestore.swift"
+      ]
+    }
+  },
+  "owner": "B"
+}

@@ -1,3 +1,11 @@
-• Ein Fehler auf dem iPhone wurde behoben: Wenn auf der Tagesseite mehrere Zeilen mit ganztägigen Terminen zusammenkamen, meist rund um Feiertage, konnte der Bildschirm weiß bleiben und die App nicht mehr reagieren. Mit dieser Version lässt sich die Seite wieder öffnen.
+• Auf den Monats- und Jahresseiten drehen sich Tage mit Terminen oder Handschrift jetzt um und öffnen sich als große Karte, wenn Sie sie mit dem Finger antippen. Auf dieser einen Karte sehen Sie die Termine des Tages mit ihren Notizen, eine kleine Landkarte zu jedem Ort, eingefügte Fotos und alles, was Sie für diesen Tag geschrieben haben, ganz gleich, auf welcher Seite. Solche Tage heben sich leicht vom Papier ab.
+• Auf den Wochen- und Tagesseiten öffnet sich die Karte eines Termins, wenn Sie ihn mit dem Finger antippen. Um den Termin zu ändern, tippen Sie auf der Karte auf „Termin bearbeiten“. Wenn Sie einen Termin gedrückt halten und „Öffnen“ wählen, können Sie ihn wie bisher sofort ändern.
+• Sie können jetzt an mehr Stellen schreiben: im Bereich „Ganztägig“ oben auf den Wochen- und Tagesseiten und im Bereich „Rand“ weiter unten auf jeder Karte. Im Bereich „Ganztägig“ können Sie auch an Tagen ohne ganztägige Termine schreiben.
+• Papier und Termine haben neue, ruhigere Farben. Wenn Ihnen das bisherige Aussehen lieber ist, können Sie in der App unter Einstellungen › Anzeige dazu zurückkehren.
+• „Einfügen“ steht in der Werkzeugleiste jetzt direkt neben „Termin“. Wenn Sie einen Termin in einem Kalender sichern, der nicht angezeigt wird, weist die App Sie darauf hin.
+• Das Problem, dass die Tagesseite weiß bleiben und die App nicht mehr reagieren konnte, wurde mit Version 1.7.1 behoben. Es trat nicht nur auf dem iPhone auf, sondern auch auf dem iPad im Querformat.
+• Wenn Sie auf dem iPad gerade mit dem Apple Pencil geschrieben hatten und dann ein eingefügtes Foto mit dem Finger gedrückt hielten, hob es sich manchmal nicht an. Dieses Problem wurde behoben. Halten Sie das Foto direkt nach dem Schreiben etwa 2 Sekunden gedrückt, bis es sich anhebt.
+• Wenn Sie mit dem Finger mehrere kurze Striche nacheinander machten, konnte sich ungewollt die Tagesseite öffnen. Dieses Problem wurde behoben.
+• Bitte aktualisieren Sie sowohl Ihr iPad als auch Ihr iPhone auf diese Version. Auf einem Gerät mit einer früheren Version wird nicht angezeigt, was Sie im Bereich „Ganztägig“ und auf Karten schreiben (es wird nicht gelöscht).
 
 Die Übersetzungen wurden mit KI erstellt und noch nicht von Muttersprachlern geprüft. Bitte teilen Sie uns Fehler mit.

@@ -106,6 +106,18 @@ public enum DateText {
         return formatted(day, template: "yMMMMEd", language, region: region)
     }
 
+    /// The days `first` to `last` of an event that lies on more than one (1.8, the event's card); `dayTitle` when they are one day.
+    /// ja 「2026年10月9日(金)〜10月13日(火)」, the year on both sides when they differ; others the interval of `yMMMEd`
+    /// (en_US "Fri, Oct 9 – Tue, Oct 13, 2026").
+    public static func daySpanTitle(first: DayKey, last: DayKey, _ language: UILanguage, region: String? = Locale.current.region?.identifier) -> String {
+        guard last > first else { return dayTitle(first, language, region: region) }
+        if language == .ja {
+            return KitStrings.format("kit.layout.timeRange", .ja,
+                                     [dayTitle(first, .ja), last.year == first.year ? shortDay(last, .ja) : dayTitle(last, .ja)])
+        }
+        return Formatters.shared.interval(template: "yMMMEd", formattingLocale(language, region: region)).string(from: noon(first), to: noon(last))
+    }
+
     /// A date without the weekday, for a label that only names a day (`StrokeBudget.pageLabel`):
     /// ja 「2026年10月7日」; others `yMMMMd` (en_US "October 7, 2026").
     public static func plainDay(_ day: DayKey, _ language: UILanguage, region: String? = Locale.current.region?.identifier) -> String {

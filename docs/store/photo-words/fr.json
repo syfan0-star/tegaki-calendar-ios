@@ -1,0 +1,34 @@
+{
+  "set": "fr",
+  "locales": [
+    "fr-FR",
+    "fr-CA"
+  ],
+  "pages": {
+    "span": {
+      "iphone69": "D’une semaine à l’autre,\nle papier continue",
+      "ipad13": "D’une semaine à l’autre,\nle papier continue",
+      "small": "Faites glisser sur le côté : la suite est là"
+    },
+    "month": {
+      "iphone69": "À la main, directement\nsur vos évènements",
+      "ipad13": "À la main, directement\nsur vos évènements",
+      "small": "Ceux de votre calendrier sont déjà là"
+    },
+    "week": {
+      "iphone69": "Votre semaine,\nheure par heure",
+      "ipad13": "Votre semaine,\nheure par heure",
+      "small": "En bas, une grande zone de notes libres"
+    },
+    "day": {
+      "iphone69": "À côté de la journée,\nune colonne de notes",
+      "ipad13": "À côté de la journée,\nune colonne de notes",
+      "small": "Notez ce qui vous vient à l’esprit"
+    },
+    "year": {
+      "iphone69": "Toute l’année\nsur une seule page",
+      "ipad13": "Toute l’année\nsur une seule page",
+      "small": "Zoomez pour écrire dans les petites cases"
+    }
+  }
+}

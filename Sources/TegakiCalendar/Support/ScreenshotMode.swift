@@ -2,6 +2,7 @@ import Foundation
 import Holidays
 import InkModel
 import Layout
+import TipKit
 import UIKit
 
 /// Screenshot mode for CI (docs/M2.md §2.1, M3a contract §7, M3b contract §5): the app launched with
@@ -155,6 +156,15 @@ import UIKit
 /// `ItemsUITests`, drawn in code at launch (no file from outside, nobody's photo). The demo page of the set's kind carries
 /// its items (`demoPage`'s `items`); the screen puts their bodies in the screenshot store (`ScreenshotItems.prepareAtLaunch`).
 /// Not a `Sheet` (its 11 cases are fixed, F-4). Nothing is stored and nothing touches iCloud.
+///
+/// 1.8 (docs/R1_8_CONTRACT.md §3.14, §5.5, §6.5, 0r-23, 0r-38): three arguments, off unless given, so without them every photo, UI
+/// test and fixture is what 1.7 made (Support/ScreenshotRelief.swift has their values and samples): `--screenshot-relief on|off`
+/// (`relief`, `ReliefShot`; without it off: 1.7's flat picture, no writable all-day row), `--screenshot-card
+/// day:YYYY-MM-DD|event:<sample id>[:scroll]` (`card`, `CardShot`: the screen opens that card) and `--screenshot-band-ink`
+/// (`bandInk`, a flag: sample handwriting in the all-day row, `bandInkPage`; seen with `--screenshot-relief on` only). Not a
+/// `Sheet` (its 11 cases are fixed, F-4). No tip of TipKit shows in the screenshot procedure (`launchConfig`). Nor does the row that
+/// offers the former all-day band's handwriting, but with `--screenshot-band-restore` (`bandRestore`, `ofTheOldBand`).
+/// `--screenshot-ink-stall <ms>` (`inkStall`, `InkStaysUITests` alone): the main thread stands still that long after each stroke.
 enum ScreenshotMode {
     /// The sheets a screenshot can show (`--screenshot-sheet`; M3b contract §5, M4 contract §6.6,
     /// M5 contract §7.5: `paywall`, M6 contract §3.5: `export`, 1.1 (M7A_CONTRACT §7.3): `info`,
@@ -521,6 +531,19 @@ enum ScreenshotMode {
         /// (`DateShot`, `dateShot(_:)`); nil (no value or an unknown one) = none.
         var dateShot: DateShot? = nil
 
+        // 1.8 (docs/R1_8_CONTRACT.md §3.14, 0r-23). Off by default: the Config of every earlier argument is the same value as before.
+        /// `--screenshot-relief on|off`: nil (no value or an unknown one) = off, 1.7's flat picture (`ReliefChoice.atLaunch`).
+        var relief: ReliefShot? = nil
+        /// `--screenshot-card <day:…|event:…>[:scroll]`: the card the screen opens (`CardShot`); nil (no value or a wrong one) = none.
+        var card: CardShot? = nil
+        /// `--screenshot-band-ink`, a flag: sample handwriting in the all-day row (`bandInkPage`).
+        var bandInk: Bool = false
+        /// `--screenshot-band-restore`, a flag: the demo's handwriting is of the former all-day band's days (`ofTheOldBand`).
+        var bandRestore: Bool = false
+        /// `--screenshot-ink-stall <ms>`: how long the main thread stands still after PencilKit's End (`InkStays.lifted`), at most 1 s; 0
+        /// (no value or a wrong one) = not at all.
+        var inkStall: TimeInterval = 0
+
         /// 1.5: the demo events are the writable book (`DemoEventBook.atLaunch`) with `--screenshot-event-writes` only
         /// (docs/R1_5_CONTRACT.md §2.1, §3.10, 0i-24; `--screenshot-drag` alone does not make it, so `demoEventState` and
         /// the `events.state` element stay away from the photos). Without it, screenshot mode's writes do nothing, as in 1.4.4.
@@ -576,8 +599,11 @@ enum ScreenshotMode {
     /// 「指でも書く」 saved off (`savePencilPhone`) before anything reads it: `current` is first read in
     /// `CalendarRootScreen.init`, before its `appear()` writes the first launch's default and before any `@AppStorage` is read.
     /// `parse` itself writes nothing (the tests call it with any arguments).
-    static func launchConfig(_ arguments: [String], defaults: UserDefaults) -> Config? {
+    /// 1.8 (§3.14, 0r-38, RF-25): the screenshot procedure's entrance: no tip of TipKit shows in it (`hideTips`; the photos and
+    /// the UI tests with the probe). Not called in normal use.
+    static func launchConfig(_ arguments: [String], defaults: UserDefaults, hideTips: () -> Void = { Tips.hideAllTipsForTesting() }) -> Config? {
         let config = parse(arguments)
+        if config != nil { hideTips() }
         if config?.pencilPhone == true {
             savePencilPhone(defaults)
         }
@@ -752,13 +778,30 @@ enum ScreenshotMode {
         if let index = arguments.firstIndex(of: "--screenshot-date"), index + 1 < arguments.count {
             dateShot = DateShot(rawValue: arguments[index + 1])
         }
+        // 1.8 (docs/R1_8_CONTRACT.md §3.14): the relief (off without it), the card the screen opens and the all-day row's sample. A
+        // missing or unknown value is nil.
+        var relief: ReliefShot?
+        if let index = arguments.firstIndex(of: "--screenshot-relief"), index + 1 < arguments.count {
+            relief = ReliefShot(rawValue: arguments[index + 1])
+        }
+        var card: CardShot?
+        if let index = arguments.firstIndex(of: "--screenshot-card"), index + 1 < arguments.count {
+            card = CardShot(argument: arguments[index + 1])
+        }
+        let bandInk = arguments.contains("--screenshot-band-ink")
+        let bandRestore = arguments.contains("--screenshot-band-restore")
+        var inkStall: TimeInterval = 0
+        if let index = arguments.firstIndex(of: "--screenshot-ink-stall"), index + 1 < arguments.count, let ms = Int(arguments[index + 1]) {
+            inkStall = TimeInterval(min(max(ms, 0), 1000)) / 1000
+        }
         return Config(page: page, month: month, today: todayInstant(for: month), focus: focusDay(for: month), sheet: sheet, landscape: landscape, zoomRatio: zoomRatio, offset: offset, readOnly: readOnly, toolbar: toolbar, tool: tool, grown: grown, probe: probe, select: select, empty: empty, tallYear: tallYear, pinchHint: pinchHint, holidays: holidays, weekStart: weekStart, storeInk: storeInk,
                       span: span, spanOffsetX: spanOffsetX, spanShift: spanShift, singlePage: singlePage, spanGuide: spanGuide, weekMemo: weekMemo, settingsSection: settingsSection,
                       measure: measure, pencilPhone: pencilPhone,
                       hand: hand, palette: palette, paletteDrag: paletteDrag, zoomFit: zoomFit, paletteMenu: paletteMenu,
                       memoPaper: memoPaper, colorPanel: colorPanel, penSlots: penSlots,
                       spanCrossingAll: spanCrossingAll, monthTall: monthTall, overflow: overflow, storeMemo: storeMemo,
-                      eventWrites: eventWrites, drag: drag, repeatShot: repeatShot, dateShot: dateShot)
+                      eventWrites: eventWrites, drag: drag, repeatShot: repeatShot, dateShot: dateShot,
+                      relief: relief, card: card, bandInk: bandInk, bandRestore: bandRestore, inkStall: inkStall)
     }
 
     /// 1.6 (docs/R1_6_CONTRACT.md §3.12, 0m-12): the count `create-weekly` starts with (the sheet's default count, 回数 10).
@@ -1137,6 +1180,7 @@ enum ScreenshotMode {
     /// `items` (1.7, docs/R1_7_CONTRACT.md §3.15; likewise `--screenshot-items`): the page of the set's kind adds the set's items
     /// (`ScreenshotItems.adding`) to the page the other arguments made, its strokes untouched; any other kind, and nil, is that
     /// page byte for byte.
+    /// `bandRestore` (1.8; likewise `--screenshot-band-restore`): the same page as of the former band's days (`ofTheOldBand`).
     static func demoPage(kind: PageKind, focus: DayKey, grown: Bool = ScreenshotMode.current?.grown ?? false,
                          empty: Bool = ScreenshotMode.current?.empty ?? false,
                          tallYear: Bool = ScreenshotMode.current?.tallYear ?? false,
@@ -1145,11 +1189,17 @@ enum ScreenshotMode {
                          weekMemo: Bool = ScreenshotMode.current?.weekMemo ?? false,
                          overflow: Bool = ScreenshotMode.current?.overflow ?? false,
                          items: ItemShot? = ScreenshotMode.items,
-                         storeMemo: Bool = ScreenshotMode.current?.storeMemo ?? false) -> InkPage {
+                         storeMemo: Bool = ScreenshotMode.current?.storeMemo ?? false,
+                         bandRestore: Bool = ScreenshotMode.current?.bandRestore ?? false) -> InkPage {
+        if bandRestore {
+            return ofTheOldBand(demoPage(kind: kind, focus: focus, grown: grown, empty: empty, tallYear: tallYear, weekStart: weekStart,
+                                         storeInk: storeInk, weekMemo: weekMemo, overflow: overflow, items: items, storeMemo: storeMemo,
+                                         bandRestore: false))
+        }
         if let items {
             return ScreenshotItems.adding(items, to: demoPage(kind: kind, focus: focus, grown: grown, empty: empty, tallYear: tallYear,
                                                               weekStart: weekStart, storeInk: storeInk, weekMemo: weekMemo,
-                                                              overflow: overflow, items: nil, storeMemo: storeMemo))
+                                                              overflow: overflow, items: nil, storeMemo: storeMemo, bandRestore: false))
         }
         if tallYear, kind == .year { return tallYearDemoPage(focus: focus) }
         if empty { return InkPage.empty(pageId: PageNavigation.pageId(kind, focus: focus, weekStart: weekStart)) }

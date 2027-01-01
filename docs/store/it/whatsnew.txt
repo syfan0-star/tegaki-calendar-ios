@@ -1,3 +1,11 @@
-• Abbiamo corretto un problema su iPhone per cui la pagina del giorno poteva restare bianca e non rispondere più quando c’erano più righe di eventi di tutto il giorno, soprattutto intorno ai giorni festivi. Con questa versione la pagina si apre di nuovo.
+• Nelle pagine del mese e dell’anno, i giorni con eventi o scrittura a mano ora si girano e si aprono come una grande scheda quando li tocca con il dito. In quell’unica scheda può vedere gli eventi del giorno e le loro note, una piccola mappa di ogni luogo, le foto inserite e ciò che ha scritto a mano per quel giorno, su qualunque pagina. Questi giorni appaiono leggermente sollevati dalla carta.
+• Nelle pagine della settimana e del giorno, tocchi un evento con il dito per aprire la sua scheda. Per modificarlo, tocchi “Modifica evento” nella scheda. Può anche tenere premuto un evento e scegliere “Apri” per modificarlo subito, come prima.
+• Ora può scrivere in più punti: nell’area “Tutto il giorno” (in alto nelle pagine della settimana e del giorno) e nel “Margine” (verso il fondo di ogni scheda). Nell’area “Tutto il giorno” può scrivere anche nei giorni senza eventi che durano tutto il giorno.
+• La carta e gli eventi hanno colori nuovi, più sobri. Se preferisce l’aspetto di prima, può ripristinarlo nell’app, in Impostazioni › Visualizzazione.
+• “Inserisci” ora si trova proprio accanto a “Evento” nella barra degli strumenti. Se salva un evento in un calendario che non è mostrato, l’app glielo segnala.
+• Il problema per cui la pagina del giorno poteva restare bianca e non rispondere più è stato corretto nella versione 1.7.1. Si verificava non solo su iPhone, ma anche su iPad in orizzontale.
+• Su iPad, a volte una foto inserita non si sollevava quando la si teneva premuta con il dito subito dopo aver scritto con Apple Pencil. Il problema è stato corretto. Subito dopo aver scritto, tenga premuta la foto per circa 2 secondi, finché non si solleva.
+• Scrivendo con il dito più tratti brevi di seguito, a volte si apriva per errore la pagina del giorno. Il problema è stato corretto.
+• La preghiamo di aggiornare a questa versione sia l’iPad sia l’iPhone. Su un dispositivo con una versione precedente non viene mostrato ciò che scrive nell’area “Tutto il giorno” e nelle schede (non viene eliminato).
 
-Le traduzioni sono state fatte con l’IA e non sono ancora state riviste da madrelingua. La preghiamo di segnalarci gli errori.
+Le traduzioni sono state fatte con l’IA e non sono ancora state riviste da madrelingua. La preghiamo di segnalarci eventuali errori.

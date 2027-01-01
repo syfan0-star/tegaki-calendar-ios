@@ -1,3 +1,11 @@
-• Hemos corregido un error en el iPhone por el que la página del día podía quedarse en blanco y dejar de responder cuando había varias filas de eventos de todo el día, sobre todo cerca de los días festivos. Con esta versión, la página vuelve a abrirse.
+• En las páginas del mes y del año, los días con eventos o escritura a mano ahora se dan la vuelta y se abren como una tarjeta grande cuando los toca con el dedo. En esa única tarjeta puede ver los eventos del día con sus notas, un pequeño mapa de cada lugar, las fotos insertadas y lo que haya escrito a mano para ese día en cualquier página. Esos días se ven ligeramente elevados sobre el papel.
+• En las páginas de la semana y del día, toque un evento con el dedo para abrir su tarjeta. Para cambiarlo, toque “Editar evento” en la tarjeta. También puede mantener pulsado un evento y elegir “Abrir” para cambiarlo enseguida, como hasta ahora.
+• Ahora puede escribir en más lugares: en la zona de todo el día (en la parte superior de las páginas de la semana y del día) y en el “Margen” (en la parte inferior de cada tarjeta). En la zona de todo el día puede escribir incluso los días sin eventos de todo el día.
+• El papel y los eventos tienen colores nuevos, más suaves. Si prefiere el aspecto anterior, puede volver a él en la app, en Ajustes › Visualización.
+• “Insertar” está ahora justo al lado de “Evento” en la barra de herramientas. Si guarda un evento en un calendario que no se muestra, la app se lo indica.
+• El error por el que la página del día podía quedarse en blanco y dejar de responder se corrigió en la versión 1.7.1. No solo ocurría en el iPhone, sino también en el iPad en horizontal.
+• En el iPad, a veces una foto insertada no se elevaba al mantenerla pulsada con el dedo justo después de escribir con el Apple Pencil. Este error se ha corregido. Justo después de escribir, mantenga la foto pulsada unos 2 segundos, hasta que se eleve.
+• Al escribir con el dedo varios trazos cortos seguidos, a veces se abría por error la página del día. Este problema se ha corregido.
+• Actualice a esta versión tanto el iPad como el iPhone. En un dispositivo con una versión anterior no se muestra lo que escriba en la zona de todo el día o en las tarjetas (pero no se elimina).
 
 Las traducciones se han hecho con IA y todavía no las han revisado hablantes nativos. Avísenos si encuentra errores.

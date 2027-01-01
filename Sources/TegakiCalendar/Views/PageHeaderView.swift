@@ -44,9 +44,9 @@ import UIKit
 /// new first row leaves the outer screen more room than the tight row did (80 pt).
 ///
 /// The ☁ shows the sync state (`SyncStatus.header`): the text and the symbol at 600 pt and wider, the
-/// symbol alone below (iPhone, M4 contract §6.8); a tap opens the settings screen. It is redrawn only
-/// when `sync` changes (the engine publishes a new snapshot only when the status changed). (M3a's
-/// calendar menu moved to the settings screen.)
+/// symbol alone below (iPhone, M4 contract §6.8), always in the place of 「保存済み」 (1.8, `HeaderSyncSign`); a tap opens the
+/// settings screen. It is redrawn only when `sync` changes (the engine publishes a new snapshot only when the status changed).
+/// (M3a's calendar menu moved to the settings screen.)
 struct PageHeaderView: View {
     var kind: PageKind
     var title: String
@@ -350,23 +350,15 @@ struct PageHeaderView: View {
     }
 
     /// ☁ + the state (the symbol alone when compact or narrower than `syncTextWidth`). Red when
-    /// the state is an error.
+    /// the state is an error. As wide in every state (`HeaderSyncSign`): the buttons beside it stay where they are.
     @ViewBuilder
     private var syncButton: some View {
         if let sync = sync {
             Button(action: onSyncTap) {
-                HStack(spacing: 4) {
-                    Image(systemName: sync.symbol)
-                    if showsSyncText {
-                        Text(sync.text)
-                            .lineLimit(1)
-                    }
-                }
-                .font(.footnote)
-                .foregroundStyle(sync.isError ? Color.red : Color.secondary)
-                .padding(.horizontal, 4)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                HeaderSyncSign(sync: sync, showsText: showsSyncText)
+                    .padding(.horizontal, HeaderSyncSign.sidePadding)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .fixedSize()
@@ -440,5 +432,74 @@ struct PageHeaderView: View {
     /// The ☁'s accessibility label: 「同期: 保存済み」.
     static func syncLabel(_ sync: HeaderSync) -> String {
         L.format("header.sync.spoken", sync.text)
+    }
+}
+
+/// 1.8 (docs/R1_8_CONTRACT.md, part F): the ☁ and its words in a place that is always the one of 「保存済み」, so no button beside it
+/// moves while the state changes. The sign stands where the cloud does; longer words are written smaller, or on two lines, and where they
+/// would be too small to read the sign stands alone (its spoken name has them always).
+struct HeaderSyncSign: View {
+    var sync: HeaderSync
+    var showsText: Bool
+    /// The words that make the place (the tests pass the other languages').
+    var saved: String = L.text("sync.header.saved")
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    static let sidePadding: CGFloat = 4
+    static let gap: CGFloat = 4
+    /// The smallest words, as a part of the footnote's size (9 pt, the heading's smallest).
+    static let leastScale: CGFloat = 0.7
+
+    var body: some View {
+        HStack(spacing: Self.gap) {
+            Image(systemName: Self.savedSymbol)
+                .hidden()
+                .overlay { Image(systemName: sync.symbol).fixedSize() }
+            if showsText {
+                Text(saved)
+                    .lineLimit(1)
+                    .opacity(sync.text == saved ? 1 : 0)
+                    .overlay(alignment: .leading) { if sync.text != saved { words } }
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(sync.isError ? Color.red : Color.secondary)
+    }
+
+    @ViewBuilder
+    private var words: some View {
+        let font = UIFont.preferredFont(forTextStyle: .footnote, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize)))
+        if let fitted = Self.fit(sync.text, into: saved, font: font) {
+            Text(fitted.text)
+                .font(fitted.scale == 1 ? .footnote : .system(size: font.pointSize * fitted.scale))
+                .multilineTextAlignment(.leading)
+                .fixedSize()
+        }
+    }
+
+    /// The cloud of 「保存済み」.
+    static let savedSymbol = SyncStatus.synced.header.symbol
+
+    /// `text` in the room of `saved` (and the padding after it): its lines (at most two) and how much smaller; nil when it would be
+    /// smaller than `leastScale`.
+    static func fit(_ text: String, into saved: String, font: UIFont) -> (text: String, scale: CGFloat)? {
+        let room = PaperText.width(of: saved, font: font) + sidePadding
+        func scale(_ lines: [String]) -> CGFloat {
+            let widest = lines.map { PaperText.width(of: $0, font: font) }.max() ?? 0
+            return widest <= room ? 1 : (room / widest * 100).rounded(.down) / 100
+        }
+        var best = (text: text, scale: scale([text]))
+        let words = text.split(separator: " ").map(String.init)
+        if best.scale < 1, words.count > 1 {
+            for cut in 1..<words.count {
+                let lines = [words[..<cut].joined(separator: " "), words[cut...].joined(separator: " ")]
+                // A syllable alone on a line (Korean) reads worse than one smaller line.
+                guard lines.allSatisfy({ $0.count > 1 }) else { continue }
+                // Both lines within the button's height.
+                let two = min(scale(lines), max(44, font.lineHeight) / (2 * font.lineHeight))
+                if two > best.scale { best = (lines.joined(separator: "\n"), two) }
+            }
+        }
+        return best.scale >= leastScale ? best : nil
     }
 }

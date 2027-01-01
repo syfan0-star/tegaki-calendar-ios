@@ -1,3 +1,11 @@
-• Corrigimos um problema no iPhone que podia deixar a página do dia em branco e sem responder quando havia várias linhas de eventos de dia inteiro, sobretudo perto de feriados. Com esta versão, a página volta a abrir.
+• Nas páginas do mês e do ano, os dias com eventos ou escrita à mão passam a virar-se e a abrir-se como um cartão grande quando lhes toca com o dedo. Nesse único cartão, vê os eventos do dia com as respetivas notas, um pequeno mapa de cada local, as fotografias inseridas e o que escreveu à mão para esse dia, em qualquer página. Estes dias aparecem ligeiramente elevados sobre o papel.
+• Nas páginas da semana e do dia, toque num evento com o dedo para abrir o respetivo cartão. Para alterar o evento, toque em “Editar evento” no cartão. Também pode tocar sem soltar num evento e escolher “Abrir” para o alterar de imediato, como até aqui.
+• Agora pode escrever em mais sítios: na área de dia inteiro (no topo das páginas da semana e do dia) e na “Margem” (na parte de baixo de cada cartão). Na área de dia inteiro, pode escrever mesmo nos dias sem eventos de dia inteiro.
+• O papel e os eventos têm cores novas, mais suaves. Se preferir o aspeto anterior, pode voltar a ele na aplicação, em Ajustes › Exibição.
+• “Inserir” está agora imediatamente ao lado de “Evento” na barra de ferramentas. Se guardar um evento num calendário que não é mostrado, a aplicação avisa.
+• O problema que podia deixar a página do dia em branco e sem responder foi corrigido na versão 1.7.1. Acontecia não só no iPhone, mas também no iPad na horizontal.
+• No iPad, por vezes uma fotografia inserida não se elevava quando lhe tocava com o dedo sem soltar, logo depois de escrever com o Apple Pencil. Este problema foi corrigido. Logo depois de escrever, toque sem soltar na fotografia durante cerca de 2 segundos, até ela se elevar.
+• Ao escrever com o dedo vários traços curtos seguidos, por vezes a página do dia abria-se por engano. Este problema foi corrigido.
+• Atualize tanto o iPad como o iPhone para esta versão. Num dispositivo com uma versão anterior, não aparece o que escreve na área de dia inteiro e nos cartões (nada é apagado).
 
-As traduções foram feitas com IA e ainda não foram revistas por falantes nativos. Informe-nos sobre erros.
+As traduções foram feitas com IA e ainda não foram revistas por falantes nativos. Se encontrar algum erro, avise-nos.

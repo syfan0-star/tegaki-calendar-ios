@@ -90,6 +90,13 @@ final class Real10LedgerTests: XCTestCase {
         return nil
     }
 
+    /// 1.8's four page names (docs/R1_8_CONTRACT.md: the all-day area of a week and of a day, a day's and an event's
+    /// card). 1.0 has no such page: it never opens one, so there is no layout and no canvas of it. What 1.0 does meet
+    /// is the record: test 3 looks at the file it keeps.
+    private func isReliefPage(_ fixture: Fixture) -> Bool {
+        ["wa-", "da-", "dc-", "ec-"].contains { fixture.pageId.hasPrefix($0) }
+    }
+
     /// The cells 1.0 has, written out independently of its engines: grid on the day and week pages,
     /// the 42 days from the Monday on or before the 1st and memo on the month page, "MM-DD" on the
     /// year page.
@@ -118,6 +125,10 @@ final class Real10LedgerTests: XCTestCase {
     func testThe10LedgerDrawsOnlyItsOwnCells() throws {
         for fixture in try pages() {
             let page = try InkPageCodec.decode(fixture.data)
+            if isReliefPage(fixture) {
+                XCTAssertNil(layout10(page), "\(fixture.name): a page 1.0 does not have")
+                continue
+            }
             let layout = try XCTUnwrap(layout10(page), fixture.name)
             let ledger = InkLedger(page: page, layout: layout)
             let drawing = ledger.drawing()
@@ -139,6 +150,10 @@ final class Real10LedgerTests: XCTestCase {
     func testErasingEverythingOn10KeepsTheOtherStrokesByteForByte() throws {
         for fixture in try pages() {
             let page = try InkPageCodec.decode(fixture.data)
+            if isReliefPage(fixture) {
+                XCTAssertNil(layout10(page), "\(fixture.name): a page 1.0 does not have")
+                continue
+            }
             let layout = try XCTUnwrap(layout10(page), fixture.name)
             let ledger = InkLedger(page: page, layout: layout)
             let drawing = ledger.drawing()
@@ -225,6 +240,7 @@ final class Real10LedgerTests: XCTestCase {
     }
 
     func testSyncOn10KeepsExtraAndDoesNotSendAPageBack() async throws {
+        var relief = 0
         for fixture in try pages() where !fixture.name.contains(".legacy.") {
             makeEngine()
             await startSynced()
@@ -242,6 +258,12 @@ final class Real10LedgerTests: XCTestCase {
             await engine.syncNow()
             XCTAssertFalse(engine.state.dirty.contains(id), "\(fixture.name): fetched again, not dirty")
             XCTAssertEqual(savedCount(), 0, fixture.name)
+
+            // 1.8's pages: kept whole and not sent back, and nobody can write on them on 1.0.
+            if isReliefPage(fixture) {
+                relief += 1
+                continue
+            }
 
             // A stroke written on this 1.0 device into one of its own cells, saved and sent.
             var page = store.load(id)
@@ -263,6 +285,7 @@ final class Real10LedgerTests: XCTestCase {
             XCTAssertNotNil(sentStrokes[added.id], fixture.name)
             XCTAssertFalse(engine.state.dirty.contains(id), fixture.name)
         }
+        XCTAssertEqual(relief, 4, "the four pages of 1.8 were met")
     }
 
     // MARK: - 4. The 20,000 cap of 1.0 (F8)

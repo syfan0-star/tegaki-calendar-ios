@@ -4365,3 +4365,253 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
       # 110 s, two runs on 27.2 and two on 27.3, all with the same 135 lines). No new job.
       # build.yml: 334,444 -> 334,632 B.
 ```
+
+## N300 · top level (before `on.push.branches-ignore`) · next step - (no job) · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.4): the same for r18-duo* (duo.yml runs them; 1.8 dispatches duo.yml on
+      # r18's commit at D1c and V instead of pushing a branch).
+```
+
+## N301 · job build-and-test · next step "Checkout" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1): r18-quick, r18-q-<name> and the work branches r18-w-<name> (r18-w-d0, the role
+      # branches and r18-w-all) the same way (QUICK and the if: of ui-tests, l10n-shots, blank-paper, span-shots-app,
+      # span-shots-my and fixed-rows-shots; by their prefixes with the hyphen, never 'r18' alone, so r18-alt-<name> and
+      # r18-plan run every job; no r1x term before it meets an 'r18-' name, nor an r18 term an 'r17-' or 'r161-' one);
+      # the older names stay. The mutation branches r18-q-m1-<group> of §5.7 are quick-lane branches too (MUTATIONS is
+      # r18-q-m1 alone). r18-plan is never pushed by itself (§6.1's table).
+```
+
+## N302 · job build-and-test · next step "Checkout" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.7, §6.1): r18-q-m1 the same way (exactly that name; r18-q-m1-<group> is not a
+      # mutation branch here: it runs the quick lane's classes only).
+```
+
+## N303 · job build-and-test · two places: steps "Run KitChecks (macOS)" and "Test TegakiKit (macOS)", their `continue-on-error` `|| startsWith(github.ref_name, 'r18-q-m1')` · new in 1.8 D0 (D1c's mutation branches)
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.7): N250's continue-on-error on r18-q-m1 and r18-q-m1-<group> too: a Kit mutation
+      # (KitChecks or a Kit test red) must not stop the job before the app's classes of the same group are read. Every
+      # other name, r18 among them, still stops there. Not in §6.1's table (reported to the lead).
+```
+
+## N304 · job build-and-test · next step "1.7 tests frozen (1.8)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.1, §6.1): the test files that 1.7 added (git diff --name-status <1.6.1's verified
+      # commit> <1.7's> -- Tests TegakiKit/Tests TegakiKit/Sources/KitChecks, without TegakiKit/Tests/Fixtures, which
+      # FIXTURES_1_7 holds, and without KitChecks/main.swift, which every version adds a section to) are the bytes of
+      # 1.7's tests, so 1.8's relief never passes by weakening 1.7's items: a test of the table that fails is answered in
+      # the code, and a test found wrong stops the work and the contract is changed first (§5.1). Each row is made from
+      # the blob with M7D_CONTRACT §5.5's printf line, LC_ALL=C order of the paths, by a tool, never by hand. A file 1.7
+      # changed that is a row of an older table is not put here: that table's row is made again (the tool names it).
+      # The older tables stay.
+      # Until 1.7's V the table is provisional: it is of 1.7's code before its last fixes. In S0 it is made again from 1.7's
+      # verified commit, and with it the older tables' rows, tools/l10n/ja-baseline-ref-1.8.txt and KitChecks' threshold
+      # (N278). The two rows of TESTS_1_6_1 that 1.7 changed (EventDateRowsTests, EventDateWiringTests) are made again in
+      # 1.7's own D0, never here: the tool stops when 1.7's commit has no TESTS_1_6_1.sha256.
+```
+
+## N305 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.4, §6.1): the quick lane (r18-quick, r18-q-*, r18-w-*) also runs the app's new unit
+      # test classes of 1.8, each by its whole name.
+      # Named before every one of them is on the branch: a class not there yet is not found and not run. The
+      # Kit's new classes run with the Kit's own tests, not here. The line of the mutation branch names the contract's §5.7
+      # too. The 57 names:
+      # AllDayInkCanvasTests, BandBarSpokenTests, BandBarsPlaceTests, BandInkFrameTests, BandInkPDFTests,
+      # BandInkPathsTests, BandInkSessionTests, BandInkWiringTests, BandRestoreBookTests, BandRestorePathsTests,
+      # BandRestoreTests, CardChromeTests, CardHeadingsTests, CardHostedFormTests, CardInDarkTests, CardInkPageTests,
+      # CardItemsTests, CardLookTests, CardMarginCanvasTests, CardOtherPagesTests, CardPlaceTests,
+      # CardScrollViewTests, DayAccessibilityTests, DayCardModelTests, EventCardFactsTests, EventCardKeysTests,
+      # EventCardModelTests, FlipCardHostTests, FlipCardTreeTests, FlipPrebuildTests, HeaderSwipeUpTests,
+      # MapPlaceWordsTests, PencilRecencyTests, ReliefBounceTests, ReliefCardGlueTests, ReliefDayIndexTests,
+      # ReliefDefaultPixelsDeskTests, ReliefDefaultPixelsTests, ReliefHeadingTests, ReliefHeldFlipTests,
+      # ReliefHitTests, ReliefLiftTests, ReliefPaperTests, ReliefScenarioTests, ReliefSettingsTests, ReliefShotsTests,
+      # ReliefSinkTests, ReliefTapTests, ReliefTipTests, ReliefWiringTests, ReliefWordsTests, ScreenUndoCanvasTests,
+      # ScreenUndoLineTests, SlabTurnTests, SurfaceUndoOrderTests, WritingHoldTests and YearSummaryTests.
+```
+
+## N306 · job build-and-test · next step "Zip the simulator app (1.8)" and "Upload simulator app (1.8)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, gate 4 of §8.1): N236's two steps, renamed for 1.8: on r18 only (not the quick
+      # lane, the mutation branches, r18-alt-* nor r18-plan), the zip TegakiCalendar-sim-1.8.zip, the notice's title and
+      # the artifact tegaki-sim-app-1.8 (kept 3 days). Only r18's build.yml changes: r17's own build.yml keeps "Zip the
+      # simulator app (1.7)" on r17, so a run of r17 (should 1.7 come back from review) still uploads its zip.
+```
+
+## N307 · job compat-v1-0 · next step "Checkout" · new in 1.8 D0
+
+```text
+    # 1.8 (docs/R1_8_CONTRACT.md §6.1) the same way: not on r18-quick, r18-q-* (r18-q-m1-<group> included) and r18-w-*, but
+    # on r18-q-m1.
+```
+
+## N308 · job l10n-shots · next step "Repeat sheet shots (1.6)" and "Upload the repeat sheet shots (1.6)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N237's two steps run on r18 too (names, photos, artifact
+      # and limits unchanged): the 12 repeat sheet photos must not change (no --screenshot-relief: 1.7's drawing). Not on
+      # the quick lane, the mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N309 · job l10n-shots · next step "Date rows shots (1.6.1)" and "Upload the date rows shots (1.6.1)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N238's two steps run on r18 too: the 28 date rows photos
+      # must not change. Not on the quick lane, the mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N310 · job fixed-rows-shots · next step "Date rows UI on an iPad (1.6.1)" and "Upload the date rows UI tests' log on the iPad (1.6.1)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.6, §6.1): N239's two steps run on r18 too, so that 1.8's full runs pass the iPad's 5
+      # date rows UI tests and keep their log as 1.7's did (§5.6's column of 1.7's V; §6.1's table does not name these two
+      # steps, which was reported to the lead). Not on the quick lane, the mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N311 · job l10n-shots · next step "Item shots (1.7)" and "Upload the item shots (1.7)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, §6.5, gate 4 of §8.1): N247's two steps run on r18 too (tools/ci/item-shots.sh, the
+      # artifact item-screenshots and the limits unchanged): 1.7's 42 photos must not change. Not on the quick lane, the
+      # mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N312 · job fixed-rows-shots · next step "Items UI on an iPad (1.7)" and "Upload the items UI tests' log on the iPad (1.7)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §5.6, §6.1): N248's two steps run on r18 too, so that 1.8's full runs pass 1.7's items UI
+      # tests on the iPad and keep their log (§5.6's column of 1.7's V; §6.1's table does not name these two steps, which
+      # was reported to the lead). Not on the quick lane, the mutation branches, r18-alt-* nor r18-plan.
+```
+
+## N313 · job span-shots-app · next step "Language photos (iPhone 17; …, r161, r17 and r18 only)" · new in 1.8 D0
+
+```text
+      # 1.8 (docs/R1_8_CONTRACT.md §6.1, gate 4 of §8.1): on r18 too (the step's if:, name and summary heading), so that
+      # D0's, D1's and V's full runs take language 60, as 1.7's did.
+```
+
+## N314 · job build-and-test · next step "1.8 fixtures frozen (1.8)" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §5.1, §5.4, §6.1): the last of the frozen steps, N243's form.
+      # tools/span/FIXTURES_1_8.sha256 (5 rows: compat-relief's MANIFEST and its 4 pages, one of each id 1.8 adds) is
+      # checked with shasum -a 256 -c, and tools/ci/compat-18.sh folder sees that the folder holds those files and no
+      # other. The fixtures come with the Kit's part: on a branch without it this step fails, so such a branch is not
+      # pushed by itself. A fixture found wrong stops the work and the contract is changed first.
+```
+
+## N315 · job build-and-test · next step "Test TegakiKit (macOS)" (new step "The compat-relief fixtures the Kit writes (after a failed KitChecks)") · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §5.4): N242's way for the compat-relief fixtures: only after a failure, and only when
+      # kitchecks.log has a line "FAIL: compat-relief", KitChecks writes them as it makes them (--write-compat-relief
+      # shots/fixtures/compat-relief) for the artifact screenshots. tools/ci/compat-18.sh after-kitchecks always ends 0.
+```
+
+## N316 · job build-and-test · next step "Run KitChecks (macOS)" (its threshold) · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §5.6): the threshold is the number of checks of the tree of 1.8 on 1.7's code minus
+      # 50, as before: 136037 counted on a Mac, so 135987 (43456 before; every combination of the relief's tables is a
+      # check). D1's full run counts it again.
+```
+
+## N317 · job ui-tests · step "UI tests on an iPhone (the year page's tap, 1.0.1)": its grep of the log · new in 1.8 D1
+
+```text
+          # 1.8 D1 (docs/R1_8_CONTRACT.md §5.5): the lines "relief UI: ..." of ReliefCardUITests and BandInkUITests too. The
+          # classes themselves need no step: the job runs every UI test class on the iPhone.
+```
+
+## N318 · job compat-v1-0 · next step "The compat-relief fixtures written by the Kit, checked and into the compat11 folder (1.8)" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §4 K-7, §5.4, §6.1): N244's form, before the real 1.0 runs (N82). (a) The committed
+      # fixtures are checked with tools/span/FIXTURES_1_8.sha256 and KitChecks writes them again (--write-compat-relief
+      # into $RUNNER_TEMP/compat-relief-written): the table's bytes, and only the table's files. (b) Its 4 rows, all of
+      # shape monday, are copied into $RUNNER_TEMP/compat11, so the real 1.0 and Real10LedgerTests carry them: 1.0 opens
+      # none and loses none; its real N is 17 x 4 = 68 higher.
+```
+
+## N319 · job compat-v1-0 · next step "The compat-relief fixtures on the real 1.0, <1.1.1>, 1.2.3 and 1.3 (span-compat and real N, 1.8)" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §5.4, §5.6, §6.1): N246's form, after it. The real 1.0 ran at least
+      # tools/compat-span/EXPECTED_MIN + 17 x (the Monday rows of compat-span-143, compat-span-17 and compat-relief) checks,
+      # and tools/span-compat/run.sh reads compat-relief with v10, v11, v123 and v13 (each one's real TegakiKit): counted
+      # on a Mac v10 66, v11 70, v123 70, v13 78 (tools/span-compat/README.md); another count with 0 failed is a warning,
+      # a failure or no count line fails the step.
+```
+
+## N320 · job compat-v1-0 · steps "1.2.3's ledger and sync on the compat-span fixtures (Real123LedgerTests)" and "1.3's ledger and sync on the compat-span fixtures (Real13LedgerTests)" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §5.4, §6.1): both read compat-relief too (TEGAKI_COMPAT_RELIEF_FIXTURES, the committed
+      # folder; without the variable the tests fail), each with 2 new tests: 1.2.3 and 1.3 open none of the pages, and
+      # their sync carries them unchanged. So Real13LedgerTests runs 7 tests (5 before), which its last line asks for.
+```
+
+## N321 · job l10n-shots · next step "Relief shots (1.8)" and "Upload the relief shots (1.8)" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §3.14, §6.1, §6.5, 0r-38, 0r-40): on r18 only (not the quick lane, the mutation
+      # branches, r18-alt-* nor r18-plan), the 29 photos of screenshot mode's --screenshot-relief on on the job's two
+      # devices, shots/relief/<lang>/<id>-portrait-relief-<place>.png, their own artifact relief-screenshots (7 days). The
+      # bash is tools/ci/relief-shots.sh (its head says the rest; `bash tools/ci/relief-shots.sh --dry-run` lists the names
+      # and the launches without a simulator); the step holds only the call (§6.2's size). N247's form, after "Upload the
+      # item shots (1.7)", so a failure or a hang here loses no other photo of the job. Three photos of the iPad are in the
+      # dark appearance. New against N247: each device's turn has the device guard (N260; 1,500 s, one retry from a new
+      # boot of 900 s; device-guard.txt is in the artifact) and ink_retake reads the handwriting (no line of
+      # tools/shots/ink_ref.tsv names these photos before the lead's first reading, so nothing is taken again until then).
+      # photos.txt has a line per expected photo and "relief-shots: <n> of 29 photos"; a count other than 29 is a warning.
+      # Both steps have continue-on-error: true, the photo step timeout-minutes: 60 (§6.1) and the upload 10. Expected
+      # 18-32 min (two devices of a boot, sim-quiet.sh's 120 s, the install, 45 s and 13 or 16 launches of about 20 s);
+      # the job's limit stays 215: D1's full run measures it, and only room under 60 min raises it, with a note (§6.1).
+      # The iPad mini's job (N261) gets nothing new.
+```
+
+## N322 · job fixed-rows-shots · next step "Relief UI on an iPad (1.8)" and "Upload the relief UI tests' log on the iPad (1.8)" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §5.5, §5.6, §6.1): on r18 only, ReliefCardUITests on the 13-inch iPad, N248's form:
+      # the iPad alone, a new boot, quieted, light, 9:41, the banner's 60 s, then test-without-building of
+      # build/FixedRowsData with that class only and no retry of a test. 5 pass (its finger-writing test is the iPhone's
+      # and skips itself; BandInkUITests is the iPhone's too). The bash is tools/ci/relief-ui-ipad.sh (§6.2's size): it
+      # fails the step, and so the job, when a test failed, xcodebuild did not end with 0 or no test passed; its line
+      # "relief UI (13-inch iPad): <p> passed, <s> skipped, <f> failed (xcodebuild <status>), <n> s with the boot" is
+      # shots/relief-ipad/result.txt and the step's Summary. New against N248: the device guard (N260; 900 s, one retry
+      # of 840 s from a new boot when the iPad stood still and no test had failed). timeout-minutes: 40 (§6.1; 6-14 min
+      # expected); the job's limit stays 190. After the items UI's upload, so the older steps run and read as before.
+```
+
+## N323 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §5.4, §6.1): the quick lane also runs the test classes that came with the relief on
+      # 1.7's code and with its shadow: ReliefEventsOnItemsTests, ReliefDrawnTests, ReliefShadeTests.
+```
+
+## N324 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §5.4, §18.11): the quick lane also runs the test classes of part F:
+      # CardWayBackTests (F1), HeaderSyncPlaceTests (F5), InkStaysTests (F6), and of S0: HiddenCalendarTests. InkStaysUITests needs no step: the job
+      # ui-tests runs every UI test class on the iPhone, and its lines begin with "relief UI:" (N316).
+```
+
+## N325 · job build-and-test · next step "Run unit tests on the simulator" · new in 1.8 D1
+
+```text
+      # 1.8 D1 (docs/R1_8_CONTRACT.md §3.2, §3.12): the quick lane also runs the test classes of the last mends of 1.8: StrokePairTests, and
+      # the three that came after N324 and were not in the list: HeadingHeightTests, ItemPressAfterPencilTests, ReliefWindowLeakTests. The
+      # full run names no class: it runs them all.
+```

@@ -54,9 +54,9 @@ struct ToolbarView: View {
     /// 1.1: the 「しまう」 button at the right end (expanded and peek, §2.2). Pressable while read only.
     var showsCollapseButton: Bool = false
     var onCollapse: () -> Void = {}
-    /// 1.7 (docs/R1_7_CONTRACT.md §3.12, 0q-18; the lead's L287 decision 2): 「貼る」 (`PasteMenuButton`) at the end of the
-    /// row and at the end of the column, after 「指でも書く」 behind a divider (nothing before it moves); nil (the default): no
-    /// 「貼る」, the bar of before. Declared before `eraserReturnsTo`, so a caller passes it right after `onCollapse:`.
+    /// 1.7 (docs/R1_7_CONTRACT.md §3.12, 0q-18; the owner's request of 2026-12-27 for 1.8): 「貼る」 (`PasteMenuButton`) right
+    /// after 「予定」, in the row and in the column, with no divider between (1.7: at the end, behind one); nil (the default):
+    /// no 「貼る」, the bar of before. Declared before `eraserReturnsTo`, so a caller passes it right after `onCollapse:`.
     var paste: PasteMenuButton? = nil
     /// 1.1: the ink the eraser returns to after it erased (§2.4); nil = no bracket in the hint.
     var eraserReturnsTo: CanvasTool? = nil
@@ -156,10 +156,21 @@ struct ToolbarView: View {
         }
     }
 
+    /// 1.8 (0r-123): how wide the scrolling row is on the screen; 0 until it is laid out.
+    @State private var rowWidth: CGFloat = 0
+    /// The tools' and 「貼る」's width in the row: 48, or 40 on a bar the row does not fit (`ToolbarLogic.Row.toolWidth`).
+    private var rowToolWidth: CGFloat { ToolbarLogic.Row.toolWidth(rowWidth: rowWidth, buttons: paste == nil ? 5 : 6) }
+
     private var scrollingRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: ToolbarLogic.Row.groupSpacing) {
-                toolButtons
+                // 1.8 (the owner's request of 2026-12-27): 「貼る」 right after 「予定」 (1.7 had it at the end of the bar).
+                HStack(spacing: 0) {
+                    toolButtons
+                    if let paste {
+                        pasteButton(paste, width: rowToolWidth)
+                    }
+                }
                 Divider().frame(height: 24)
                 colorSwatches
                 if kind == .pen {
@@ -170,16 +181,12 @@ struct ToolbarView: View {
                 historyButtons
                 Divider().frame(height: 24)
                 fingerToggle
-                // 1.7 (§3.12, L287 decision 2): 「貼る」 at the end of the row.
-                if let paste {
-                    Divider().frame(height: 24)
-                    pasteButton(paste)
-                }
             }
             .padding(.leading, ToolbarLogic.Row.paddingLeading)
             .padding(.trailing, ToolbarLogic.Row.paddingTrailing)
             .padding(.vertical, 8)
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { rowWidth = $0 })
         // The last 12 pt before 「しまう」's divider fade out, so a piece cut there reads as "more to
         // the right" (1.0.1 cut it at the bar's round end; the divider would slice it off). Nothing
         // is drawn there when the row fits or is scrolled to its end (the trailing padding is 14).
@@ -198,15 +205,16 @@ struct ToolbarView: View {
     /// tools' symbols (22, measured in the CI photos; chevron.down alone is 12), so 「しまう」's label
     /// sits level with the tools' labels; a 10 pt label under it; as wide as the label + 5 + 5, at
     /// least 48 (the scrolling row proposes no width, so a longer label widens the button).
-    private func buttonFace(symbol: String, label: String) -> some View {
+    /// 1.8 (0r-123): `width` is less than 48 only for the row's tools on a bar the row does not fit (`rowToolWidth`).
+    private func buttonFace(symbol: String, label: String, width: CGFloat = ToolbarLogic.Row.buttonMinWidth) -> some View {
         VStack(spacing: 2) {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .medium))
                 .frame(height: ToolbarLogic.Row.symbolHeight)
             rowLabel(label)
         }
-        .padding(.horizontal, ToolbarLogic.Row.labelInset)
-        .frame(minWidth: ToolbarLogic.Row.buttonMinWidth)
+        .padding(.horizontal, ToolbarLogic.Row.labelInset(buttonWidth: width))
+        .frame(minWidth: width)
         .frame(height: 44)
     }
 
@@ -262,9 +270,9 @@ struct ToolbarView: View {
 
     /// 1.7 (§3.12): 「貼る」 with the tool buttons' face (the mark over 「貼る」, 48 wide at least, 44 tall); the button itself
     /// (`PasteMenuButton`) is the one VoiceOver element, 「貼る」, and opens the menu or refuses.
-    private func pasteButton(_ paste: PasteMenuButton) -> some View {
+    private func pasteButton(_ paste: PasteMenuButton, width: CGFloat = ToolbarLogic.Row.buttonMinWidth) -> some View {
         paste.withFace(
-            buttonFace(symbol: PasteMenuButton.symbol, label: PasteMenuButton.title)
+            buttonFace(symbol: PasteMenuButton.symbol, label: PasteMenuButton.title, width: width)
                 .foregroundStyle(Color.primary)
                 .contentShape(Rectangle())
         )
@@ -272,19 +280,22 @@ struct ToolbarView: View {
 
     private var toolButtons: some View {
         HStack(spacing: 0) {
-            toolButton(.pen, symbol: "pencil.tip", label: L.text("toolbar.tool.pen")) { tool = .ink(penStyle) }
+            toolButton(.pen, symbol: "pencil.tip", label: L.text("toolbar.tool.pen"), width: rowToolWidth) { tool = .ink(penStyle) }
                 .accessibilityIdentifier("tool.pen")
-            toolButton(.marker, symbol: "highlighter", label: L.text("toolbar.tool.marker")) { tool = .ink(markerStyle) }
-            toolButton(.eraser, symbol: "eraser", label: L.text("toolbar.tool.eraser")) { tool = .eraser }
-            toolButton(.lasso, symbol: "lasso", label: L.text("toolbar.tool.lasso")) { tool = .lasso }
-            toolButton(.eventRect, symbol: "calendar.badge.plus", label: L.text("toolbar.tool.event")) { tool = .eventRect }
+            toolButton(.marker, symbol: "highlighter", label: L.text("toolbar.tool.marker"), width: rowToolWidth) { tool = .ink(markerStyle) }
+            toolButton(.eraser, symbol: "eraser", label: L.text("toolbar.tool.eraser"), width: rowToolWidth) { tool = .eraser }
+            toolButton(.lasso, symbol: "lasso", label: L.text("toolbar.tool.lasso"), width: rowToolWidth) { tool = .lasso }
+            toolButton(.eventRect, symbol: "calendar.badge.plus", label: L.text("toolbar.tool.event"), width: rowToolWidth) { tool = .eventRect }
         }
     }
 
-    private func toolButton(_ target: ToolKind, symbol: String, label: String, action: @escaping () -> Void) -> some View {
+    private func toolButton(
+        _ target: ToolKind, symbol: String, label: String, width: CGFloat = ToolbarLogic.Row.buttonMinWidth,
+        action: @escaping () -> Void
+    ) -> some View {
         let selected = kind == target
         return Button(action: action) {
-            buttonFace(symbol: symbol, label: label)
+            buttonFace(symbol: symbol, label: label, width: width)
                 .foregroundStyle(selected ? Color.accentColor : Color.primary)
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -528,7 +539,13 @@ struct ToolbarView: View {
     private var scrollingColumn: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: ToolbarLogic.Row.groupSpacing) {
-                verticalToolButtons
+                // 1.8: 「貼る」 right under 「予定」, as in the row.
+                VStack(spacing: 0) {
+                    verticalToolButtons
+                    if let paste {
+                        pasteButton(paste)
+                    }
+                }
                 if kind == .pen || kind == .marker {
                     Divider().frame(width: ToolbarLogic.Column.dividerLength)
                     verticalColorSwatches
@@ -541,11 +558,6 @@ struct ToolbarView: View {
                 verticalHistoryButtons
                 Divider().frame(width: ToolbarLogic.Column.dividerLength)
                 verticalFingerToggle
-                // 1.7 (§3.12, L287 decision 2): 「貼る」 at the end of the column.
-                if let paste {
-                    Divider().frame(width: ToolbarLogic.Column.dividerLength)
-                    pasteButton(paste)
-                }
             }
             .frame(width: ToolbarLogic.Column.width)
             .padding(.top, ToolbarLogic.Row.paddingLeading)
