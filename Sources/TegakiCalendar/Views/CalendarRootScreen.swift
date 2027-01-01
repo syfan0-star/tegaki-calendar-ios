@@ -3186,8 +3186,10 @@ struct CalendarRootScreen: View {
         }
     }
 
-    /// The app turned read only: the lasso / 予定 tool goes back to the last pen, the selection is cleared.
+    /// The app turned read only: the lasso / 予定 tool goes back to the last pen, the selection is cleared. Either way the joined pages' guide
+    /// goes or may come.
     private func readOnlyChanged() {
+        showSpanGuideIfCalm()
         guard readOnly else { return }
         if tool.isOverlayTool {
             tool = lastInkTool
@@ -3727,7 +3729,9 @@ extension CalendarRootScreen {
 
     /// The first-time guide once on the joined path when nothing is up or on its way (§3.14, review J2:
     /// `ScreenPaths.guideMayShow` — no sheet, no first paywall about to come, no account question up or waiting).
+    /// 1.9: its words say that one can write on, so it comes only while that is so (`SpanGuideModel.canWrite`).
     func showSpanGuideIfCalm() {
+        guide.canWrite = !readOnly
         guard paths.path == .joined,
               ScreenPaths.guideMayShow(sheetIsUp: sheetIsUp, firstPaywallPending: firstPaywallPending,
                                        accountQuestion: showAccountChange, accountChangePending: accountChangePending) else { return }
@@ -3797,7 +3801,8 @@ extension CalendarRootScreen {
     /// A finger's double tap on the window: the day under it (`SpanLayout.dayAt`, the week's column; never on the day).
     func joinedDoubleTap(at point: CGPoint) {
         guard kind != .day, let day = paths.span?.layout.dayAt(point: point) else { return }
-        showDay(day, tappedAt: point, zoom: viewport.zoom, taps: 2)
+        // 1.9: the window's own zoom. `viewport` is the one page's and says 1 here: the other tap's dot, 2 pt away, was looked for where it is not, and stayed.
+        showDay(day, tappedAt: point, zoom: shownViewport(width: paperArea.width).zoom, taps: 2)
     }
 
     /// The 予定 tool on the window: `eventRectFinished` on the page under the rect (D23: its centre's page; 24:00 and below
@@ -4640,6 +4645,7 @@ extension CalendarRootScreen {
         itemDrag.tapFollowsALine = { [pencilRecency] in pencilRecency.snapshot().followsALine }
         itemDrag.whenNoStrokeFollows = { tapWaitsForAStroke ? pencilRecency.whenNoStrokeFollows($0) : $0() }
         itemDrag.onLeave = { [pencilRecency] in pencilRecency.dropWaiting() }
+        itemDrag.onDotsGone = { [reliefLive] in reliefLive.strokesGone.send($0) }
         itemDrag.onEffect = { itemEffect($0) }
         reliefItemAppear() // 1.8 integration glue (§3.1 row 14, §3.8): 「この日の中身」, the label of a page that is not open
         feedItems()
@@ -5062,15 +5068,22 @@ extension CalendarRootScreen {
         // 1.9: when the tap came down (two taps in one place: the first), for its dot.
         let (began, touches) = pencilRecency.tapsBegan, marks = tap.map { pencilRecency.marks(ofTapAt: $0.paper, zoom: $0.zoom) }
         flipCard.open(ReliefCardOpening(subject: subject, source: source, from: rect.flatMap { reliefWindowRect(of: $0) },
-                                        steps: reliefSteps(for: subject, joined: joined)), late: lateStroke) { [itemDrag, pencilRecency] wasATap in
+                                        steps: reliefSteps(for: subject, joined: joined)), tap: reliefTapsMarks(), late: lateStroke) { [itemDrag, pencilRecency] wasATap in
             guard wasATap else { return pencilRecency.strokeGoesOn() }
             // The second one may have come through the card: its dot too.
             let now = pencilRecency.tapsBegan
+            if let tap, now.touches > touches { flipCard.tap?.marks = pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom) }
             if let tap {
                 itemDrag.takeTapsDot(at: tap.paper, zoom: tap.zoom, since: pencilRecency.uptime() - began + 0.1, touches: now.time == began ? now.touches : touches,
                                      marks: now.touches > touches ? pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom) : marks)
             }
         }
+    }
+
+    /// 1.9: the tap told now, at the canvas's last point, as the card that it opens knows it; nil: the finger writes nothing.
+    private func reliefTapsMarks() -> TapsMarks? {
+        guard PaperItemRouting.inkWait(tool: tool, allowFinger: allowFinger, readOnly: readOnly, doubleTap: false) != nil else { return nil }
+        return flipCard.anchor.map { TapsMarks(point: $0.paper, zoom: $0.zoom, marks: pencilRecency.marks(ofTapAt: $0.paper, zoom: $0.zoom)) }
     }
 
     /// A slab's rect (paper lu) on the window (pt): from the canvas's last point and the finger's place (nil: not known).
@@ -5502,7 +5515,7 @@ extension CalendarRootScreen {
             } else {
                 subject = window.flatMap { reliefTapped(at: point, in: $0) }
             }
-            if let subject { card.prepare(subject, liftedAt: time) }
+            if let subject { card.prepare(subject, liftedAt: time, tap: reliefTapsMarks()) }
         }
         // 1.8 int3 (§3.4): the slab under a resting finger sinks, and goes on into the lift or the card.
         card.sink.placeAt = { [weak window] point in window.flatMap { reliefSinks(at: point, in: $0) } }
@@ -5645,12 +5658,11 @@ extension CalendarRootScreen {
         return span.layout.pages.compactMap { page in span.events[page.pageId].map { (page, $0) } }
     }
 
-    /// 1.9: what a card reads of the open pages: not the dot of the very tap that opens it, which stays until no stroke came (`openReliefCard`).
+    /// 1.9: what a card reads of the open pages: not the dot of the very tap that opened it, which stays until no stroke came (`openReliefCard`)
+    /// and may come or go at any time after it on a busy device.
     private func reliefWithoutTapsDot(_ pages: [InkPage]) -> [InkPage] {
-        guard let lifted = lateStroke?.lifted, let tap = flipCard.anchor, pencilRecency.uptime() - lifted < 1 else { return pages }
-        let (began, touches) = pencilRecency.tapsBegan
-        return itemDrag.withoutTapsDot(pages, at: tap.paper, zoom: tap.zoom, since: pencilRecency.uptime() - began + 0.1, touches: touches,
-                                       marks: pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom))
+        guard let tap = flipCard.tap else { return pages }
+        return itemDrag.withoutTapsDot(pages, at: tap.point, zoom: tap.zoom, since: 0, touches: tap.marks.count, marks: tap.marks)
     }
 
     /// The week and day pages open on the screen with their layouts (the event card's 「そばに書いたこと」 and items, §3.8, §3.9).
@@ -5692,6 +5704,7 @@ extension CalendarRootScreen {
         ink.onStrokeBudget = { notice, pageId in pageStrokeBudgetReached(pageId, notice == .many ? .many(StrokeBudget.noticeAt) : .full(StrokeBudget.refuseAt)) }
         ink.onEraseEnded = { eraseEnded($0) }
         ink.holds = { [writingHold] in writingHold.isHeld }
+        ink.holdsEvent = { [eventDrag] in eventDrag.holdForEvent }
         writingHold.onRest = { [weak ink] in ink?.paperRested() }
         bandRestore.hold = writingHold
         undoLine.onOwnInk = { ownInk?(Date()) }

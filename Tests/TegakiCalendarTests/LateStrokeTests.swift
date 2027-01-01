@@ -293,6 +293,30 @@ final class LateStrokeTests: XCTestCase {
         XCTAssertEqual(gone.answers, [true, true, true])
     }
 
+    /// The card knows the tap that opened it, from the face that is made in the double tap's wait to the last reading of its pages, however long it
+    /// shows; a tap while it shows is not that one, and the next card does not inherit it.
+    func testTheCardKnowsItsTap() throws {
+        let rig = try Rig(reduced: true), card = rig.controller
+        defer { rig.window.isHidden = true }
+        func tap(_ began: Int) -> TapsMarks { TapsMarks(point: p, zoom: 0.5, marks: [TouchMark(began: began, told: began, places: [p])]) }
+        func open(_ tap: TapsMarks?) -> Bool {
+            card.open(ReliefCardOpening(subject: .event("a"), source: .box, from: CGRect(x: 60, y: 160, width: 120, height: 80)), tap: tap, late: LateStroke(lifted: 10, place: p))
+        }
+        card.prepare(.event("a"), liftedAt: 10, tap: tap(1))
+        XCTAssertEqual(card.tap, tap(1), "the face is made with it")
+        XCTAssertTrue(open(tap(1)))
+        rig.clock.go(to: 20)
+        XCTAssertTrue(card.isShown)
+        XCTAssertEqual(card.tap, tap(1))
+        card.prepare(.event("b"), liftedAt: 20, tap: tap(2))
+        XCTAssertFalse(open(tap(2)))
+        XCTAssertEqual(card.tap, tap(1))
+        card.closeNow()
+        XCTAssertTrue(open(nil))
+        XCTAssertNil(card.tap)
+        card.closeNow()
+    }
+
     /// The first card's picture kept the app busy: the clock is past the time when it looks again, and the touch that came in time is told only
     /// now. It is a stroke all the same (tried by hand: both strokes were lost once in 24).
     func testAStrokeToldLateByABusyAppCounts() throws {
@@ -462,15 +486,16 @@ final class LateStrokeTests: XCTestCase {
             canvas?.coordinator.update(settings)
         }
 
-        /// A finger comes down on the band at `x` (pt), goes `by` pt down and lifts 0.07 s later; `resting`: what happens while it is down.
-        func finger(_ x: CGFloat, by: CGFloat = 0, resting: () -> Void = {}) {
+        /// A finger comes down on the band at `x` (pt), goes `by` pt down and lifts 0.07 s later; `resting`: what happens while it is down; `stands`:
+        /// the app stands still so long (s) once the watch has heard of it, and is told of the lift after that.
+        func finger(_ x: CGFloat, by: CGFloat = 0, stands: TimeInterval = 0, resting: () -> Void = {}) {
             touches += 1
             let start = CGPoint(x: x, y: 12), end = CGPoint(x: x, y: 12 + by), began = clock.now
             watch.receive(.began(id: touches, kind: .finger, at: start, time: began))
             resting()
             if by > 0 { watch.receive(.moved(id: touches, to: end)) }
-            clock.go(to: began + 0.07)
-            watch.receive(.ended(id: touches, kind: .finger, at: end, time: clock.now, cancelled: false))
+            clock.go(to: began + max(0.07, stands + 0.01))
+            watch.receive(.ended(id: touches, kind: .finger, at: end, time: began + 0.07, cancelled: false))
         }
 
         /// PencilKit tells of a line at `x` (pt) that began `ago` s before now; one point is a tap's dot.
@@ -523,6 +548,31 @@ final class LateStrokeTests: XCTestCase {
         }
 
         func live(_ week: Int = 0) -> Int { session.page(CardPageKey.bandWeek(firstDay: Self.nov9.adding(days: 7 * week)))?.liveStrokeCount ?? -1 }
+    }
+
+    /// On a device that is busy just then PencilKit takes the finger in late, or tells of its dot long after the card is there: the dot does not
+    /// stay in the row, and a line written there before does.
+    func testTheDotOfABusyDeviceGoesFromTheRow() throws {
+        for stands in [0, 0.3, 1, 3] as [TimeInterval] {
+            for late in [nil, 0.5, 5] as [TimeInterval?] {
+                let rig = try BarRig()
+                defer { rig.end() }
+                rig.finger(80, by: 8)
+                rig.line(80)
+                rig.clock.go(to: rig.clock.now + 2)
+                rig.finger(200, stands: stands)
+                let began = rig.clock.now - (stands > 0 ? 0.008 : 0.068)
+                if late == nil { rig.line(200, ago: rig.clock.now - began, points: 1) }
+                rig.tell(200)
+                XCTAssertTrue(rig.card.controller.isShown)
+                if let late {
+                    rig.clock.go(to: rig.clock.now + late)
+                    rig.line(200, ago: rig.clock.now - began, points: 1)
+                }
+                rig.clock.go(to: rig.clock.now + 2)
+                XCTAssertEqual(rig.live(), 1, "stands still \(stands) s, ink \(late ?? 0) s late")
+            }
+        }
     }
 
     /// The letter that turned a bar's card back stays, whatever the person does then and however long after: a later tap on the bar takes
@@ -729,10 +779,12 @@ final class LateStrokeTests: XCTestCase {
                               ("let dot = ink.tapsDot if late == nil { ink.take(dot) } else if recency.nextTouchIsHere { return recency.strokeGoesOn() } card.open(opening, late: late) { wasATap in", 1),
                               ("if scenePhase == .background { flipCard.tapEnds() } if scenePhase == .background { itemDrag.dropInkTap() }", 1),
                               ("itemDrag.onLeave = { [pencilRecency] in pencilRecency.dropWaiting() }", 1),
-                              ("late: lateStroke) { [itemDrag, pencilRecency] wasATap in", 1),
+                              ("tap: reliefTapsMarks(), late: lateStroke) { [itemDrag, pencilRecency] wasATap in", 1),
+                              ("if let subject { card.prepare(subject, liftedAt: time, tap: reliefTapsMarks()) }", 1),
+                              ("guard let tap = flipCard.tap else { return pages } return itemDrag.withoutTapsDot(pages, at: tap.point, zoom: tap.zoom, since: 0, touches: tap.marks.count, marks: tap.marks)", 1),
                               ("card.bouncer.receive(change) card.receive(change)", 1),
                               ("whenNoStrokeFollows: { [pencilRecency] in pencilRecency.whenNoStrokeFollows($0) },", 1),
-                              ("let now = pencilRecency.tapsBegan if let tap { itemDrag.takeTapsDot(at: tap.paper, zoom: tap.zoom, since: pencilRecency.uptime() - began + 0.1, touches: now.time == began ? now.touches : touches, marks: now.touches > touches ? pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom) : marks) }", 1),
+                              ("let now = pencilRecency.tapsBegan if let tap, now.touches > touches { flipCard.tap?.marks = pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom) } if let tap { itemDrag.takeTapsDot(at: tap.paper, zoom: tap.zoom, since: pencilRecency.uptime() - began + 0.1, touches: now.time == began ? now.touches : touches, marks: now.touches > touches ? pencilRecency.marks(ofTapAt: tap.paper, zoom: tap.zoom) : marks) }", 1),
                               ("guard wasATap else { return pencilRecency.strokeGoesOn() }", 1),
                               ("if wasATap { ink.take(dot, again: recency.lateStroke != late) { recency.marks(ofTapAt: $0, zoom: $1) } } else { recency.strokeGoesOn() }", 1)] {
             XCTAssertEqual(code.components(separatedBy: line).count - 1, times, line)

@@ -595,7 +595,7 @@ extension InkCanvasView {
         private var isApplyingDrawing = false
         private var isUpdating = false
         /// 1.8 (docs/R1_8_CONTRACT.md, F6): the lines just written are looked for on the screen (`InkStays`); one PencilKit left unpainted
-        /// is painted again, never under the pen, a settle wait, a lasso move, a slide or an event hold.
+        /// is painted again, never under the pen, a settle wait, a lasso move, a slide or an event hold. 1.9: those in view too, once the paper rests.
         private(set) lazy var inkStays = InkStays(InkStays.Host(
             view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.ledger },
             isBusy: { [weak self] in
@@ -1400,6 +1400,7 @@ extension InkCanvasView {
             #if DEBUG
             lastFirstRedraw = (canvas.drawing.strokes.count, canvas.zoomScale)
             #endif
+            inkStays.windowShown()
         }
 
         /// 1.8 (docs/R1_8_CONTRACT.md, F6): the drawing without the lines that are not on the screen, then the whole one (`InkStays`), in one
@@ -2729,6 +2730,7 @@ extension InkCanvasView {
         // MARK: UIScrollViewDelegate (inherited by PKCanvasViewDelegate)
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            inkStays.windowShown()
             syncPaperFrame()
             if spanState != nil { bandDidScroll() }
         }
@@ -2737,6 +2739,7 @@ extension InkCanvasView {
         /// size, the margins and the paper window. The first frame after a bounce redraws.
         func scrollViewDidZoom(_ scrollView: UIScrollView) {
             guard let canvas else { return }
+            inkStays.windowShown()
             contentSizeFromUIKit = canvas.contentSize
             let size = Self.scaled(appliedLayout.size, by: canvas.zoomScale)
             if canvas.contentSize != size {

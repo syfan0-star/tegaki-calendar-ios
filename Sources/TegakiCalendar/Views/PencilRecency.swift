@@ -47,6 +47,8 @@ struct PencilRecencyBook: Equatable {
         var pencilUpBeforeEnd: TimeInterval?
         /// 1.9: when the app was told that it came down (a busy one later than `began`).
         var told: TimeInterval?
+        /// 1.9: when the app was told that it lifted.
+        var liftTold: TimeInterval?
     }
 
     /// What the watch tells the screen, in order.
@@ -70,13 +72,18 @@ struct PencilRecencyBook: Equatable {
     /// up to 0.35 s after it for the second tap (longer than `ReliefNumbers.secondTapWithin`), so it tells the tap once that touch went too
     /// far for one: a card or a sheet came under the finger that was drawing.
     static let nextStrokeWithin: TimeInterval = 0.4
-    /// 1.9: so soon (s) after it when the two were told as one double tap: a busy app's UIKit takes the second a little later than that. (A
-    /// later one turns the card back and is known by it, `goesOn`.)
+    /// 1.9: so soon (s) after it when the two go together: a busy app's UIKit takes the second a little later than that. (A later one turns the
+    /// card back and is known by it, `goesOn`.)
     static let pairWithin: TimeInterval = 0.45
+    /// 1.9: the same when UIKit has told the two as one double tap. Its time for the second tap stands still with an app that stands still: taps
+    /// 0.6 to 0.8 s apart were told as one when the app had been held for a second.
+    static let toldAsOneWithin: TimeInterval = 1
 
     private(set) var pencilsDown = 0
     private(set) var lastPencilUp: TimeInterval?
     private(set) var fingers: [Int: FingerTouch] = [:]
+    /// A pen or a finger is on the glass.
+    var isTouched: Bool { pencilsDown > 0 || !fingers.isEmpty }
     /// The last finger touch that lifted tap-like (moved less than `tapAllowance`).
     private(set) var lastTap: FingerTouch?
     /// The tap before `lastTap`.
@@ -134,7 +141,7 @@ struct PencilRecencyBook: Equatable {
 
     /// A touch `id` of `kind` lifted (or was cancelled) at `point` at `time`.
     @discardableResult
-    mutating func ended(id: Int, kind: Kind, at point: CGPoint, time: TimeInterval, cancelled: Bool) -> [Signal] {
+    mutating func ended(id: Int, kind: Kind, at point: CGPoint, time: TimeInterval, cancelled: Bool, told: TimeInterval? = nil) -> [Signal] {
         switch kind {
         case .pencil:
             pencilsDown = max(0, pencilsDown - 1)
@@ -143,6 +150,7 @@ struct PencilRecencyBook: Equatable {
         case .pointer:
             if var click, !cancelled {
                 click.ended = time
+                click.liftTold = told
                 lastClicks = lastClicks.suffix(1) + [click]
             }
             click = nil
@@ -160,6 +168,7 @@ struct PencilRecencyBook: Equatable {
             if goesOn { finger.followsALine = true }
             guard !cancelled, finger.moved < Self.tapAllowance else { return [] }
             finger.ended = time
+            finger.liftTold = told
             finger.pencilDownAtEnd = pencilsDown > 0
             finger.pencilUpBeforeEnd = lastPencilUp.flatMap { $0 <= time ? $0 : nil }
             previousTap = lastTap
@@ -198,7 +207,7 @@ struct PencilRecencyBook: Equatable {
     func touches(ofTaps taps: Int) -> [FingerTouch] {
         let seen = clicked ? lastClicks : [previousTap, lastTap].compactMap { $0 }
         guard let last = seen.last else { return [] }
-        if taps > 1 { return seen.filter { ($0.ended ?? $0.began) >= last.began - Self.pairWithin } }
+        if taps > 1 { return seen.filter { ($0.ended ?? $0.began) >= last.began - Self.toldAsOneWithin } }
         guard !clicked, let first = firstOfTwoTaps(within: LateStroke.within), !first.followsALine else { return [last] }
         return [first, last]
     }
@@ -438,7 +447,8 @@ final class PencilRecency {
         return touches.map { touch in
             // Of two taps the canvas tells one place: this one's own, or the other's.
             let places = touches.map { CGPoint(x: point.x + (touch.start.x - $0.start.x) / z, y: point.y + (touch.start.y - $0.start.y) / z) }
-            return TouchMark(began: clock(touch.began), told: clock(max(touch.told ?? touch.began, touch.began)), places: places, moved: touch.moved)
+            return TouchMark(began: clock(touch.began), told: clock(max(touch.told ?? touch.began, touch.began)), places: places, moved: touch.moved,
+                             lifted: touch.liftTold.map(clock))
         }
     }
 
@@ -533,7 +543,7 @@ final class PencilRecency {
             book.moved(id: id, to: point)
             signals = []
         case .ended(let id, let kind, let point, let time, let cancelled):
-            signals = book.ended(id: id, kind: kind, at: point, time: time, cancelled: cancelled)
+            signals = book.ended(id: id, kind: kind, at: point, time: time, cancelled: cancelled, told: uptime())
         }
         tellWaiting(change)
         onChange(change)

@@ -53,7 +53,7 @@ final class TouchMarkTests: XCTestCase {
         touch(one, 1, at: CGPoint(x: 80, y: 60), by: 7, from: 9)
         touch(one, 2, at: place, by: 3, from: 10, told: 0.2)
         one.uptime = { 10.5 }
-        XCTAssertEqual(one.marks(ofTapAt: on, zoom: 0.5), [TouchMark(began: 10_000, told: 10_200, places: [on], moved: 3)], "the last one, told late")
+        XCTAssertEqual(one.marks(ofTapAt: on, zoom: 0.5), [TouchMark(began: 10_000, told: 10_200, places: [on], moved: 3, lifted: 10_270)], "the last one, told late")
         let two = watch()
         touch(two, 1, at: place, from: 10)
         touch(two, 2, at: CGPoint(x: 54, y: 60), from: 10.5)
@@ -75,6 +75,33 @@ final class TouchMarkTests: XCTestCase {
         XCTAssertEqual(apart.marks(ofTapAt: on, zoom: 1, taps: 2).map(\.began), [11_500], "the one before is long over")
         touch(apart, 4, at: place, from: 12, kind: .pointer)
         XCTAssertEqual(apart.marks(ofTapAt: on, zoom: 1).map(\.began), [12_000], "a click draws a dot too")
+        // The app stood still for a second from the first tap on, or right after it: UIKit told two slow taps as one double tap all the same.
+        for (first, second) in [(1, 0.4), (0.01, 0.26)] {
+            let held = watch()
+            touch(held, 1, at: place, from: 10, told: first)
+            touch(held, 2, at: CGPoint(x: 53, y: 60), from: 10.84, told: second)
+            XCTAssertEqual(held.marks(ofTapAt: on, zoom: 1, taps: 2).map(\.began), [10_000, 10_840], "told \(first) s late")
+            XCTAssertEqual(held.marks(ofTapAt: on, zoom: 1).map(\.began), [10_840], "no pair: the last one alone")
+        }
+    }
+
+    /// The app stands still after the window's watch heard of the finger and before PencilKit does: a stroke's time is PencilKit's own, so it
+    /// may be any up to the lift, which the app is told of a few ms after it. What begins later than the two clocks may differ is not the tap's.
+    func testAStrokeThatPencilKitTookInLateIsStillTheTouchs() throws {
+        let on = CGPoint(x: 500, y: 600)
+        for (stands, kind) in [(0.3, .finger), (1, .finger), (2, .finger), (3, .finger), (1, .pointer)] as [(TimeInterval, PencilRecencyBook.Kind)] {
+            let watch = watch(), what = "\(kind), \(stands) s", late = Int(stands * 1_000)
+            watch.uptime = { 10.016 }
+            watch.receive(.began(id: 1, kind: kind, at: CGPoint(x: 50, y: 60), time: 10))
+            watch.uptime = { 10.036 + stands }
+            watch.receive(.ended(id: 1, kind: kind, at: CGPoint(x: 50, y: 60), time: 10.07, cancelled: false))
+            watch.uptime = { 10.4 + stands }
+            let mark = try XCTUnwrap(watch.marks(ofTapAt: on, zoom: 1).first, what)
+            for (t, far) in [(10_016, 0), (10_027, 0), (10_027 + late, 0), (10_066 + late, 0), (10_067 + late, nil), (10_200 + late, nil)] as [(Int, CGFloat?)] {
+                XCTAssertEqual(mark.distance(t: t, from: on, zoom: 1), far, "\(what): \(t)")
+            }
+            XCTAssertNil(mark.distance(t: 10_027 + late, from: CGPoint(x: 503, y: 600), zoom: 1), what)
+        }
     }
 
     // MARK: The paper
@@ -163,16 +190,17 @@ final class TouchMarkTests: XCTestCase {
         }
 
         /// The finger comes down at `at` (lu of the page), goes `by` (pt) and lifts 0.07 s later; `inkAfter`: its stroke comes so long after the lift
-        /// (nil: `stroke` brings it).
+        /// (nil: `stroke` brings it). `stands`: the app stands still so long (s) between the watch's word of the finger and PencilKit's.
         @discardableResult
-        func draw(at: CGPoint, by: CGVector = .zero, inkComes: Bool = true) -> InkStroke {
+        func draw(at: CGPoint, by: CGVector = .zero, inkComes: Bool = true, stands: TimeInterval = 0) -> InkStroke {
             touches += 1
             let window = CGPoint(x: 200 + (at.x - 400) * zoom, y: 300 + (at.y - 400) * zoom), to = CGPoint(x: window.x + by.dx, y: window.y + by.dy)
-            let t = Int(InkPage.itemClock(rig.clock.now)) + 2
+            let t = Int(InkPage.itemClock(rig.clock.now)) + Int(stands * 1_000) + 2
             rig.controller.penDown()
-            watch.receive(.began(id: touches, kind: .finger, at: window, time: watch.uptime()))
-            rig.clock.advance(0.07)
-            watch.receive(.ended(id: touches, kind: .finger, at: to, time: watch.uptime(), cancelled: false))
+            let down = watch.uptime()
+            watch.receive(.began(id: touches, kind: .finger, at: window, time: down))
+            rig.clock.advance(max(0.07, stands + 0.01))
+            watch.receive(.ended(id: touches, kind: .finger, at: to, time: down + 0.07, cancelled: false))
             let cell = page.cells.first { $0.value.contains(at) } ?? page.cells.first!
             let stroke = InkStroke(cell: cell.key, tool: .pen, color: "#111111", t: t, dev: "rig", points: [CGVector.zero, by].enumerated().map { i, far in
                 InkPoint(x: at.x - cell.value.minX + far.dx / zoom, y: at.y - cell.value.minY + far.dy / zoom, dtMs: i * 60, sizeW: 2, sizeH: 2, opacity: 1, force: 1, azimuth: 0, altitude: 1)
@@ -232,6 +260,76 @@ final class TouchMarkTests: XCTestCase {
         }
     }
 
+    /// However long the app stands still, and wherever between the touch and the telling of its stroke, the press's dot does not stay on the paper, and
+    /// the letter beside it does.
+    func testTheDotOfABusyDeviceGoes() {
+        let plan = SpanPlan(kind: .day, weekStart: .monday, deviceClass: .iPad11, orientation: .portrait)
+        let window = SpanLayout(pages: (13...15).map { ItemHitTests.dayLayout($0) }, plan: plan, firstIndex: plan.index(containing: DayKey(year: 2028, month: 2, day: 14)) - 1)
+        var places = Self.layouts().map { (name: $0.name, layout: $0.layout, page: $0.layout, corner: CGFloat(0)) }
+        places.append(("a window's last page", window, window.pages[2], window.origin(ofSlot: 2)))
+        let at = CGPoint(x: 400, y: 400)
+        for (name, layout, page, corner) in places {
+            for stands in [0, 0.3, 1, 2, 3] as [TimeInterval] {
+                for late in [nil, 0.3, 1, 2, 3, 20] as [TimeInterval?] {
+                    let hand = Hand(layout, on: page, corner: corner, zoom: 0.5), what = "\(name), stands still \(stands) s, ink \(late ?? 0) s late"
+                    let written = hand.letter("い", at: CGPoint(x: at.x - 14, y: at.y), size: 14)
+                    hand.wait(1)
+                    let press = hand.draw(at: at, inkComes: late == nil, stands: stands)
+                    hand.wait(0.36)
+                    let point = CGPoint(x: at.x + corner, y: at.y)
+                    hand.rig.controller.takeTapsDot(at: point, zoom: 0.5, since: 0.6 + stands, touches: 1, marks: hand.watch.marks(ofTapAt: point, zoom: 0.5))
+                    if let late {
+                        hand.wait(late)
+                        hand.bring(press)
+                        hand.wait(1.2)
+                    }
+                    XCTAssertEqual(hand.left, Set(written), what)
+                    XCTAssertEqual(hand.rig.clock.waiting, 0, what)
+                    XCTAssertEqual(hand.rig.effects.filter { if case .removeStrokes = $0 { return true } else { return false } }, [], what)
+                }
+            }
+        }
+    }
+
+    /// The ink of the stroke before comes after the finger is down again: what came is not the press's, whose own dot goes when it comes.
+    func testTheStrokeBeforeIsToldAfterTheTouch() {
+        let hand = Hand(Self.layouts()[1].layout, zoom: 0.5), at = CGPoint(x: 400, y: 400)
+        let line = hand.draw(at: CGPoint(x: 300, y: 400), by: CGVector(dx: 2, dy: 30), inkComes: false)
+        hand.wait(1)
+        let press = hand.draw(at: at, inkComes: false)
+        hand.bring(line)
+        hand.wait(0.36)
+        hand.rig.controller.takeTapsDot(at: at, zoom: 0.5, since: 0.6, touches: 1, marks: hand.watch.marks(ofTapAt: at, zoom: 0.5))
+        hand.wait(0.2)
+        hand.bring(press)
+        hand.wait(1.2)
+        XCTAssertEqual(hand.left, [line.id])
+        XCTAssertEqual(hand.rig.clock.waiting, 0)
+    }
+
+    /// A press that left no ink at all: what the person writes in its place later stays, and after another page has opened nothing goes any more.
+    func testAPressWithoutInkTakesNothingLater() {
+        let layout = Self.layouts()[0].layout, at = CGPoint(x: 400, y: 400)
+        for turned in [false, true] {
+            let hand = Hand(layout, zoom: 0.5), press = hand.draw(at: at, inkComes: false)
+            hand.wait(0.36)
+            hand.rig.controller.takeTapsDot(at: at, zoom: 0.5, since: 0.6, touches: 1, marks: hand.watch.marks(ofTapAt: at, zoom: 0.5))
+            hand.wait(2)
+            var written: Set<String> = []
+            if turned {
+                hand.rig.controller.pageWillOpen(dropsUndo: true)
+                hand.bring(press)
+                written.insert(press.id)
+            }
+            for _ in 0..<3 {
+                written.insert(hand.draw(at: at).id)
+                hand.wait(0.8)
+            }
+            XCTAssertEqual(hand.left, written, "\(turned)")
+            XCTAssertEqual(hand.rig.clock.waiting, 0, "\(turned)")
+        }
+    }
+
     /// Without the touch nothing goes at all, and a mark that went as far as a short stroke goes as one step of ↶.
     func testAMarkOfAShortStrokesLengthCanComeBack() {
         let layout = Self.layouts()[0].layout, at = CGPoint(x: 400, y: 400)
@@ -258,6 +356,32 @@ final class TouchMarkTests: XCTestCase {
         let read = hand.rig.controller.withoutTapsDot(Array(hand.rig.pages.values), at: at, zoom: 0.5, since: 1, touches: 1, marks: hand.watch.marks(ofTapAt: at, zoom: 0.5))
         XCTAssertEqual(read.map { page in Set(page.strokes.keys.filter(page.isLive)) }, [Set(written)])
         XCTAssertEqual(hand.left.count, 3)
+    }
+
+    /// A card reads the pages again and again while it shows, on a busy device for the first time long after the tap: the mark is never the day's
+    /// handwriting, and a dot written in its place later is. Who shows the card hears when it goes.
+    func testTheCardNeverReadsTheTapsOwnDot() {
+        let layout = Self.layouts()[0].layout, hand = Hand(layout, zoom: 0.5), at = CGPoint(x: 400, y: 400)
+        var gone: [[String]] = []
+        hand.rig.controller.onDotsGone = { gone.append($0) }
+        let written = hand.letter("：", at: at, size: 8)
+        hand.wait(0.8)
+        let press = hand.draw(at: at, stands: 1)
+        hand.wait(0.36)
+        let tap = TapsMarks(point: at, zoom: 0.5, marks: hand.watch.marks(ofTapAt: at, zoom: 0.5))
+        func read() -> [Set<String>] {
+            hand.rig.controller.withoutTapsDot(Array(hand.rig.pages.values), at: tap.point, zoom: tap.zoom, since: 0, touches: tap.marks.count, marks: tap.marks)
+                .map { page in Set(page.strokes.keys.filter(page.isLive)) }
+        }
+        for _ in 0..<4 {
+            XCTAssertEqual(read(), [Set(written)])
+            hand.wait(3)
+        }
+        hand.rig.controller.takeTapsDot(at: at, zoom: 0.5, since: 1, touches: 1, marks: tap.marks)
+        XCTAssertEqual(gone, [[press.id]])
+        let later = hand.draw(at: at)
+        XCTAssertEqual(read(), [Set(written + [later.id])])
+        XCTAssertEqual(hand.left, Set(written + [later.id]))
     }
 
     // MARK: A photo
@@ -332,6 +456,29 @@ final class TouchMarkTests: XCTestCase {
         XCTAssertEqual(hand.left, Set(written))
     }
 
+    /// A photo on a busy device: PencilKit took the finger in late, or tells of the dot long after the photo opened. It opens once, and the dot does
+    /// not stay on it.
+    func testThePhotosDotOfABusyDeviceGoes() throws {
+        let day = ItemHitTests.dayLayout(14)
+        let photo = PaperItem(id: ItemHitTests.id(1), kind: .photo, cell: "grid", rect: CGRect(x: 100, y: 200, width: 300, height: 250), t: 1_789_000_000_000,
+                              dev: "tests", day: day.day.description, img: String(repeating: "a", count: 64), iw: 400, ih: 300, ib: 1_000)
+        for (stands, late) in [(0, 3), (1, 0), (1, 3), (3, 0)] as [(TimeInterval, TimeInterval)] {
+            let hand = Hand(day, zoom: 1, pages: [PaperItemEdit.add(photo.jsonValue, id: photo.id, to: InkPage(pageId: day.pageId), now: photo.t)])
+            let rect = try XCTUnwrap(hand.rig.controller.placements().last).rect, at = CGPoint(x: rect.midX, y: rect.midY)
+            let press = hand.draw(at: at, inkComes: late == 0, stands: stands), what = "stands still \(stands) s, ink \(late) s late"
+            hand.wait(0.36)
+            hand.rig.controller.tapAfterInk(at: at, zoom: 1, wait: 0)
+            hand.wait(max(2, late))
+            XCTAssertNotNil(hand.rig.controller.presentation, what)
+            hand.rig.controller.dismissPresentation()
+            if late > 0 { hand.bring(press) }
+            hand.wait(1.2)
+            XCTAssertEqual(hand.left, [], what)
+            XCTAssertNil(hand.rig.controller.presentation, "\(what): once")
+            XCTAssertEqual(hand.rig.clock.waiting, 0, what)
+        }
+    }
+
     /// PencilKit tells of two taps on a photo after the second one: the marks of both go, not the last one's alone, and the photo opens once.
     func testThePhotosFirstTapIsNotForgotten() throws {
         let day = ItemHitTests.dayLayout(14)
@@ -373,6 +520,188 @@ final class TouchMarkTests: XCTestCase {
         hand.wait(1.2)
         XCTAssertEqual(hand.left, [])
         XCTAssertEqual(hand.rig.clock.waiting, 0)
+    }
+
+    /// Two taps, `apart` pt from each other, the second one while the app stood still: the time of one dot fits the other's mark too. Both dots go,
+    /// whichever the canvas told the place of and however PencilKit rounds, and a dot of before stays.
+    func testTwoTapsOfABusyDeviceTakeTheirOwnDots() {
+        typealias Times = (told: Int, lifted: Int, ink: Int)
+        let cases: [(String, Times, Times)] = [
+            ("PencilKit took the first in, then the app stood still", (10_005, 11_040, 10_002), (11_044, 11_050, 11_045)),
+            ("the app stood still at each of them", (10_005, 11_540, 11_531), (11_541, 13_051, 13_045)),
+            ("the app was told of both in one moment", (11_000, 11_004, 11_001), (11_005, 11_008, 11_006)),
+            ("nothing stood still", (10_005, 10_070, 10_004), (10_285, 10_350, 10_284))]
+        for (what, a, b) in cases {
+            for zoom in [0.5, 1, 2] as [CGFloat] {
+                for apart in [-7, -4, -1, 0, 1, 3, 5, 7] as [CGFloat] {
+                    for off in [(0, 0), (0.3, 0), (0, 0.3), (-0.3, 0.3)] as [(CGFloat, CGFloat)] {
+                        let first: CGFloat = 400, second = 400 + apart / zoom
+                        let strokes = [(id: "before", t: 9_000, from: CGPoint(x: first, y: 400)), (id: "first", t: a.ink, from: CGPoint(x: first + off.0 / zoom, y: 400)),
+                                       (id: "second", t: b.ink, from: CGPoint(x: second + off.1 / zoom, y: 400))]
+                        for point in [second, first] {
+                            func mark(_ began: Int, _ times: Times, _ places: [CGFloat]) -> TouchMark {
+                                TouchMark(began: began, told: times.told, places: places.map { CGPoint(x: $0, y: 400) }, lifted: times.lifted)
+                            }
+                            let marks = [mark(10_000, a, [point, point + first - second]), mark(10_280, b, [point + second - first, point])]
+                            let told = "\(what), \(apart) pt, zoom \(zoom), off \(off), told \(point)"
+                            XCTAssertEqual(Set(TouchMark.strokes(of: marks, in: strokes, zoom: zoom)), ["first", "second"], told)
+                            XCTAssertEqual(TouchMark.strokes(of: marks, in: Array(strokes.prefix(2)), zoom: zoom), ["first"], "\(told): the second one's is late")
+                        }
+                    }
+                }
+            }
+        }
+        // The line begun right after them and told in the same moment stays, also when it begins as far beyond the second tap as that one lies from the
+        // first: the canvas told the place of one and the same tap to both marks.
+        for (second, line) in [(4, 8), (-5, -10)] as [(CGFloat, CGFloat)] {
+            for point in [0, second] {
+                let marks = [TouchMark(began: 10_000, told: 11_000, places: [point, point - second].map { CGPoint(x: 400 + $0, y: 400) }, lifted: 11_004),
+                             TouchMark(began: 10_280, told: 11_005, places: [point + second, point].map { CGPoint(x: 400 + $0, y: 400) }, lifted: 11_008)]
+                let strokes = [(id: "first", t: 11_001, from: CGPoint(x: 400, y: 400)), (id: "second", t: 11_006, from: CGPoint(x: 400 + second, y: 400.5)),
+                               (id: "line", t: 11_010, from: CGPoint(x: 400 + line, y: 400.2))]
+                XCTAssertEqual(Set(TouchMark.strokes(of: marks, in: strokes, zoom: 1)), ["first", "second"], "\(second) pt, told \(point)")
+            }
+        }
+        XCTAssertEqual(TouchMark.strokes(of: [], in: [(id: "a", t: 1, from: .zero)], zoom: 1), [])
+    }
+
+    /// The dot went from the page and PencilKit tells of the next stroke before the screen has drawn again (a busy device): what the one page's canvas
+    /// writes still has the dot. It stays away, the stroke stays, and so does a stroke that came from another device in that moment.
+    func testTheDotStaysAwayUnderAStrokeToldAtOnce() throws {
+        let bed = try SessionTestBed("TouchMarkTests"), sleeper = bed.sessionSleeper, now = Int(InkPage.itemClock(bed.now)), day = "d-2026-11-16"
+        defer { bed.tearDown() }
+        for fromElsewhere in [false, true] {
+            let session = OnePageSession(sync: bed.engine, page: bed.page(day, ["line", "dot"]), sleep: { await sleeper.sleep($0) }, clock: { bed.now })
+            func write(_ page: InkPage) -> Bool { session.canvasWrote(page, madeFor: session.canvasIdentity(base: "b"), base: "b") }
+            var canvas = session.canvasPage
+            XCTAssertNotNil(session.applyLocalItemEdit(pageId: day) { page in
+                var out = page
+                out.remove(ids: ["dot"], at: now)
+                return out
+            })
+            if fromElsewhere {
+                var theirs = session.page
+                theirs.add(bed.stroke("theirs", x: 600))
+                theirs.updatedAt += 1
+                XCTAssertTrue(session.applyRemote(theirs))
+            }
+            canvas.add(bed.stroke("next", x: 700))
+            XCTAssertTrue(write(canvas))
+            let all = Set(["line", "next"] + (fromElsewhere ? ["theirs"] : []))
+            XCTAssertEqual(Set(session.page.liveStrokeIds), all)
+            XCTAssertEqual(Set(session.canvasPage.liveStrokeIds), all, "the canvas is given it")
+            // The canvas has it now: what it erases and writes is taken as before.
+            canvas = session.canvasPage
+            canvas.remove(ids: ["next"], at: now + 5)
+            canvas.add(bed.stroke("last", x: 800))
+            XCTAssertTrue(write(canvas))
+            XCTAssertEqual(Set(session.page.liveStrokeIds), all.subtracting(["next"]).union(["last"]))
+        }
+    }
+
+    /// The same with the real canvas, and the screen drawn again only after that stroke: what went is off the canvas too, what came is on it, the
+    /// next stroke builds nothing, and the ink's ↶ takes the strokes of the hand alone.
+    func testTheCanvasFollowsInkThatChangedJustBeforeAStroke() async throws {
+        let bed = try SessionTestBed("TouchMarkTests"), sleeper = bed.sessionSleeper, now = Int(InkPage.itemClock(bed.now)), (_, layout, paper) = Self.layouts()[1]
+        defer { bed.tearDown() }
+        for came in [false, true] {
+            let session = OnePageSession(sync: bed.engine, page: bed.page(layout.pageId, ["line", "dot"]), sleep: { await sleeper.sleep($0) }, clock: { bed.now })
+            let identity = session.canvasIdentity(base: "b"), what = came ? "a stroke came" : "the dot went"
+            var undone = 0, second = 0
+            func view() -> InkCanvasView {
+                InkCanvasView(layout: layout, paper: paper, tool: .ink(InkPresets.defaultPen), allowFinger: true,
+                              page: Binding(get: { session.canvasPage }, set: { _ = session.canvasWrote($0, madeFor: identity, base: "b") }), initialScrollY: 0,
+                              onTap: { _, _ in }, onInkBoundsChanged: {}, undoTrigger: undone, redoTrigger: 0, sleep: { await sleeper.sleep($0) }, clock: { bed.now })
+            }
+            let container = InkCanvasContainerView(paperView: PaperView(content: paper)), coordinator = InkCanvasView.Coordinator(parent: view())
+            let canvas = container.canvasView
+            func turns() async { for _ in 0..<24 { await Task.yield() } }
+            func draw() async {
+                coordinator.update(from: view())
+                await turns()
+            }
+            func write() async {
+                coordinator.canvasViewDidBeginUsingTool(canvas)
+                second += 1
+                let points = (0..<5).map { i in
+                    PKStrokePoint(location: CGPoint(x: 300 + CGFloat(i) * 5, y: 1_200 + CGFloat(second) * 40), timeOffset: TimeInterval(i) * 0.01, size: CGSize(width: 3.5, height: 3.5),
+                                  opacity: 1, force: 0.5, azimuth: 0, altitude: .pi / 2)
+                }
+                let path = PKStrokePath(controlPoints: points, creationDate: Date(timeIntervalSince1970: 1_790_000_100 + TimeInterval(second)))
+                canvas.drawing = PKDrawing(strokes: canvas.drawing.strokes + [PKStroke(ink: PKInk(.pen, color: .black), path: path)])
+                coordinator.canvasViewDrawingDidChange(canvas)
+                coordinator.canvasViewDidEndUsingTool(canvas)
+                coordinator.endSettleWaitForTesting()
+                await turns()
+            }
+            coordinator.attach(container)
+            container.frame = CGRect(x: 0, y: 0, width: 834, height: 955)
+            container.layoutSubviews()
+            await turns()
+            XCTAssertEqual(canvas.drawing.strokes.count, 2, what)
+
+            if came {
+                var theirs = session.page
+                theirs.add(bed.stroke("theirs", x: 600))
+                theirs.updatedAt += 1
+                XCTAssertTrue(session.applyRemote(theirs))
+            } else {
+                XCTAssertNotNil(session.applyLocalItemEdit(pageId: layout.pageId) { page in
+                    var out = page
+                    out.remove(ids: ["dot"], at: now)
+                    return out
+                })
+            }
+            let others = Set(came ? ["line", "dot", "theirs"] : ["line"])
+            func look(_ mine: Int, _ step: String) {
+                XCTAssertEqual(session.page.liveStrokeIds.count, others.count + mine, "\(what), \(step)")
+                XCTAssertTrue(others.isSubset(of: session.page.liveStrokeIds), "\(what), \(step)")
+            }
+            await write()
+            look(1, "told before the screen drew")
+            await draw()
+            look(1, "drawn")
+            XCTAssertEqual(canvas.drawing.strokes.count, others.count + 1, what)
+            let built = coordinator.setDrawingCount
+            await write()
+            await draw()
+            XCTAssertEqual(coordinator.setDrawingCount, built, "\(what): the next one builds nothing")
+            for left in [1, 0] {
+                undone += 1
+                await draw()
+                look(left, "↶")
+                XCTAssertEqual(canvas.drawing.strokes.count, others.count + left, what)
+            }
+            coordinator.detach()
+        }
+    }
+
+    /// Two events tapped one after the other, both dots late, another device's stroke in between: each goes when it comes, the line written after them stays.
+    func testTwoTapsWhoseDotsAreBothLate() {
+        let at = CGPoint(x: 400, y: 400), other = CGPoint(x: 400, y: 480)
+        for (name, layout, _) in Self.layouts() {
+            for meanwhile in [0.5, 1.5] as [TimeInterval] {
+                let hand = Hand(layout, zoom: 0.5), what = "\(name), \(meanwhile) s between"
+                var late: [InkStroke] = []
+                for place in [at, other] {
+                    late.append(hand.draw(at: place, inkComes: false))
+                    hand.wait(0.36)
+                    hand.rig.controller.takeTapsDot(at: place, zoom: 0.5, since: 1, touches: 1, marks: hand.watch.marks(ofTapAt: place, zoom: 0.5))
+                    var theirs = late[0]
+                    theirs.id = "theirs" + place.debugDescription
+                    theirs.dev = "other"
+                    theirs.t += 700
+                    hand.rig.pages[layout.pageId]?.strokes[theirs.id] = theirs
+                    hand.wait(meanwhile)
+                }
+                late.append(hand.draw(at: at, by: CGVector(dx: 12, dy: 2), inkComes: false))
+                late.forEach(hand.bring)
+                hand.wait(1)
+                XCTAssertEqual(hand.left.filter { !$0.hasPrefix("theirs") }, [late[2].id], what)
+                XCTAssertEqual(hand.left.count, 3, what)
+                XCTAssertEqual(hand.rig.clock.waiting, 0, what)
+            }
+        }
     }
 
     // MARK: The ink on its way
@@ -444,10 +773,12 @@ final class TouchMarkTests: XCTestCase {
     func testTheScreenWiresIt() throws {
         let code = try screenCode()
         for (line, times) in [("case .moreChips(let day), .date(let day): showDay(day, tappedAt: point, zoom: zoom)", 2),
-                              ("showDay(day, tappedAt: point, zoom: viewport.zoom, taps: 2)", 2),
+                              ("let day = layout.dayAt(point: point) else { return } showDay(day, tappedAt: point, zoom: viewport.zoom, taps: 2)", 1),
+                              ("let day = paths.span?.layout.dayAt(point: point) else { return } showDay(day, tappedAt: point, zoom: shownViewport(width: paperArea.width).zoom, taps: 2)", 1),
                               ("itemDrag.takeTapsDot(at: point, zoom: zoom, since: PaperItemDragController.inkTapWindow, touches: taps, marks: marks) show(kind: .day, focus: day)", 1),
                               ("if taps == 1, tapWaitsForAStroke { pencilRecency.whenNoStrokeFollows(open) } else { open() }", 1),
                               ("itemDrag.tapsMarks = { [pencilRecency] in pencilRecency.marks(ofTapAt: $0, zoom: $1) }", 1),
+                              ("itemDrag.onDotsGone = { [reliefLive] in reliefLive.strokesGone.send($0) }", 1),
                               ("itemDrag.tapFollowsALine = { [pencilRecency] in pencilRecency.snapshot().followsALine }", 1),
                               ("itemDrag.whenNoStrokeFollows = { tapWaitsForAStroke ? pencilRecency.whenNoStrokeFollows($0) : $0() }", 1),
                               ("case .removeStrokes(let ids): send(.removeStrokes(ids))", 2),

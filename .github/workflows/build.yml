@@ -400,6 +400,12 @@ jobs:
           set -euo pipefail
           shasum -a 256 -c tools/span/TESTS_1_7.sha256
 
+      # N412
+      - name: 1.8 tests frozen (1.9)
+        run: |
+          set -euo pipefail
+          shasum -a 256 -c tools/span/TESTS_1_8.sha256
+
       # N35
       - name: 1.3's fixtures unchanged (FIXTURES_1_3)
         run: |
@@ -1577,7 +1583,8 @@ jobs:
     runs-on: xcode-27
     # N216
     # N410
-    timeout-minutes: 135
+    # N411
+    timeout-minutes: 185
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -1828,7 +1835,7 @@ jobs:
       # N187
       - name: UI tests on an iPhone (the year page's tap, 1.0.1)
         # N216
-        timeout-minutes: 120
+        timeout-minutes: 170
         run: |
           set -euo pipefail
           UDID="${{ steps.uibuild.outputs.udid }}"
@@ -1841,18 +1848,7 @@ jobs:
           bash tools/ci/sim-quiet.sh "$UDID" iphone || true    # N204
           sleep 60
           mkdir -p shots/ui-tests
-          rm -rf build/ui-tests.xcresult
-          xcodebuild \
-            -project TegakiCalendar.xcodeproj \
-            -scheme TegakiCalendar \
-            -configuration Debug \
-            -destination "platform=iOS Simulator,id=$UDID" \
-            -derivedDataPath build/UITestData \
-            -resultBundlePath build/ui-tests.xcresult \
-            -only-testing:TegakiCalendarUITests \
-            -retry-tests-on-failure \
-            -test-iterations 2 \
-            test-without-building 2>&1 | tee shots/ui-tests/ui-tests.log
+          bash tools/ci/ui-tests.sh "$UDID" $((170 * 60 - SECONDS))
           # N249
           # N317
           grep -E 'year-tap UI:|eraser-memo UI:|header-paper UI:|zoom-reset UI:|header room:|palette UI:|l10n UI:|week-start UI:|span UI:|span-my UI:|memo-paper UI:|color-panel UI:|fixed-rows UI:|sync tap UI:|event-drag UI:|repeat-sheet UI:|date-rows UI:|items UI:|wide-erase UI:|relief UI:|Test Case .*(passed|failed|skipped)' shots/ui-tests/ui-tests.log || true

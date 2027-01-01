@@ -13,6 +13,8 @@ import SwiftUI
 // 1.4.3 (docs/R1_4_3_CONTRACT.md §7.3, §13.1, 0g-33): every kind of `SpanKinds.joined` has its card — the month's since
 // 1.4.3, whose words say the memo band below crosses the boundary (a month's grid does not run on from one table to the
 // next), and the year's (D1y), whose words say the boundary is crossed as the week's and the day's (its rows run on).
+// 1.9: every card says that one can write on across the boundary, so it comes only while writing is possible (`SpanGuideModel.canWrite`):
+// read only, it is neither shown nor recorded, and it comes at the first calm moment after writing is possible again.
 
 /// The first-time guide's rules and words (pure functions, fixed in SettingsPageSectionTests).
 enum SpanGuide {
@@ -83,6 +85,11 @@ final class SpanGuideModel: ObservableObject {
     /// The card on screen; nil when none is.
     @Published private(set) var card: Card?
 
+    /// 1.9: writing is possible (not read only). While it is not, no card comes, and one that is up goes unseen (`dismiss`).
+    var canWrite = true {
+        didSet { if !canWrite, card?.timed == true { dismiss() } }
+    }
+
     private let screenshot: Bool
     private let testHost: Bool
     private let sleep: @MainActor (TimeInterval) async -> Void
@@ -112,7 +119,8 @@ final class SpanGuideModel: ObservableObject {
     /// A card of `kind` already up stays with its own seconds (it is not shown again over itself).
     @discardableResult
     func showIfDue(_ kind: PageKind, joined: Bool, allowFinger: Bool) -> Bool {
-        guard SpanGuide.isDue(kind: kind, setting: AppSettings.pageSpan, joined: joined,
+        guard canWrite,
+              SpanGuide.isDue(kind: kind, setting: AppSettings.pageSpan, joined: joined,
                               shown: AppSettings.spanGuideShown(kind), screenshot: screenshot, testHost: testHost),
               let text = SpanGuide.text(kind: kind, allowFinger: allowFinger) else { return false }
         if let up = card, up.kind == kind, up.timed { return false }

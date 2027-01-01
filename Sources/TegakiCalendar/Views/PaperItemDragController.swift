@@ -214,6 +214,8 @@ final class PaperItemDragController: ObservableObject {
     /// 1.9: runs its work when no stroke follows the tap told now (`PencilRecency.whenNoStrokeFollows`).
     var whenNoStrokeFollows: (@escaping () -> Void) -> Void = { $0() }
     var onEffect: (PaperItemEffect) -> Void = { _ in }
+    /// 1.9: a tap's own dots (the ids) have gone from the page.
+    var onDotsGone: ([String]) -> Void = { _ in }
     /// 1.9: the person did something else on the screen, or another page or no page shows (`leaveForScreen`, `pageWillOpen`, the background): a
     /// new event's sheet that waits for the next stroke does not come either.
     var onLeave: () -> Void = {}
@@ -355,6 +357,9 @@ final class PaperItemDragController: ObservableObject {
         /// 1.9: one of them went as far as a short stroke does: what it left goes with a step of ↶.
         var leavesStep: Bool { marks?.contains { $0.moved >= WrittenPair.movement } ?? false }
     }
+
+    /// 1.9: taps whose ink PencilKit has not told of though nobody waits for it any more: it goes when it comes, however late (`noteOwnInk`).
+    private var lateTaps: [InkTap] = []
 
     /// The one undo frame (§3.1 row 15): the page and how to bring it back.
     private struct UndoFrame {
@@ -842,15 +847,31 @@ final class PaperItemDragController: ObservableObject {
             // A dot, then a stroke that is still being written: the person goes on writing.
             if !near.isEmpty { return }
         }
+        defer { if !gone.isEmpty { onDotsGone(gone) } }
         if tap.leavesStep, !gone.isEmpty { return onEffect(.removeStrokes(gone)) }
         // 1.9: the second of two taps is known too: its dot may still come.
-        if onItsWay, !tap.opens, waits > 0, let marks = tap.marks, gone.count < marks.count { waitForInk(tap, after: Self.inkTapWait, waits: waits - 1) }
+        if onItsWay, !tap.opens, waits > 0, let marks = tap.marks, gone.count < marks.count {
+            waitForInk(tap, after: Self.inkTapWait, waits: waits - 1)
+        } else {
+            keepLate(tap, found: near.count)
+        }
         // The dots were the only ink after the item's own write: its ↶ stays (§3.1 row 15).
         if let frame = undoFrame, frame.inkCount + gone.count == inkCount { inkCount = frame.inkCount }
         // Dropped for another item's tap: that touch's ink may still be on its way.
         inkAtPenDown = onItsWay && !tap.opens ? inkCount : nil
         if let found, tap.opens, presentation == nil, active == nil { open(found) }
         refreshMirror()
+    }
+
+    /// 1.9: not all that the touches of `tap` drew has come: the rest goes when it does. Nothing waits once PencilKit told of a later stroke, for
+    /// it tells of them in order, nor when the page has gone.
+    private func keepLate(_ tap: InkTap, found: Int) {
+        guard let marks = tap.marks, found < marks.count, pageFrame(tap.pageId) != nil, let page = page(tap.pageId) else { return }
+        let dev = deviceId(), last = marks.map { max($0.told, $0.lifted ?? $0.told) + TouchMark.late }.max() ?? 0
+        guard !page.strokes.values.contains(where: { $0.dev == dev && $0.t > last }) else { return }
+        var tap = tap
+        tap.opens = false
+        lateTaps.append(tap)
     }
 
     /// This device's ink on the tap's page: the ids of the dots the tap (or the taps that wait together) drew, the newest near
@@ -1493,6 +1514,14 @@ final class PaperItemDragController: ObservableObject {
     func noteOwnInk() {
         inkCount += 1
         refreshMirror()
+        guard !lateTaps.isEmpty else { return }
+        // A turn later: the canvas is telling of this very stroke.
+        _ = clock.schedule(after: 0) { [weak self] in
+            guard let self else { return }
+            let taps = self.lateTaps
+            self.lateTaps = []
+            for tap in taps { self.settle(tap, waits: 0) }
+        }
     }
 
     /// May ↶ undo the item's last write? A frame younger than 10 minutes, no ink of the person's after it, not read only.
@@ -1686,6 +1715,7 @@ final class PaperItemDragController: ObservableObject {
     /// The screen opens a page (`show`): as `cancelForScreen`; the frame goes with the page when `dropsUndo`.
     func pageWillOpen(dropsUndo: Bool) {
         dropInkTap()
+        lateTaps = []
         cancelForScreen()
         onLeave()
         if dropsUndo { discardUndo() }

@@ -487,6 +487,9 @@ final class FlipCardController: ObservableObject {
     }
     /// 1.9: the writing finger's tap that opened the card, while its next stroke may come, and who is told how it ended (true: it was a tap).
     private var late: (stroke: LateStroke, settled: (Bool) -> Void)?
+    /// 1.9: the writing finger's tap that opened the card that shows (nil: something else did). What it drew on the paper is no handwriting to the
+    /// card, whether it has gone from the page or not (`PaperItemDragController.withoutTapsDot`).
+    var tap: TapsMarks?
     /// The time of the touch that asked last (`letsThrough`).
     private var lateAsked: TimeInterval?
     /// The days are counted again once the card rests (`daysChanged`).
@@ -578,8 +581,9 @@ final class FlipCardController: ObservableObject {
     }
 
     /// A tap candidate on `subject`'s slab (its finger lifted at `time`): the face is made now, in the double tap's wait.
-    func prepare(_ subject: ReliefCardSubject, liftedAt time: TimeInterval) {
+    func prepare(_ subject: ReliefCardSubject, liftedAt time: TimeInterval, tap: TapsMarks? = nil) {
         guard !state.isShown else { return }
+        self.tap = tap
         if prebuild.candidate(subject, liftedAt: time) {
             let made = makeFace(subject)
             builtFace = (subject, made)
@@ -679,9 +683,9 @@ final class FlipCardController: ObservableObject {
     }
 
     /// Opens a card (false while one is shown: one at a time). `late`: the writing finger's tap that opens it; `settled` hears whether it was a
-    /// tap (true: what it drew goes) or the first stroke of a letter (false: the card has gone again, 1.9).
+    /// tap (true: what it drew goes) or the first stroke of a letter (false: the card has gone again, 1.9). `tap`: what that one drew.
     @discardableResult
-    func open(_ opening: ReliefCardOpening, late: LateStroke? = nil, settled: @escaping (Bool) -> Void = { _ in }) -> Bool {
+    func open(_ opening: ReliefCardOpening, tap: TapsMarks? = nil, late: LateStroke? = nil, settled: @escaping (Bool) -> Void = { _ in }) -> Bool {
         var opening = opening
         if let sunk = sink.take(opening.subject) {
             // A bar's card comes from the middle: the sunk bar fades as it comes.
@@ -695,6 +699,7 @@ final class FlipCardController: ObservableObject {
             if late != nil { settled(true) }
             return false
         }
+        self.tap = tap
         if let late { waitForAStroke(late, settled: settled) }
         self.opening = opening.from.map { ReliefSlabPlace(rect: $0, corner: opening.corner) }
         near = opening.from.map { CGPoint(x: $0.midX, y: $0.midY) }

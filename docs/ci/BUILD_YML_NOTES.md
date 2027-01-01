@@ -4716,3 +4716,49 @@ The YAML comments of `.github/workflows/build.yml` (history, reasons, numbers), 
     # near it. So the step 105 -> 120 and the job 120 -> 135 (the same 15 over the step; the job takes 5 min besides).
     # l10n-shots keeps its 215: 1.9 adds no photo step (120 min in V, 130 at the most).
 ```
+
+## N411 · job ui-tests · above its `timeout-minutes` (and for that of "UI tests on an iPhone (the year page's tap, 1.0.1)") · new in 1.9, after the trial
+
+```text
+      # 1.9's trial (run 53055442847, 2027-01-01): this job's limits counted again, and a second try that cannot get
+      # lost.
+      # Time: the step took 104.5 of its 120 min on one machine and 57.6 on the next, the same code (the tests 92.3
+      # and 53.0 min; the boot, the quieting and the banner 9.5 and 3.7). 1.8's runs: 77.3. A machine 15 % slower than
+      # the slower one would have been cut, and a cut counts. So the step 120 -> 170 (1.6 times the slowest so far)
+      # and the job 135 -> 185 (the same 15 over the step). The full run gets no longer: with five macOS machines at
+      # once its last job ends after about 200 min, and this one starts in the first minute. Not taken: a job of its
+      # own for some classes (a build and a boot more, 6 to 13 min of a machine, and by the same reckoning the run
+      # ends no earlier); StartHourUITests on the iPad alone (12.6 min at the most, and the phone's screen would be
+      # tested nowhere); quicker tests (the slow ones of StartHourUITests do not wait, they work, and every look at
+      # the screen took about twice as long on the slower machine).
+      # Second try: the trial's one failure (EventCalendarUITests, an assertion) got no "Iteration 2 of 2". Its class
+      # overrides tearDown as `async` and the test has continueAfterFailure = false. Then XCTest stops the test not by
+      # an exception but by the end of the runner's process (XCTestCore's own words: "Preparing to exit process to
+      # interrupt test", "overridesAsyncSetUpOrTearDown"; seen again with a bundle of four tests on a Mac: with a
+      # plain tearDown the next test runs, with an async one the process is gone). xcodebuild starts a new runner at
+      # the NEXT test, the try that is due never comes, and the job is red after one failure. In this job
+      # EventCalendarUITests is the only class of that form (frozen, TESTS_1_7); PaperMenuUITests and
+      # ItemsJoinedUITests have it too and run on the iPad, where nothing is retried. A new UI test class: a plain
+      # tearDown or addTeardownBlock.
+      # So the step calls tools/ci/ui-tests.sh: the same xcodebuild line as before, and when that ends red, each test
+      # that failed once and was not tried again, or whose runner went away while it ran, runs once more by name, in a
+      # run of its own (at most 480 s and 300 s a test, inside the step's time). Green only when each of them passes
+      # there. Red stay: a test that failed twice; a second try that failed, was skipped or left no result; no time
+      # for it; a run that cannot be believed (it did not get to its end, there is no result bundle or no list of
+      # failures, the list names one that the log does not have or names a test more often than it has error lines
+      # there, xcodebuild says "Testing failed:", or it ended with another status than 65). The list has a line for
+      # each error line, not for each failed try: HeaderAndPaperUITests failed once with two errors on 2026-12-09 and
+      # stands there twice. In the kept red logs of UI tests (35 runs of xcodebuild) no test stands there more often
+      # than that, but for one job's log that leaves the error lines out, and none says "Testing failed:". The log of
+      # the one more try goes behind the first in ui-tests.log, so N188's list names the test as passed only on the
+      # retry; its photos are in attachments-again. A crash is a warning of its own there, and its report is in the
+      # artifact. Tried with stand-ins for xcodebuild and xcresulttool, never yet with a real bundle.
+```
+
+## N412 · job build-and-test · next step "1.8 tests frozen (1.9)" · new in 1.9 S0
+
+```text
+      # 1.9 (docs/R1_9_CONTRACT.md §4): the test files that 1.8 added (git diff --name-status <1.7's verified commit>
+      # <1.8's> -- Tests TegakiKit/Tests TegakiKit/Sources/KitChecks, without the fixtures and KitChecks/main.swift) are the
+      # bytes of 1.8's tests; those that 1.9 changed, each with its reason in the contract's §4, are 1.9's. N304's form.
+```

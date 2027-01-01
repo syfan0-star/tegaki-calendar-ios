@@ -942,6 +942,36 @@ final class AllDayInkCanvasTests: XCTestCase {
         XCTAssertEqual(live("wa-2026-11-09"), 1, "two slow taps in one place drew two dots")
     }
 
+    /// 1.9: a double tap on the week's row takes the marks of its own two touches, the second one also when PencilKit tells of it after the tap, and
+    /// nothing else: a dot and a short stroke that the person wrote beside them just before stay (by size, place and time alone they went too).
+    func testADoubleTapTakesItsOwnTwoDots() {
+        start(settings(finger: true))
+        for late in [false, true] {
+            let recency = PencilRecency(), begun: TimeInterval = late ? 10 : 0, before = doubled.count, stay = max(0, live("wa-2026-11-09"))
+            var now = begun
+            recency.uptime = { now }
+            recency.nowMs = { BandBed.nowMs + Int((now * 1000).rounded()) }
+            coordinator.pencil = BandPencil(marks: { recency.marks(ofTapAt: $0, zoom: $1, taps: $2) })
+            time = 100 + begun
+            write(at: CGPoint(x: 392, y: 20), second: begun, count: 1)
+            write(at: CGPoint(x: 408, y: 22), second: begun + 0.15, count: 2)
+            let places = [CGPoint(x: 400, y: 20), CGPoint(x: 404, y: 21)]
+            for (i, place) in places.enumerated() {
+                let down = begun + 0.4 + 0.25 * Double(i), at = CGPoint(x: place.x * 0.6, y: place.y * 0.6)
+                now = down
+                recency.receive(.began(id: i, kind: .finger, at: at, time: down))
+                now = down + 0.07
+                recency.receive(.ended(id: i, kind: .finger, at: at, time: now, cancelled: false))
+                time = 100 + now
+                if i == 0 || !late { write(at: place, second: down + 0.002, count: 1) }
+            }
+            coordinator.fingerDoubleTapped(at: places[1])
+            if late { write(at: places[1], second: begun + 0.652, count: 1) }
+            XCTAssertEqual(doubled.count, before + 1, "\(late)")
+            XCTAssertEqual(live("wa-2026-11-09"), stay + 2, "what was written stays, the two dots go (told late: \(late))")
+        }
+    }
+
     /// 1.9: a finger that went as far as a short stroke wrote on the day's column: no sheet waits for it, and its ink stays. One that stood still opens
     /// the sheet, and where nothing waits (no pen in the finger) the way it went asks nothing, as before.
     func testAShortStrokeOnTheColumnOpensNoSheet() {

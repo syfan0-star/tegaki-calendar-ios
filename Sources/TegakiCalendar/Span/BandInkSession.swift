@@ -686,6 +686,8 @@ final class BandInkModel: ObservableObject {
     @Published private(set) var inkBottom: CGFloat?
     /// Someone writes on the paper, or did a moment ago (`WritingHold.isHeld`): the band's height waits (`paperRested`).
     var holds: () -> Bool = { false }
+    /// The screen holds an event (`InkCanvasView.holdForEvent`).
+    var holdsEvent: () -> Bool = { false }
     /// The selection changed (the lasso's box).
     var onSelection: ((CGRect?) -> Void)?
     /// The eraser took lines away and has left the band: how many (the toolbar's eraser goes back to the pen, as on the paper).

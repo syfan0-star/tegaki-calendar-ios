@@ -82,7 +82,12 @@ final class InkStaysTests: XCTestCase {
                       initialScrollY: 0, onTap: { _, _ in }, onInkBoundsChanged: {}, undoTrigger: undo, redoTrigger: 0)
     }
 
-    /// October with the strokes a and b, laid out and past the redraw of its first zoom.
+    override func tearDown() {
+        (InkStays.isBlind, InkStays.hasRead, InkStays.unread) = (false, false, 0)
+        super.tearDown()
+    }
+
+    /// October with the strokes a and b, laid out and past the redraw of its first zoom. The page's own lines are not looked for any more.
     private func october() async -> Rig {
         let month = month(10)
         var page = InkPage.empty(pageId: month.layout.pageId)
@@ -98,6 +103,7 @@ final class InkStaysTests: XCTestCase {
         container.layoutSubviews()
         await turns()
         XCTAssertNotNil(coordinator.lastFirstRedraw)
+        coordinator.inkStays.stop()
         return Rig(coordinator: coordinator, container: container, written: written)
     }
 
@@ -208,6 +214,32 @@ final class InkStaysTests: XCTestCase {
         await rig.coordinator.inkStays.done()
         XCTAssertEqual(looks.asked.count, 6)
         XCTAssertEqual(rig.coordinator.setDrawingCount, builds)
+        rig.coordinator.detach()
+    }
+
+    /// The same on a canvas some line was seen on: that one line cannot be seen, which says nothing of the canvas. The next ones are looked for and painted
+    /// again, both ways, also when a line comes between the two and the looks start anew.
+    func testANewLineThatCannotBeSeenSaysNothingOfACanvasThatWasRead() async {
+        let rig = await october(), stays = rig.coordinator.inkStays
+        InkStays.hasRead = true
+        let looks = Looks(stays, Array(repeating: [false], count: 6))
+        write(rig)
+        await stays.done()
+        XCTAssertEqual(looks.asked.count, 6)
+        XCTAssertEqual(stays.repainted, 2, "both forms")
+        XCTAssertFalse(InkStays.isBlind)
+        XCTAssertTrue(stays.fresh.isEmpty, "left alone")
+        let told = Told(rig.coordinator)
+        rig.canvas.delegate = told
+        looks.answers = Array(repeating: [false], count: 2) + Array(repeating: [false, false], count: 4)
+        looks.during[looks.waits.count + 2] = { self.write(rig, at: CGPoint(x: 600, y: 700)) }
+        write(rig, at: CGPoint(x: 500, y: 700))
+        await stays.done()
+        await stays.done()
+        XCTAssertEqual(told.strokes, [4, 3, 4, 5, 3, 5, 0, 5], "the next line, painted again; one more; both without them first, then from the empty drawing")
+        XCTAssertEqual(looks.asked.suffix(7), [1, 1, 2, 2, 2, 2, 2])
+        XCTAssertTrue(stays.fresh.isEmpty, "seen")
+        XCTAssertFalse(InkStays.isBlind)
         rig.coordinator.detach()
     }
 
@@ -485,6 +517,7 @@ final class InkStaysTests: XCTestCase {
         container.frame = CGRect(x: 0, y: 0, width: 834, height: 955)
         container.layoutSubviews()
         await turns()
+        coordinator.inkStays.stop()
         let looks = Looks(coordinator.inkStays, [[false], [false]]), canvas = container.canvasView
         coordinator.canvasViewDidBeginUsingTool(canvas)
         coordinator.canvasViewDidEndUsingTool(canvas)
@@ -530,10 +563,12 @@ final class InkStaysTests: XCTestCase {
         container.frame = CGRect(x: 0, y: 0, width: 834, height: 955)
         container.layoutSubviews()
         await turns()
+        coordinator.inkStays.stop()
         let canvas = container.canvasView
         canvas.contentOffset.x += (session.layout.origin(ofSlot: 1) - session.layout.origin(ofSlot: 0)) * canvas.zoomScale
         coordinator.scrollViewDidScroll(canvas)
         await turns()
+        coordinator.inkStays.stop()
         return (coordinator, container, session)
     }
 
@@ -544,15 +579,16 @@ final class InkStaysTests: XCTestCase {
         defer { bed.tearDown() }
         let (coordinator, container, session) = try await movedWindow(bed)
         let looks = Looks(coordinator.inkStays, [[false, true], [false], [true]]), canvas = container.canvasView
+        InkStays.hasRead = true
         _ = coordinator.shiftIfAtRest()
         XCTAssertEqual(coordinator.spanShiftCount, 1)
         let builds = coordinator.setDrawingCount, told = Told(coordinator)
         canvas.delegate = told
         await coordinator.inkStays.done()
-        XCTAssertEqual(looks.waits, [InkStays.opening, InkStays.again, InkStays.pause])
-        XCTAssertGreaterThanOrEqual(InkStays.opening, 3, "a busy machine needed 2 s")
+        XCTAssertEqual(looks.waits, [InkStays.opening, InkStays.calm, InkStays.opening])
+        XCTAssertGreaterThanOrEqual(InkStays.opening + InkStays.calm, 3, "a busy machine needed 2 s")
         XCTAssertEqual(looks.asked, [2, 1, 1], "the week in view, not the one that left it, and neither the dot nor the hair")
-        XCTAssertEqual(told.strokes, [4, 5], "the drawing without the line, then the whole one")
+        XCTAssertEqual(told.strokes, [0, 5], "the empty drawing, then the whole one")
         XCTAssertEqual(coordinator.setDrawingCount, builds + 1)
         XCTAssertFalse(canvas.drawing.strokes.map { coordinator.ledger.id(of: $0) }.contains(nil))
         XCTAssertTrue(coordinator.ledger.page.deleted.isEmpty)
@@ -565,11 +601,10 @@ final class InkStaysTests: XCTestCase {
         coordinator.detach()
     }
 
-    /// A canvas no line was ever seen on (an iOS whose picture cannot be read this way), and nothing written yet: both forms once, then no page is painted
+    /// A canvas no line was ever seen on (an iOS whose picture cannot be read this way), and nothing written yet: painted twice, then no page is painted
     /// again, however many are turned. One line seen tells the canvas can be read.
     func testACanvasNothingWasEverSeenOnIsLeftAloneWhileReading() async throws {
-        (InkStays.isBlind, InkStays.hasRead) = (false, false)
-        defer { (InkStays.isBlind, InkStays.hasRead) = (false, false) }
+        (InkStays.isBlind, InkStays.hasRead, InkStays.unread) = (false, false, 0)
         let bed = try SessionTestBed("InkStaysTests")
         defer { bed.tearDown() }
         let (coordinator, container, _) = try await movedWindow(bed)
@@ -579,13 +614,27 @@ final class InkStaysTests: XCTestCase {
         await stays.done()
         XCTAssertTrue(InkStays.isBlind)
         let repainted = stays.repainted, asked = looks.asked.count
-        XCTAssertGreaterThan(repainted, 0)
+        XCTAssertEqual(repainted, 4, "two lines, twice")
         stays.windowShown()
         await stays.done()
         XCTAssertEqual(stays.repainted, repainted, "the next page is left alone")
         XCTAssertEqual(looks.asked.count, asked)
         coordinator.detach()
         withExtendedLifetime(container) {}
+
+        // Also when nobody stays on a page long enough for the second time.
+        (InkStays.isBlind, InkStays.unread) = (false, 0)
+        for page in 1...3 {
+            let (coordinator, container, _) = try await movedWindow(bed)
+            let looks = Looks(coordinator.inkStays, Array(repeating: [false, false], count: 12))
+            looks.during[2] = { coordinator.inkStays.stop() }
+            _ = coordinator.shiftIfAtRest()
+            await coordinator.inkStays.done()
+            XCTAssertEqual(coordinator.inkStays.repainted, page < 3 ? 2 : 0, "page \(page)")
+            XCTAssertEqual(InkStays.isBlind, page == 3)
+            coordinator.detach()
+            withExtendedLifetime(container) {}
+        }
 
         InkStays.isBlind = false
         let other = try await movedWindow(bed)
@@ -603,16 +652,16 @@ final class InkStaysTests: XCTestCase {
     /// first, at its own time. Nothing is looked at while the app is away, nor after the detach.
     func testAnOldLineThatCannotBeSeenSaysNothingOfTheCanvas() async throws {
         InkStays.hasRead = true
-        defer { (InkStays.isBlind, InkStays.hasRead) = (false, false) }
         let bed = try SessionTestBed("InkStaysTests")
         defer { bed.tearDown() }
         let (coordinator, container, _) = try await movedWindow(bed)
         let stays = coordinator.inkStays, told = Told(coordinator)
-        let looks = Looks(stays, Array(repeating: [false, false], count: 6))
+        let looks = Looks(stays, Array(repeating: [false, false], count: 8))
         _ = coordinator.shiftIfAtRest()
         container.canvasView.delegate = told
         await stays.done()
-        XCTAssertEqual(told.strokes, [3, 5, 0, 5], "both forms")
+        XCTAssertEqual(told.strokes, [0, 5, 0, 5, 0, 5], "three times")
+        XCTAssertEqual(looks.waits, [2, 1, 2, 1, 4, 1, 6, 1], "a longer wait after each")
         XCTAssertFalse(InkStays.isBlind)
         XCTAssertTrue(stays.fresh.isEmpty)
 
@@ -638,6 +687,342 @@ final class InkStaysTests: XCTestCase {
         coordinator.detach()
         await stays.done()
         XCTAssertEqual(looks.asked.count, asked + 1, "the canvas is gone")
+    }
+
+    // MARK: Old lines (1.9, docs/R1_9_CONTRACT.md §3.12)
+
+    /// PencilKit still at it: as long as some of the missing lines come, and while the canvas moves, nothing is painted; then the empty drawing and the whole
+    /// one, and again after a longer wait when that was lost as well. A line that came back counts no more.
+    func testOldLinesArePaintedOnceNothingComesAnyMore() async throws {
+        InkStays.hasRead = true
+        let bed = try SessionTestBed("InkStaysTests")
+        defer { bed.tearDown() }
+        let (coordinator, container, _) = try await movedWindow(bed)
+        let stays = coordinator.inkStays, told = Told(coordinator)
+        let looks = Looks(stays, [[false, false], [true, false], [false], [false], [false], [true]])
+        _ = coordinator.shiftIfAtRest()
+        container.canvasView.delegate = told
+        // Each frame of a slide or a pinch says it: one look waits, for the rest.
+        for frame in 1...3 { looks.during[frame - 1] = { for _ in 0..<5 { stays.windowShown() } } }
+        await stays.done()
+        XCTAssertEqual(looks.waits, [2, 2, 2, 2, 1, 1, 2, 1, 4])
+        XCTAssertEqual(looks.asked, [2, 2, 1, 1, 1, 1])
+        XCTAssertEqual(told.strokes, [0, 5, 0, 5])
+        XCTAssertEqual(stays.repainted, 2)
+        XCTAssertTrue(stays.fresh.isEmpty)
+        XCTAssertTrue(coordinator.ledger.journal.isEmpty, "nothing new for the pages")
+        // Moved while a tile was still bare: the lines are looked for anew, and none is taken for a new one (`isBlind`).
+        looks.answers = Array(repeating: [false, false], count: 7)
+        stays.windowShown()
+        looks.during[looks.waits.count + 1] = { stays.windowShown() }
+        let asked = looks.asked.count
+        await stays.done()
+        await stays.done()
+        XCTAssertFalse(InkStays.isBlind)
+        XCTAssertEqual(looks.asked.count, asked + 8, "one, then two for each of three repaints, and the one that sees them")
+        XCTAssertEqual(stays.repainted, 8)
+        coordinator.detach()
+    }
+
+    /// Nothing old is looked at while a hand is on the glass, wherever: the pen may write on another canvas. A line just written is looked for all the same.
+    func testOldLinesWaitForTheHandToGo() async throws {
+        let bed = try SessionTestBed("InkStaysTests")
+        defer { bed.tearDown() }
+        let (coordinator, container, _) = try await movedWindow(bed)
+        let stays = coordinator.inkStays, looks = Looks(stays, [])
+        var touched = true
+        stays.isTouched = { _ in touched }
+        _ = coordinator.shiftIfAtRest()
+        looks.during[5] = { XCTAssertEqual(looks.asked, []); touched = false }
+        await stays.done()
+        XCTAssertFalse(touched, "it waited")
+        XCTAssertEqual(looks.asked, [2])
+        touched = true
+        stays.arrived(["w-2026-11-16|d"])
+        await stays.done()
+        XCTAssertEqual(looks.asked, [2, 1])
+        // A hand between the two looks: what the first missed may have come meanwhile, so it is looked for twice again.
+        touched = false
+        looks.answers = [[false, false], [false, false], [true, true]]
+        let waits = looks.waits.count, before = looks.asked.count
+        looks.during[waits + 1] = { touched = true }
+        looks.during[waits + 2] = { touched = false }
+        stays.windowShown()
+        await stays.done()
+        XCTAssertEqual(looks.asked.count, before + 3)
+        XCTAssertEqual(stays.repainted, 0, "they came")
+        coordinator.detach()
+        withExtendedLifetime(container) {}
+
+        var book = PencilRecencyBook()
+        XCTAssertFalse(book.isTouched)
+        for kind in [PencilRecencyBook.Kind.pencil, .finger] {
+            book.began(id: 1, kind: kind, at: .zero, time: 1)
+            XCTAssertTrue(book.isTouched)
+            book.ended(id: 1, kind: kind, at: .zero, time: 2, cancelled: false)
+            XCTAssertFalse(book.isTouched)
+        }
+    }
+
+    /// Two lines of each square of the view: a tile on the right or far down is found too, however many lines the first one has.
+    func testLinesAllOverTheViewAreLookedFor() async {
+        let month = month(10)
+        var page = InkPage.empty(pageId: month.layout.pageId), n = 0
+        func add(_ day: Int, _ count: Int) {
+            for i in 0..<count {
+                let points = (0..<3).map { InkPoint(x: 20 + CGFloat($0) * 20, y: 40 + CGFloat(i), dtMs: $0 * 10, sizeW: 3.5, sizeH: 3.5, opacity: 1, force: 0.5, azimuth: 0, altitude: 1.571) }
+                n += 1
+                page.add(InkStroke(id: "s\(n)", cell: .day(DayKey(year: 2026, month: 10, day: day)), tool: .pen, color: "#1f2937", t: 1_790_000_000_000 + n, dev: "ipad-1", points: points))
+            }
+        }
+        add(7, 80)
+        add(10, 1)
+        add(28, 3)
+        let written = PageWrites(page), coordinator = InkCanvasView.Coordinator(parent: view(month, written)), container = InkCanvasContainerView(paperView: PaperView(content: month.paper))
+        coordinator.attach(container)
+        container.frame = CGRect(x: 0, y: 0, width: 1024, height: 1180)
+        container.layoutSubviews()
+        await turns()
+        coordinator.inkStays.stop()
+        let looks = Looks(coordinator.inkStays, [])
+        coordinator.inkStays.windowShown()
+        await coordinator.inkStays.done()
+        XCTAssertEqual(looks.asked, [5], "two of the eighty, the one, and two of the three")
+        coordinator.detach()
+    }
+
+    /// The paper's own lines are looked for after its first drawing, a scroll and a zoom, `opening` after the last of them.
+    func testThePaperAsks() async {
+        let rig = await october(), stays = rig.coordinator.inkStays
+        for (name, act) in [("a scroll", { rig.coordinator.scrollViewDidScroll(rig.canvas) }), ("a zoom", { rig.coordinator.scrollViewDidZoom(rig.canvas) })] as [(String, () -> Void)] {
+            let looks = Looks(stays, [])
+            act()
+            await stays.done()
+            XCTAssertEqual(looks.waits, [InkStays.opening], name)
+            XCTAssertEqual(looks.asked, [2], name)
+        }
+        rig.coordinator.detach()
+
+        // The first drawing: said as soon as the canvas is laid out, so this look waits with the clock of the machine.
+        let month = month(10), coordinator = InkCanvasView.Coordinator(parent: view(month, rig.written)), container = InkCanvasContainerView(paperView: PaperView(content: month.paper))
+        coordinator.attach(container)
+        let looks = Looks(coordinator.inkStays, [])
+        container.frame = CGRect(x: 0, y: 0, width: 1024, height: 1180)
+        container.layoutSubviews()
+        await turns()
+        await coordinator.inkStays.done()
+        XCTAssertEqual(looks.asked, [2])
+        coordinator.detach()
+    }
+
+    /// A first redraw the pen held up comes after the lift, with the drawing's tiles made anew: its lines are looked for then. The paper and the band.
+    func testARedrawThatWaitedForThePenIsLookedForToo() async throws {
+        let paper = await october(), month = month(10), coordinator = InkCanvasView.Coordinator(parent: view(month, paper.written)), container = InkCanvasContainerView(paperView: PaperView(content: month.paper))
+        paper.coordinator.detach()
+        coordinator.attach(container)
+        container.frame = CGRect(x: 0, y: 0, width: 1024, height: 1180)
+        container.layoutSubviews()
+        coordinator.canvasViewDidBeginUsingTool(container.canvasView)
+        await turns()
+        XCTAssertNil(coordinator.lastFirstRedraw)
+        coordinator.canvasViewDidEndUsingTool(container.canvasView)
+        coordinator.endSettleWaitForTesting()
+        coordinator.inkStays.stop()
+        var looks = Looks(coordinator.inkStays, [])
+        await turns()
+        XCTAssertNotNil(coordinator.lastFirstRedraw)
+        await coordinator.inkStays.done()
+        XCTAssertEqual(looks.asked, [2])
+        coordinator.detach()
+
+        let bed = try SessionTestBed("InkStaysTests"), nov9 = DayKey(year: 2026, month: 11, day: 9)
+        defer { bed.tearDown() }
+        var page = InkPage.empty(pageId: "wa-2026-11-09")
+        page.add(BandBed.stroke("x", cell: CardPageKey.bandCell(nov9.adding(days: 3))))
+        try bed.store.save(page)
+        let session = BandInkSession(sync: bed.engine, sleep: { _ in try? await Task.sleep(for: .seconds(3600)) }, clock: { BandBed.now })
+        session.isOn = { true }
+        session.show(BandInkWindow(bands: [(band: BandBed.week(nov9), origin: 0)]))
+        let model = BandInkModel(session: session, deviceId: "stays-tests", nowMs: { BandBed.nowMs }, uptime: { 0 }, sleep: { _ in })
+        let band = AllDayInkCoordinator(model: model), box = BandInkContainer()
+        band.attach(box, settings: AllDayInkCoordinator.Settings(offsetX: 0, zoom: 0.6, width: 600, contentHeight: 60, visibleHeight: 60, maxDepth: 400,
+                                                                 tool: pen, allowFinger: false, readOnly: false, doubleTap: true))
+        box.frame = CGRect(x: 0, y: 0, width: 600, height: 60)
+        band.canvasViewDidBeginUsingTool(box.canvas)
+        box.layoutIfNeeded()
+        await turns()
+        band.inkStays.stop()
+        looks = Looks(band.inkStays, [])
+        await band.inkStays.done()
+        XCTAssertEqual(looks.asked, [], "not yet")
+        band.canvasViewDidEndUsingTool(box.canvas)
+        await turns()
+        await band.inkStays.done()
+        XCTAssertEqual(looks.asked, [1])
+        band.detach()
+    }
+
+    /// The band's canvas: its first drawing, another week's, another zoom, and a place the paper moved it to: the lines in view are looked for after each, and
+    /// what is bare is painted again from the empty drawing, in one step; no page changes, and no line is erased. Not under an event the screen holds.
+    func testTheBandsOldLines() async throws {
+        InkStays.hasRead = true
+        let bed = try SessionTestBed("InkStaysTests")
+        defer { bed.tearDown() }
+        let nov9 = DayKey(year: 2026, month: 11, day: 9)
+        for (id, day) in [("wa-2026-11-09", nov9), ("wa-2026-11-16", nov9.adding(days: 7))] {
+            var page = InkPage.empty(pageId: id)
+            page.add(BandBed.stroke(id + "-1", cell: CardPageKey.bandCell(day)))
+            page.add(BandBed.stroke(id + "-2", cell: CardPageKey.bandCell(day.adding(days: 3))))
+            try bed.store.save(page)
+        }
+        let session = BandInkSession(sync: bed.engine, sleep: { _ in try? await Task.sleep(for: .seconds(3600)) }, clock: { BandBed.now })
+        session.isOn = { true }
+        session.show(BandInkWindow(bands: [(band: BandBed.week(nov9), origin: 0)]))
+        let model = BandInkModel(session: session, deviceId: "stays-tests", nowMs: { BandBed.nowMs }, uptime: { 0 }, sleep: { _ in })
+        let coordinator = AllDayInkCoordinator(model: model), container = BandInkContainer(), canvas = container.canvas, stays = coordinator.inkStays
+        var settings = AllDayInkCoordinator.Settings(offsetX: 0, zoom: 0.6, width: 600, contentHeight: 60, visibleHeight: 60, maxDepth: 400,
+                                                     tool: pen, allowFinger: false, readOnly: false, doubleTap: true)
+        var looks = Looks(stays, [[false, false], [false, false]])
+        coordinator.attach(container, settings: settings)
+        container.frame = CGRect(x: 0, y: 0, width: 600, height: 60)
+        container.layoutIfNeeded()
+        await turns()
+        await stays.done()
+        XCTAssertEqual(looks.asked, [2, 2, 2], "the first drawing")
+        XCTAssertEqual(stays.repainted, 2)
+
+        for name in ["another week", "another zoom", "another place"] {
+            looks = Looks(stays, [[false, false], [false, false]])
+            let told = Told(coordinator)
+            switch name {
+            case "another week": session.show(BandInkWindow(bands: [(band: BandBed.week(nov9.adding(days: 7)), origin: 0)]))
+            case "another zoom": settings.zoom = 0.7; coordinator.update(settings)
+            default: settings.offsetX = 10; coordinator.update(settings)
+            }
+            canvas.delegate = told
+            let version = session.version, before = stays.repainted
+            canvas.undoManager?.registerUndo(withTarget: canvas) { _ in }
+            await stays.done()
+            canvas.delegate = coordinator
+            XCTAssertEqual(looks.waits, [InkStays.opening, InkStays.calm, InkStays.opening], name)
+            XCTAssertEqual(told.strokes, [0, 2], name)
+            XCTAssertEqual(stays.repainted, before + 2, name)
+            XCTAssertEqual(session.version, version, "no page changed")
+            XCTAssertNotEqual(canvas.undoManager?.canUndo, true, "PencilKit has no step of its own")
+        }
+        coordinator.canvasViewDrawingDidChange(canvas)
+        XCTAssertEqual(session.page("wa-2026-11-16")?.liveStrokeCount, 2, "the canvas and the ledger agree on every line")
+
+        // The same settings once more move nothing, and ask for nothing.
+        looks = Looks(stays, [])
+        coordinator.update(settings)
+        await stays.done()
+        XCTAssertEqual(looks.waits, [])
+
+        // A finger slides the band up and down.
+        coordinator.scrollViewDidScroll(canvas)
+        await stays.done()
+        XCTAssertEqual(looks.asked, [2])
+
+        // Nothing is looked at under the pen and the settle wait, or while the screen holds an event.
+        looks = Looks(stays, [[false, false], [false, false]])
+        var holds = true
+        model.holdsEvent = { holds }
+        stays.windowShown()
+        looks.during[4] = { XCTAssertEqual(looks.asked, [], "the event is held"); holds = false; coordinator.canvasViewDidBeginUsingTool(canvas) }
+        looks.during[8] = { XCTAssertEqual(looks.asked, [], "the pen is down"); coordinator.canvasViewDidEndUsingTool(canvas) }
+        let before = stays.repainted
+        await stays.done()
+        XCTAssertEqual(stays.repainted, before + 2, "after them")
+        coordinator.detach()
+        stays.windowShown()
+        XCTAssertEqual(session.page("wa-2026-11-16")?.liveStrokeCount, 2)
+        XCTAssertTrue(try screenCode().contains("ink.holdsEvent = { [eventDrag] in eventDrag.holdForEvent }"))
+    }
+
+    private func screenCode() throws -> String {
+        let root = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("Sources/TegakiCalendar/Views/CalendarRootScreen.swift"), encoding: .utf8)
+        return String(WeekMemoSpanTests.codeOnly(text)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// A card's margin: the same after its first drawing, a page from another device, and another size of the card.
+    func testTheMarginsOldLines() async throws {
+        InkStays.hasRead = true
+        let bed = try CardMarginBed("InkStaysTests")
+        defer { bed.tearDown() }
+        let mar2 = DayKey(year: 2027, month: 3, day: 2), id = CardPageKey.dayCard(mar2)
+        var page = InkPage.empty(pageId: id)
+        page.add(CardMarginBed.stroke("m-1", cell: CardPageKey.dayNoteCell), at: 1_789_000_000_000)
+        try bed.store.save(page)
+        let model = bed.model(.day(mar2)), coordinator = CardMarginCoordinator(model: model), canvas = PKCanvasView(frame: CGRect(x: 0, y: 0, width: 720, height: 210)), stays = coordinator.inkStays
+        var settings = CardMarginCoordinator.Settings(scale: 0.72, height: 210, maxHeightLu: 900, tool: pen, allowFinger: false, readOnly: false)
+        for (name, lines) in [("the first drawing", 1), ("another device's", 2), ("another size", 2)] {
+            let looks = Looks(stays, Array(repeating: Array(repeating: false, count: lines), count: 2)), before = stays.repainted, told = Told(coordinator)
+            switch name {
+            case "the first drawing": coordinator.attach(canvas, settings: settings)
+            case "another device's":
+                page.add(CardMarginBed.stroke("m-2", cell: CardPageKey.dayNoteCell, x: 600, y: 150), at: 1_789_000_000_001)
+                _ = model.session.applyRemote(page)
+                model.refreshFromSession()
+            default: settings.scale = 0.9; coordinator.update(settings: settings, page: model.session.page)
+            }
+            let updatedAt = model.session.page.updatedAt
+            canvas.delegate = told
+            await stays.done()
+            canvas.delegate = coordinator
+            XCTAssertEqual(looks.asked, [lines, lines, lines], name)
+            XCTAssertEqual(told.strokes, [0, lines], name)
+            XCTAssertEqual(stays.repainted, before + lines, name)
+            XCTAssertEqual(model.session.page.updatedAt, updatedAt, "the page is not written again")
+        }
+        coordinator.canvasViewDrawingDidChange(canvas)
+        XCTAssertEqual(model.session.page.liveStrokeCount, 2)
+        coordinator.detach()
+    }
+
+    /// The margin's drawing is set while the canvas has no size: it goes on again, the empty one first, one turn after the first layout in a window.
+    /// Once; the page is not written again; not under the pen. What is on the screen is looked at after it.
+    func testTheMarginGoesOnAgainOnceItHasItsSize() async throws {
+        InkStays.hasRead = true
+        let bed = try CardMarginBed("InkStaysTests")
+        defer { bed.tearDown() }
+        let mar2 = DayKey(year: 2027, month: 3, day: 2)
+        var page = InkPage.empty(pageId: CardPageKey.dayCard(mar2))
+        page.add(CardMarginBed.stroke("m-1", cell: CardPageKey.dayNoteCell, x: 800), at: 1_789_000_000_000)
+        try bed.store.save(page)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 720, height: 210))
+        for pen in [false, true] {
+            let model = bed.model(.day(mar2)), coordinator = CardMarginCoordinator(model: model), canvas = MarginCanvasView(frame: .zero), told = Told(coordinator)
+            func layout() { canvas.setNeedsLayout(); canvas.layoutIfNeeded() }
+            coordinator.attach(canvas, settings: CardMarginCoordinator.Settings(scale: 0.72, height: 210, maxHeightLu: 900, tool: self.pen, allowFinger: false, readOnly: false))
+            let updatedAt = model.session.page.updatedAt
+            coordinator.inkStays.stop()
+            let looks = Looks(coordinator.inkStays, [[true]])
+            canvas.delegate = told
+            layout()
+            await turns()
+            window.addSubview(canvas)
+            layout()
+            await turns()
+            XCTAssertEqual(told.strokes, [], "no size yet")
+            canvas.frame = window.bounds
+            layout()
+            XCTAssertEqual(told.strokes, [], "not inside the layout")
+            if pen { coordinator.canvasViewDidBeginUsingTool(canvas) }
+            await turns()
+            XCTAssertEqual(told.strokes, pen ? [] : [0, 1])
+            canvas.frame.size.height = 190
+            layout()
+            await turns()
+            XCTAssertEqual(told.strokes, pen ? [] : [0, 1], "once")
+            await coordinator.inkStays.done()
+            XCTAssertEqual(looks.asked, pen ? [] : [1])
+            XCTAssertEqual(model.session.page.liveStrokeCount, 1)
+            XCTAssertEqual(model.session.page.updatedAt, updatedAt, "the page is not written again")
+            coordinator.detach()
+            canvas.removeFromSuperview()
+        }
     }
 
     // MARK: The band and the margin
@@ -676,6 +1061,7 @@ final class InkStaysTests: XCTestCase {
         container.frame = CGRect(x: 0, y: 0, width: 840, height: 60)
         container.layoutIfNeeded()
         await turns()
+        coordinator.inkStays.stop()
         for (answers, repainted) in [([[true]], 0), ([[false], [false]], 1)] as [([[Bool?]], Int)] {
             let looks = Looks(coordinator.inkStays, answers), before = canvas.drawing.strokes.count
             coordinator.canvasViewDidBeginUsingTool(canvas)
@@ -714,6 +1100,7 @@ final class InkStaysTests: XCTestCase {
         model.onUndoNote = { _ in notes += 1 }
         let coordinator = CardMarginCoordinator(model: model), canvas = PKCanvasView(frame: CGRect(x: 0, y: 0, width: 720, height: 210))
         coordinator.attach(canvas, settings: CardMarginCoordinator.Settings(scale: 0.72, height: 210, maxHeightLu: 900, tool: pen, allowFinger: false, readOnly: false))
+        coordinator.inkStays.stop()
         for (answers, repainted) in [([[true]], 0), ([[false], [false]], 1)] as [([[Bool?]], Int)] {
             let looks = Looks(coordinator.inkStays, answers), before = canvas.drawing.strokes.count
             coordinator.canvasViewDidBeginUsingTool(canvas)
@@ -796,6 +1183,105 @@ final class InkStaysTests: XCTestCase {
         XCTAssertEqual(painted([]), [nil, nil, nil])
         canvas.removeFromSuperview()
         XCTAssertEqual(painted([]), [nil, nil, nil], "off the screen")
+    }
+
+    /// The thin pen's level line is one pixel of the screen's three to a point: in a picture of one pixel a point it can fall between two. It is there
+    /// all the same, and a line that is not there is still missing.
+    func testALineOfOnePixelOfTheScreenIsSeen() throws {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 400)), canvas = PKCanvasView(frame: window.bounds)
+        window.addSubview(canvas)
+        defer { canvas.removeFromSuperview() }
+        canvas.traitOverrides.displayScale = 3
+        canvas.backgroundColor = .clear
+        canvas.isOpaque = false
+        canvas.updateTraitsIfNeeded()
+        XCTAssertEqual(canvas.traitCollection.displayScale, 3)
+        func line(_ y: CGFloat) -> PKStroke {
+            let points = (0...10).map { PKStrokePoint(location: CGPoint(x: 50 + CGFloat($0) * 10, y: y), timeOffset: Double($0) * 0.01, size: CGSize(width: 2.67, height: 2.67), opacity: 1, force: 1, azimuth: 0, altitude: 1.5) }
+            return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: Date()), transform: .identity, mask: nil)
+        }
+        // A tile as PencilKit's: a picture of three pixels a point, with level lines of one pixel at each of the three places within a point.
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        format.opaque = false
+        let rows = (0..<3).map { 100 + CGFloat($0) * 40 + CGFloat($0) / 3 }
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 400), format: format).image { context in
+            for y in rows { context.fill(CGRect(x: 45, y: y, width: 110, height: 1 / 3.0)) }
+        }
+        let tile = FineTile()
+        tile.frame = canvas.bounds
+        tile.contentsScale = 3
+        tile.contents = picture.cgImage
+        canvas.layer.addSublayer(tile)
+        defer { tile.removeFromSuperlayer() }
+        XCTAssertEqual(InkStays.painted(rows.map(line) + [line(300)], on: canvas), [true, true, true, false])
+        XCTAssertEqual(InkStays.painted(rows.map { line($0 + 0.8) }, on: canvas), [true, true, true], "within a point of the place")
+    }
+
+    /// Every part of the view is asked about, not only the busiest: seven days of a month's row with three lines each are two of each day.
+    func testEachDayOfARowIsLookedFor() async {
+        let month = month(10)
+        var page = InkPage.empty(pageId: month.layout.pageId), n = 0
+        for day in 11...17 {
+            for i in 0..<3 {
+                let points = (0..<3).map { InkPoint(x: 20 + CGFloat($0) * 20, y: 40 + CGFloat(i), dtMs: $0 * 10, sizeW: 3.5, sizeH: 3.5, opacity: 1, force: 0.5, azimuth: 0, altitude: 1.571) }
+                n += 1
+                page.add(InkStroke(id: "s\(n)", cell: .day(DayKey(year: 2026, month: 10, day: day)), tool: .pen, color: "#1f2937", t: 1_790_000_000_000 + n, dev: "ipad-1", points: points))
+            }
+        }
+        let written = PageWrites(page), coordinator = InkCanvasView.Coordinator(parent: view(month, written)), container = InkCanvasContainerView(paperView: PaperView(content: month.paper))
+        coordinator.attach(container)
+        container.frame = CGRect(x: 0, y: 0, width: 1024, height: 1180)
+        container.layoutSubviews()
+        await turns()
+        coordinator.inkStays.stop()
+        let looks = Looks(coordinator.inkStays, [])
+        coordinator.inkStays.windowShown()
+        await coordinator.inkStays.done()
+        XCTAssertEqual(looks.asked, [14])
+        coordinator.detach()
+    }
+
+    /// A hand that stays on the glass until the looks are over: the page is looked at again once something is shown anew.
+    func testAfterTheLooksAreOverTheNextDrawingIsLookedFor() async {
+        let rig = await october()
+        let stays = rig.coordinator.inkStays, looks = Looks(stays, [])
+        var isTouched = true
+        stays.isTouched = { _ in isTouched }
+        stays.windowShown()
+        await stays.done()
+        XCTAssertEqual(looks.waits.count, InkStays.looks)
+        XCTAssertEqual(looks.asked, [])
+        isTouched = false
+        stays.windowShown()
+        await stays.done()
+        XCTAssertEqual(looks.asked, [2], "a and b")
+        rig.coordinator.detach()
+    }
+
+    /// Nothing is looked at, and nothing painted, while the app is away: its tiles may be gone, and none are made there.
+    func testNothingIsLookedAtWhileTheAppIsAway() async {
+        let rig = await october()
+        let stays = rig.coordinator.inkStays, looks = Looks(stays, [[false, false], [false, false]])
+        var isAway = true
+        stays.isAway = { isAway }
+        stays.windowShown()
+        await stays.done()
+        XCTAssertEqual(looks.waits.count, InkStays.looks)
+        XCTAssertEqual(looks.asked, [])
+        XCTAssertEqual(stays.repainted, 0)
+        isAway = false
+        stays.windowShown()
+        await stays.done()
+        XCTAssertEqual(stays.repainted, 2)
+        rig.coordinator.detach()
+    }
+
+    /// PencilKit's tile loses such a line in a smaller picture now and then, this one always.
+    private final class FineTile: CALayer {
+        override func render(in context: CGContext) {
+            if abs(context.ctm.a) >= 3 { super.render(in: context) }
+        }
     }
 
     private final class Zoomed: NSObject, PKCanvasViewDelegate {

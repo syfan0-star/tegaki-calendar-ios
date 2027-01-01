@@ -531,10 +531,11 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// 1.7's wide erase, on the band: where the eraser's touches go, for the ledger's guard (as `InkCanvasView`'s on the joined pages).
     let eraserWay = EraserWayRecorder(target: nil, action: nil)
 
-    /// The lines just written are looked for on the screen; one PencilKit left unpainted is painted again (`InkStays`).
+    /// The lines just written, and those in view once the band is at rest, are looked for on the screen; what PencilKit left unpainted is painted
+    /// again (`InkStays`), never under the pen, a settle wait, a lasso move or an event hold.
     private(set) lazy var inkStays = InkStays(InkStays.Host(
-        view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.model.ledger },
-        isBusy: { [weak self] in self.map { $0.model.isBusy || $0.isApplying } ?? true },
+        name: "B", view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.model.ledger },
+        isBusy: { [weak self] in self.map { $0.model.isBusy || $0.isApplying || $0.model.holdsEvent() } ?? true },
         show: { [weak self] rest, whole in self?.show(whole, first: rest) }))
 
     init(model: BandInkModel) {
@@ -605,6 +606,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
             self?.show($0)
             // Made from the ledger: nothing a lifted touch erased is still to come (the first redraw is the canvas's own drawing).
             self?.eraserWay.forgetLifted()
+            self?.inkStays.windowShown()
         }
         model.heldDrawing = { [weak self] in self?.canvas.flatMap { $0.refusesChange ? nil : $0.drawing } }
         model.onRest = { [weak self] in self?.rested() }
@@ -709,6 +711,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         canvas.minimumZoomScale = min(zoom, canvas.minimumZoomScale)
         canvas.maximumZoomScale = zoom
         canvas.minimumZoomScale = zoom
+        let before = (canvas.zoomScale, canvas.contentSize, canvas.contentOffset)
         if abs(canvas.zoomScale - zoom) > 0.000_001 { canvas.zoomScale = zoom }
         let size = CGSize(width: model.paper.size.width * zoom, height: max(settings.contentHeight, settings.visibleHeight))
         if canvas.contentSize != size { canvas.contentSize = size }
@@ -721,6 +724,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
         let offset = CGPoint(x: offsetX, y: scrolls ? y : 0)
         if canvas.contentOffset != offset { canvas.contentOffset = offset }
         isPlacing = false
+        if before != (canvas.zoomScale, canvas.contentSize, canvas.contentOffset) { inkStays.windowShown() }
         container?.overlay.pageSize = CGSize(width: model.paper.size.width, height: settings.maxDepth)
         container?.overlay.viewportChanged()
         tellScroll()
@@ -754,6 +758,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
             guard let self, !self.redrawn, let canvas = self.canvas, !self.model.isBusy else { return }
             self.redrawn = true
             self.show(canvas.drawing, first: PKDrawing())
+            self.inkStays.windowShown()
         }
     }
 
@@ -797,6 +802,7 @@ final class AllDayInkCoordinator: NSObject, PKCanvasViewDelegate, UIGestureRecog
     /// The x is the paper's: a finger moves the band only up and down.
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard !isPlacing, let settings else { return }
+        inkStays.windowShown()
         let x = settings.offsetX.isFinite ? settings.offsetX : 0
         if !placeWaits, abs(scrollView.contentOffset.x - x) > 0.01 {
             isPlacing = true

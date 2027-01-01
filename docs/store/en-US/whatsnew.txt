@@ -1,11 +1,12 @@
-• On the month and year pages, days with events or handwriting now flip over and open as a large card when you tap them with your finger. On that one card you can see the day’s events and their notes, a small map of each place, the photos you inserted and what you wrote for that day on any page. Days like this look slightly raised above the paper.
-• On the week and day pages, tap an event with your finger to open its card. To change the event, tap “Edit Event” on the card. You can also touch and hold an event and choose “Open” to change it right away, as before.
-• There are more places to write: the all-day area at the top of the week and day pages, and the “Margin” toward the bottom of each card. You can write in the all-day area even on days with no all-day events.
-• The paper and events have new, calmer colors. If you prefer the earlier look, you can bring it back in the app under Settings › Display.
-• “Insert” is now right next to “Event” in the toolbar. When you save an event to a calendar that is not shown, the app tells you.
-• The issue where the day page could stay white and stop responding was fixed in version 1.7.1. It happened not only on iPhone but also on iPad in landscape.
-• On iPad, an inserted photo sometimes could not be picked up by touching and holding it with your finger right after you wrote with Apple Pencil. This has been fixed. Right after writing, keep holding the photo for about 2 seconds until it lifts.
-• Writing short strokes one after another with your finger could unexpectedly open the day page. This has been fixed.
-• Please update both your iPad and your iPhone to this version. A device with an earlier version does not show what you write in the all-day area or on cards (it is not deleted).
+• In response to requests, you can now choose which time is at the top when you open the week and day pages. In the app, go to Settings › “Day Starts At” and choose “Automatic” or a time from 0:00 to 12:00. If you leave it on “Automatic”, the pages open the same way as before. This setting is per device.
+• When there are events, handwriting or inserted items earlier than the time you chose, a small ▲ appears at the top edge of the paper. Pull the paper down (with two fingers while “Use Finger” is on) to see them.
+• When “Use Finger” was on, short strokes you wrote over an event on the day page or in the all-day area could disappear. This has been fixed. So that the strokes you write are kept, the card for an event or a day now takes slightly longer to open after you tap.
+• In the “Margin” toward the bottom of a card, moving two fingers at the same time could draw lines instead of scrolling the card. This has been fixed.
+• Missing holidays for Hong Kong and Macao have been added, such as Good Friday and the day after it in Hong Kong. Some holiday names for Taiwan and South Korea have also been corrected.
+• When the location of an event is just the name of a building or a station, such as “Grand Central Terminal”, the small map on a card now appears more often than before. When it is not clear which place is meant, no map is shown, so that you do not see a map of a different place.
+• The purchase screen now has a table that shows what you can do for free and what you can do with a subscription.
+• The “Select All” menu that could appear when you tapped an empty part of the paper with your finger no longer appears in normal use. After using this menu, you could no longer write toward the bottom of the paper. This has been fixed too.
+• In rare cases, some of the handwriting on a page remained invisible when you opened the page. This has been fixed. The handwriting itself was not lost.
+• Thin lines imported from the Web version are now shown thicker, so that they are easier to see.
 
 The translations were made with AI and have not yet been reviewed by native speakers. Please let us know if you find any mistakes.

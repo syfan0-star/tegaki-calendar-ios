@@ -390,6 +390,32 @@ final class CardOtherPagesTests: XCTestCase {
         await until("the late line") { reader.near.first?.ink?.strokes.map(\.id) == ["late"] }
     }
 
+    /// 1.9: a card was filled with a dot that its own tap had drawn: when that goes from the page the card reads again (the event's and the day's);
+    /// for a stroke that it does not show it does not.
+    func testADotThatWentIsReadAway() async throws {
+        let events = side
+        let week = week(events), box = try middle(of: "e@1", week.timedBoxes)
+        for subject in [.event("e@1"), .day(d, pressed: nil)] as [ReliefCardSubject] {
+            var open = page(mondayWeek, [line("dot", at: box), line("written", at: CGPoint(x: box.x, y: box.y + 4))])
+            let live = ReliefCardLive()
+            let reader = CardPageReader()
+            defer { reader.close() }
+            func shown() -> Set<String> {
+                Set((reader.near.map(\.ink) + (reader.day.map { [$0.ink.thisPage] + $0.ink.otherPages } ?? [])).flatMap { $0?.strokes.map(\.id) ?? [] })
+            }
+            reader.open(subject, facts: facts(side[0]), values: values({ events }, near: { [(open, .week(week))] }, live: live))
+            await until("read") { reader.shown == 1 }
+            XCTAssertEqual(shown(), ["dot", "written"], "\(subject)")
+            live.strokesGone.send(["another"])
+            try await Task.sleep(for: .milliseconds(80))
+            XCTAssertEqual(reader.shown, 1, "\(subject)")
+            open.remove(ids: ["dot"], at: 2)
+            live.strokesGone.send(["dot"])
+            await until("read again") { reader.shown == 2 }
+            XCTAssertEqual(shown(), ["written"], "\(subject)")
+        }
+    }
+
     /// The day card's own margin is one of its pages: writing on it reads nothing again (every line would read the day's nine pages);
     /// the same page from iCloud, and any other page of the day this device writes, does.
     func testWritingOnTheCardsOwnMarginReadsNothingAgain() async throws {

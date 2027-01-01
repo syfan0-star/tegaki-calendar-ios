@@ -138,10 +138,12 @@ final class CardPageReader: ObservableObject {
     private var elsewhere: [String: Bool] = [:]
     /// The day card's first content, gathered when its first frame was made (`atOpening`).
     private var opening: CardDayRead?
+    /// The open pages as the last reading had them (`strokesGone`).
+    private var lastRead: [InkPage] = []
     private var closed = false
     private var running = false
     private var again = false
-    private var listening: AnyCancellable?
+    private var listening: Set<AnyCancellable> = []
     private let stop = CardReadStop()
 
     // MARK: Opening and closing
@@ -156,7 +158,8 @@ final class CardPageReader: ObservableObject {
         self.values = values
         epoch = values.live.marginEpoch
         wasPending = values.discardMargin()
-        listening = values.live.pageChanged.sink { [weak self] pageId in self?.pageChanged(pageId) }
+        listening = [values.live.pageChanged.sink { [weak self] pageId in self?.pageChanged(pageId) },
+                     values.live.strokesGone.sink { [weak self] ids in self?.strokesGone(ids) }]
         showOpenPages()
         read()
     }
@@ -165,7 +168,8 @@ final class CardPageReader: ObservableObject {
     func close() {
         closed = true
         stop.stop()
-        listening = nil
+        listening = []
+        lastRead = []
         values = nil
         day = nil
         near = []
@@ -207,6 +211,11 @@ final class CardPageReader: ObservableObject {
     private func pageChanged(_ pageId: String) {
         guard !closed, let values, reads(pageId, values: values) else { return }
         read()
+    }
+
+    /// 1.9: the last reading had one of these strokes: the card reads again.
+    private func strokesGone(_ ids: [String]) {
+        if lastRead.contains(where: { page in ids.contains { page.strokes[$0] != nil } }) { read() }
     }
 
     /// Is `pageId` one of the pages this card shows (open or read)?
@@ -287,6 +296,7 @@ final class CardPageReader: ObservableObject {
         case .day(let day, _):
             let ids = dayIds(day, values: values)
             let open = values.openPages(), opener = values.opener, weekStart = values.weekStart
+            lastRead = open
             return {
                 let pages = await CardInkPages.read(ids: ids, open: open, source: source, stop: stop)
                 return .day(await Task.detached(priority: .userInitiated) {
@@ -296,6 +306,7 @@ final class CardPageReader: ObservableObject {
         case .event(let id):
             let id = values.live.current(id)
             let open = values.near()
+            lastRead = open.map(\.page)
             let pages = nearPages(id, values: values)
             eventPages = Set(pages.map(\.pageId))
             let now = values.now, weekStart = values.weekStart

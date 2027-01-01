@@ -15,7 +15,7 @@
       "keywordMarksNote": "iCloud は 1.0 から ja のキーワードにあり、5 回の審査を通った。本人の決定で残す（docs/M7B.md「Connect への入力」、R1_2_1_STORE.md）",
       "nameWords": ["てがき", "カレンダー", "予定", "手書き", "手帳"],
       "writer": "A",
-      "whatsnewSource": "1.8: docs/R1_8_CONTRACT.md §7.2 の点（見込み）を、初めての人の順に組み直した 5 つの点（2026-12-23、D2 の前倒しの下書きの見直しの後、枝 r18-w-text。月・年のページで予定や手書きのある日を指で押すと、くるりと裏返ってカードが開く（予定とメモ・場所の小さな地図・貼った写真・どのページの字も）・週・日のページでは予定を押すとその予定のカード、直すのは「予定を編集」か、長押しして「開く」・書ける所が増えた（終日の欄とカードの「余白」）・落ち着いた色合い（設定 › 表示 で戻せる）・K-8 の形（「この版」「前の版」）。source-ja は同じ 5 つの点 → 空の行 → 1.5.1 と同じ訳についての 1 行。docs/store/README.md の「新機能の文の組み立て」）。前の版の記録は git の履歴（1.7 の物は c08419ca の locales.json）"
+      "whatsnewSource": "1.9: docs/R1_9_CONTRACT.md §7.1 の 10 の点を、1 字も替えずに写した物（2027-01-01、枝 r19-w-store。機械で写し、照らした。週と日のページを開いたときの一番上の時刻（「表示開始時刻」）・上に隠れた物の ▲・「指でも書く」がオンのときの短い線の直し・カードの余白の 2 本の指の直し・香港とマカオの祝日、台湾と韓国の祝日の名前・建物や駅の名前でも出やすくなったカードの地図・購入の画面の表・「すべてを選択」のメニューを、ふだんは出さない・Web 版から取り込んだ細い線の太さ）。K-8 の句（両方の端末をこの版に）は、契約の字に無いので入れていない。source-ja は同じ 9 つの点 → 空の行 → 1.8 と同じ訳についての 1 行。docs/store/README.md の「新機能の文の組み立て」。前の版の記録は git の履歴（1.8 の物は 962b5667 の locales.json）"
     },
     {
       "code": "en-US",
@@ -26,7 +26,7 @@
       "storefronts": "米国",
       "nameLine": 2,
       "writer": "A",
-      "whatsnewSource": "1.8: source-ja の 5 つの点を英語で書いた物（2026-12-23、D2 の前倒しの下書きの見直しの後、枝 r18-w-text。契約 §7.2 は点の並びと案の ja だけなので、en-US は訳。逆翻訳の記録は docs/i18n/REVIEW_1_8.md（元を見ない逆翻訳は前の字の物で、今の字の分はまだ）。引用符は “ ”。最後は 1.7 と同じ訳についての 1 行）"
+      "whatsnewSource": "1.9: source-ja の 10 の点を英語で書いた物（2027-01-01、枝 r19-w-store。元を見ない逆翻訳の後、判定の役が点 1・4・5・6・8 を直した。docs/i18n/REVIEW_1_9.md §4）。点 6 の例は「Grand Central Terminal」（ローマ字の Tokyo Tower は、録った答えで地図が出ない）。引用符は “ ”。最後は 1.8 と同じ訳についての 1 行"
     },
     {
       "code": "en-GB",
@@ -64,7 +64,7 @@
       "storefronts": "中国本土・シンガポール",
       "nameWords": ["手写", "日历", "日程", "手帐"],
       "writer": "X",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「上海虹桥站」。docs/i18n/REVIEW_1_9.md §4）"
     },
     {
       "code": "zh-Hant",
@@ -75,7 +75,7 @@
       "storefronts": "台湾・香港・マカオ",
       "nameWords": ["手寫", "行事曆", "行程", "手帳"],
       "writer": "X",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「台北101」。docs/i18n/REVIEW_1_9.md §4）"
     },
     {
       "code": "ko",
@@ -85,7 +85,7 @@
       "shots": "ko",
       "storefronts": "韓国",
       "writer": "X",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「첨성대」。docs/i18n/REVIEW_1_9.md §4）"
     },
     {
       "code": "fr-FR",
@@ -95,7 +95,7 @@
       "shots": "fr",
       "storefronts": "フランス（既定）・ベルギーとルクセンブルク（追加）・スイス（追加）・アフリカの 3 か国（既定）",
       "writer": "X",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「Musée du Louvre」。docs/i18n/REVIEW_1_9.md §4）"
     },
     {
       "code": "fr-CA",
@@ -114,7 +114,7 @@
       "shots": "de",
       "storefronts": "ドイツ・オーストリア（既定）・ルクセンブルク（追加）・スイス（既定）",
       "writer": "X",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「Berlin Hauptbahnhof」。docs/i18n/REVIEW_1_9.md §4）"
     },
     {
       "code": "it",
@@ -124,7 +124,7 @@
       "shots": "it",
       "storefronts": "イタリア（既定）・スイス（追加）",
       "writer": "X",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「Grand Central Terminal」。docs/i18n/REVIEW_1_9.md §4）"
     },
     {
       "code": "pt-BR",
@@ -134,7 +134,7 @@
       "shots": "pt-BR",
       "storefronts": "ブラジル",
       "writer": "X",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「Grand Central Terminal」。docs/i18n/REVIEW_1_9.md §4）"
     },
     {
       "code": "es-MX",
@@ -144,7 +144,7 @@
       "shots": "es",
       "storefronts": "メキシコ・中南米・米国（追加）",
       "writer": "X",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「Grand Central Terminal」。docs/i18n/REVIEW_1_9.md §4）"
     },
     {
       "code": "es-ES",
@@ -155,7 +155,7 @@
       "storefronts": "スペイン（既定）",
       "writer": "X",
       "writerNote": "es-MX から直す（§11.2）",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「Grand Central Terminal」。docs/i18n/REVIEW_1_9.md §4）"
     },
     {
       "code": "pt-PT",
@@ -166,7 +166,7 @@
       "storefronts": "ポルトガル（既定）",
       "writer": "X",
       "writerNote": "pt-BR の写しにせず別に書く（語が多く違う: tela/ecrã、arquivo/ficheiro、salvar/guardar、excluir/eliminar）。アプリの画面はブラジルのポルトガル語なので、説明に正直に書く（§11.2、0-2）",
-      "whatsnewSource": "source-ja/whatsnew.txt"
+      "whatsnewSource": "source-ja/whatsnew.txt（1.9。点 6 の例だけは「Grand Central Terminal」。docs/i18n/REVIEW_1_9.md §4）"
     }
   ]
 }

@@ -92,6 +92,16 @@ struct CardMarginRules: View {
     }
 }
 
+/// The margin's canvas: tells when it was laid out (`CardMarginCoordinator.laidOut`).
+final class MarginCanvasView: PaperCanvasView {
+    var onLayout: (() -> Void)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onLayout?()
+    }
+}
+
 /// The margin's `PKCanvasView` (see the file's note).
 struct CardMarginCanvas: UIViewRepresentable {
     let model: CardMarginModel
@@ -112,7 +122,7 @@ struct CardMarginCanvas: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> PKCanvasView {
-        let canvas = PaperCanvasView()
+        let canvas = MarginCanvasView()
         context.coordinator.attach(canvas, settings: settings)
         return canvas
     }
@@ -152,9 +162,12 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
     /// The view the canvas zooms (its own drawing view), chosen once (as the paper's canvas, `viewForZooming(in:)`).
     private var zoomingView: UIView?
     private var refreshScheduled = false
-    /// The lines just written are looked for on the screen; one PencilKit left unpainted is painted again (`InkStays`).
+    /// The first redraw was asked for (`laidOut`).
+    private var redrawn = false
+    /// The lines just written, and those in view when the margin has its drawing or its size, are looked for on the screen; what PencilKit left
+    /// unpainted is painted again (`InkStays`).
     private(set) lazy var inkStays = InkStays(InkStays.Host(
-        view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.model.ledger },
+        name: "M", view: { [weak self] in self?.canvas }, ledger: { [weak self] in self?.model.ledger },
         isBusy: { [weak self] in self.map { $0.model.penDown || $0.isApplying } ?? true },
         show: { [weak self] rest, whole in self?.show(whole, first: rest) }))
     /// Read only: a Pencil's touch is told to the host (`CardMarginModel.onBlockedInput`), the paper's form
@@ -194,7 +207,11 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
         canvas.showsHorizontalScrollIndicator = false
         canvas.maximumSupportedContentVersion = .version1
         canvas.addGestureRecognizer(blockedInputRecognizer)
-        model.showDrawing = { [weak self] drawing in self?.show(drawing) }
+        (canvas as? MarginCanvasView)?.onLayout = { [weak self] in self?.laidOut() }
+        model.showDrawing = { [weak self] drawing in
+            self?.show(drawing)
+            self?.inkStays.windowShown()
+        }
         model.onTaken = { [weak self] in self?.inkStays.arrived($0) }
         apply(settings, force: true)
         show(model.drawing())
@@ -217,11 +234,25 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
     /// The canvas is let go (the card closed): the model no longer shows into it.
     func detach() {
         inkStays.stop()
+        (canvas as? MarginCanvasView)?.onLayout = nil
         model.showDrawing = nil
         model.onTaken = nil
         canvas?.delegate = nil
         if let canvas { model.onCanvas?(canvas, false) }
         canvas = nil
+    }
+
+    /// 0k-59 (docs/R1_5_1.md L74) on the margin: PencilKit leaves tiles of a drawing set before the canvas had its size undrawn for good (on an iPad all
+    /// that was written right of 512 lu was missing each time a card opened), so the drawing goes on again one turn after the first layout, the empty one
+    /// first, as on the paper and the band. Not under the pen: `InkStays` finds what is missing after it.
+    private func laidOut() {
+        guard !redrawn, let canvas, canvas.window != nil, canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
+        redrawn = true
+        Task { @MainActor [weak self] in
+            guard let self, let canvas = self.canvas, !self.model.penDown else { return }
+            self.show(canvas.drawing, first: PKDrawing())
+            self.inkStays.windowShown()
+        }
     }
 
     private func apply(_ new: Settings, force: Bool) {
@@ -251,6 +282,8 @@ final class CardMarginCoordinator: NSObject, PKCanvasViewDelegate {
             }
             canvas.contentSize = CGSize(width: CardPageKey.marginWidth * scale, height: max(0, new.height))
             canvas.contentOffset = .zero
+            // Also the first time (`attach`, whose drawing comes in the same step).
+            inkStays.windowShown()
         }
     }
 

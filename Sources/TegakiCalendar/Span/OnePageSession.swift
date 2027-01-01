@@ -106,7 +106,9 @@ final class OnePageSession: ObservableObject {
         if next.knowsItems(of: canvasPage), next.hasSameInk(as: canvasPage) {
             canvasIsBehind = canvasIsBehind || next != canvasPage
         } else {
-            canvasIsBehind = canvasIsBehind || next.unknownStrokes != slot.page.unknownStrokes
+            // 1.9: the ink too: the canvas is given it when the screen draws next, and on a busy device PencilKit may tell of a stroke before that.
+            // Put in the page's place, what it writes then brought a tap's dot back that had just gone.
+            canvasIsBehind = true
             canvasPage = next
         }
         slot.page = next

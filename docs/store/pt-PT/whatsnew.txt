@@ -1,11 +1,12 @@
-• Nas páginas do mês e do ano, os dias com eventos ou escrita à mão passam a virar-se e a abrir-se como um cartão grande quando lhes toca com o dedo. Nesse único cartão, vê os eventos do dia com as respetivas notas, um pequeno mapa de cada local, as fotografias inseridas e o que escreveu à mão para esse dia, em qualquer página. Estes dias aparecem ligeiramente elevados sobre o papel.
-• Nas páginas da semana e do dia, toque num evento com o dedo para abrir o respetivo cartão. Para alterar o evento, toque em “Editar evento” no cartão. Também pode tocar sem soltar num evento e escolher “Abrir” para o alterar de imediato, como até aqui.
-• Agora pode escrever em mais sítios: na área de dia inteiro (no topo das páginas da semana e do dia) e na “Margem” (na parte de baixo de cada cartão). Na área de dia inteiro, pode escrever mesmo nos dias sem eventos de dia inteiro.
-• O papel e os eventos têm cores novas, mais suaves. Se preferir o aspeto anterior, pode voltar a ele na aplicação, em Ajustes › Exibição.
-• “Inserir” está agora imediatamente ao lado de “Evento” na barra de ferramentas. Se guardar um evento num calendário que não é mostrado, a aplicação avisa.
-• O problema que podia deixar a página do dia em branco e sem responder foi corrigido na versão 1.7.1. Acontecia não só no iPhone, mas também no iPad na horizontal.
-• No iPad, por vezes uma fotografia inserida não se elevava quando lhe tocava com o dedo sem soltar, logo depois de escrever com o Apple Pencil. Este problema foi corrigido. Logo depois de escrever, toque sem soltar na fotografia durante cerca de 2 segundos, até ela se elevar.
-• Ao escrever com o dedo vários traços curtos seguidos, por vezes a página do dia abria-se por engano. Este problema foi corrigido.
-• Atualize tanto o iPad como o iPhone para esta versão. Num dispositivo com uma versão anterior, não aparece o que escreve na área de dia inteiro e nos cartões (nada é apagado).
+• Em resposta a pedidos recebidos, já pode escolher a hora que fica no topo quando abre as páginas da semana e do dia. Na aplicação, em Ajustes › “Início do dia”, escolha “Automático” ou uma hora entre as 0:00 e as 12:00. Se deixar em “Automático”, as páginas abrem como até aqui. Esta definição é independente em cada dispositivo.
+• Se, antes da hora escolhida, houver eventos, escrita à mão ou elementos inseridos, aparece um pequeno ▲ na extremidade superior do papel. Para os ver, puxe o papel para baixo (com dois dedos quando “Usar o dedo” estiver ativado).
+• Com “Usar o dedo” ativado, por vezes desapareciam os traços curtos escritos em cima dos eventos da página do dia ou na área de dia inteiro. Este problema foi corrigido. Para que os traços se mantenham, o cartão de um evento ou de um dia demora agora um pouco mais a abrir depois do toque.
+• Ao deslizar dois dedos ao mesmo tempo na “Margem”, na parte de baixo do cartão, por vezes o conteúdo do cartão não se deslocava e era desenhado um traço. Este problema foi corrigido.
+• Foram acrescentados feriados de Hong Kong e Macau que estavam em falta, como a Sexta-feira Santa e o dia seguinte em Hong Kong. Também foram corrigidos alguns nomes de feriados de Taiwan e da Coreia do Sul.
+• O pequeno mapa dos cartões aparece agora com mais frequência do que antes quando o local do evento é só o nome de um edifício ou de uma estação, como “Grand Central Terminal”. Quando não é claro de que local se trata, não é mostrado nenhum mapa, para não mostrar o de outro sítio.
+• No ecrã de compra, foi acrescentada uma tabela que mostra o que pode fazer gratuitamente e o que pode fazer com a assinatura.
+• Ao tocar com o dedo numa parte vazia do papel, por vezes aparecia um menu com “Selecionar Tudo”. Agora esse menu normalmente já não aparece. Também foi corrigido o problema que não deixava escrever na parte de baixo do papel depois de usar esse menu.
+• Em casos raros, ao abrir uma página, uma parte da escrita à mão não chegava a aparecer. Este problema foi corrigido. Nesses casos, nada do que escreveu se perdeu.
+• Os traços finos importados da versão web aparecem agora mais grossos, para se verem melhor.
 
 As traduções foram feitas com IA e ainda não foram revistas por falantes nativos. Se encontrar algum erro, avise-nos.

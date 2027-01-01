@@ -56,6 +56,9 @@ final class ReliefCardLive: ObservableObject {
     /// The id of a page whose file changed (iCloud brought or deleted it, this device wrote it): the shown card reads it again when it
     /// is one of its pages (`CardPageReader`).
     let pageChanged = PassthroughSubject<String, Never>()
+    /// 1.9: strokes (the ids) that were no handwriting, a tap's dots, went from an open page: a card that shows one of them all the same reads
+    /// its pages again (`CardPageReader`).
+    let strokesGone = PassthroughSubject<[String], Never>()
 
     private struct WeakMargin {
         weak var holder: ReliefCardMarginHolder?
