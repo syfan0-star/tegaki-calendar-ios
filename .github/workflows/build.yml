@@ -37,6 +37,7 @@ on:
       - 'r18-duo*'
       # N400
       - 'r19-duo*'
+      - 'r19-q-m1*'
   pull_request:
 
 concurrency:

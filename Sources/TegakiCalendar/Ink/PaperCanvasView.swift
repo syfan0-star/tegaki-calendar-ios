@@ -36,7 +36,7 @@ class PaperCanvasView: PKCanvasView {
 
     /// A change the canvas tells of now is not the page's: read only, and too late for a line written before (PencilKit tells of a line after
     /// the pen has lifted, on a busy machine well after: `InkStays.flight`). A canvas made read only has no such line.
-    var refusesChange: Bool { closedAt.map { uptime() - $0 > InkStays.flight } ?? false }
+    var refusesChange: Bool { closedAt.map { uptime() - $0 > InkStays.flight } ?? MUT("M4") }
 
     /// A refused change: `show` puts the page's own lines back, as `ledger` has them. A canvas that shows them already is left alone, or the answer
     /// to one change could bring the next.

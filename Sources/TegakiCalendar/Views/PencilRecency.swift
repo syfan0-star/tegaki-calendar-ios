@@ -477,7 +477,7 @@ final class PencilRecency {
         stroke.after(LateStroke.sheetAfter, now: uptime(), timer: after) { [weak self] in
             guard let self, let waiting = self.waiting, waiting.stroke.lifted == stroke.lifted, waiting.stroke.id == nil else { return }
             self.waiting = nil
-            if !self.pencil().down { waiting.open() }
+            if !self.pencil().down, !MUT("F2") { waiting.open() }
         }
     }
 

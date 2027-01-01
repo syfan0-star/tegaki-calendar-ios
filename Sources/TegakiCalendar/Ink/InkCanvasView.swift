@@ -387,7 +387,7 @@ final class InkCanvasContainerView: UIView {
         // 1.9: the zoom that pass sets scrolls the canvas; PencilKit then lets its own selection (「すべてを選択」) go, the
         // keyboard with it, and SwiftUI gives this view its old size back inside the pass. UIKit sends no pass for that:
         // the canvas stayed short, and nothing written below it arrived. One more pass, never a third.
-        guard bounds.size != laid else { return }
+        guard bounds.size != laid, !MUT("M5") else { return }
         offsetBeforeNewFrame = (offset: canvasView.contentOffset, size: canvasView.bounds.size)
         canvasView.frame = bounds
         overlayView.frame = bounds
@@ -1029,7 +1029,7 @@ extension InkCanvasView {
             if !reliefLift, reliefLiftRecognizer.isEnabled { reliefLiftRecognizer.cancel(liftToolOff ? .tool : .sheet) }
             if reliefLiftRecognizer.isEnabled != reliefLift { reliefLiftRecognizer.isEnabled = reliefLift }
             if let canvas {
-                (canvas as? PaperCanvasView)?.readOnly = parent.readOnly // 1.9: and no way of PencilKit's in
+                (canvas as? PaperCanvasView)?.readOnly = parent.readOnly && !MUT("M3") // 1.9: and no way of PencilKit's in
                 let drawing = !parent.tool.isOverlayTool && !parent.readOnly
                 if canvas.drawingGestureRecognizer.isEnabled != drawing {
                     canvas.drawingGestureRecognizer.isEnabled = drawing

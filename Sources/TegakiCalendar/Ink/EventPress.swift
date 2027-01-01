@@ -1126,7 +1126,7 @@ final class PaperTapRecognizer: StrokePairTapRecognizer {
             guard !canvas.readOnly else { return true }
             let there = strokesThere ?? clipboard.holdsStrokes()
             strokesThere = there
-            guard there else { return true }
+            guard (there && !MUT("M2")) || MUT("M1") else { return true }
             let at = location(in: paper), zoom = max(paper.zoomScale, 0.0001)
             if !canvas.allowFinger, canvas.eventAt(CGPoint(x: at.x / zoom, y: at.y / zoom), zoom) != nil { return true }
         }

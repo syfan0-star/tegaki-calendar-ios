@@ -96,7 +96,7 @@ extension InkCanvasView {
     /// card, 「元のページで見る」, 「今日」): that place wins. The first layout reads no rect beside `initialPaperOffset` (today's page of an
     /// iPhone on its side has one), so that one goes; the page still opens in the middle of the screen.
     @MainActor func openingAt(_ start: StartHourOpening.Start?) -> InkCanvasView {
-        guard let start, revealRect == nil else { return self }
+        guard let start, revealRect == nil || MUT("S7") else { return self }
         var canvas = self
         canvas.initialPaperOffset = nil
         canvas.initialScrollY = start.y

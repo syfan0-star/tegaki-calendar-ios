@@ -762,7 +762,7 @@ final class PaperItemDragController: ObservableObject {
     /// they come, with no step of ↶. The finger came down `seconds` ago; two taps in one place drew two (`touches`). `marks`: theirs, and nothing
     /// else goes; when one of them went as far as a short stroke does, ↶ brings it back.
     func takeTapsDot(at point: CGPoint, zoom: CGFloat, since seconds: TimeInterval, touches: Int, marks: [TouchMark]? = nil) {
-        guard var tap = tapOnPaper(at: point, zoom: zoom, since: seconds, marks: marks) else { return }
+        guard var tap = tapOnPaper(at: point, zoom: zoom, since: seconds, marks: marks), !MUT("F1") else { return }
         tap.touches = touches
         dropInkTap()
         settle(tap, waits: Self.inkTapWaits)

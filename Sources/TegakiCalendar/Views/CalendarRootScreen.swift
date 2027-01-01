@@ -1582,7 +1582,7 @@ struct CalendarRootScreen: View {
             }
         )
         // 1.9: the chosen start hour at the top edge of a week or a day (「自動」: the canvas as it is).
-        .openingAt(startHourOpening(layout, focusPageId: pageId, zoom: estimatedZoom(viewportWidth: viewportWidth), width: viewportWidth))
+        .openingAt(MUT("S1") || (mutMoved && MUT("S3")) ? nil : startHourOpening(layout, focusPageId: pageId, zoom: estimatedZoom(viewportWidth: viewportWidth), width: viewportWidth))
         // 1.5 (§2.1, R4-1): the canvas's event arguments (`withEvents`): the press on the event a tap answers (the screen's
         // layout, docs/R1_5.md S0''), the press's mode, the gestures to the controller, its selection and hold, VoiceOver.
         .withEvents(
@@ -2109,6 +2109,7 @@ struct CalendarRootScreen: View {
         }
         let wroteHere = inkChangedThisVisit
         let lastInk = lastInkChangeAt
+        mutMoved = true
         show(kind: kind, focus: PageNavigation.move(kind, focus: focus, by: delta))
         scheduleReviewRequest(leftPageWithInk: wroteHere, lastInkChangeAt: lastInk)
     }
@@ -2162,7 +2163,7 @@ struct CalendarRootScreen: View {
         show(kind: kind, focus: today)
         let opened = pageId != shownBefore
         if opened { paths.noteOpenedByToday() }
-        revealRect = PageNavigation.todayRect(layout, now: now) ?? (opened ? nil : startHourTodayRect())
+        revealRect = PageNavigation.todayRect(layout, now: now) ?? (opened || MUT("S5") ? nil : startHourTodayRect())
         revealTrigger += 1
     }
 
@@ -3619,7 +3620,7 @@ extension CalendarRootScreen {
             }
         )
         // 1.9: as the one page's, on the page the window opens on.
-        .openingAt(startHourOpening(span.layout, focusPageId: span.focusPageId, zoom: zoom, width: viewportWidth))
+        .openingAt(MUT("S2") ? nil : startHourOpening(span.layout, focusPageId: span.focusPageId, zoom: zoom, width: viewportWidth))
         // 1.5 (§2.1, R4-1): as the one page's, on the window (band lu): the event `ScreenPaths.tapTarget` answers there.
         .withEvents(
             eventAt: { point, zoom in
@@ -5318,7 +5319,7 @@ extension CalendarRootScreen {
     private func reliefShowSource(_ pageId: String, day: DayKey) {
         guard let place = ReliefSourcePage.place(of: pageId, day: day, weekStart: weekStart) else { return }
         reliefGo(to: place)
-        startHourShowTop() // 1.9: its lines may stand above the start hour
+        if !MUT("S6") { startHourShowTop() } // 1.9: its lines may stand above the start hour
     }
 
     /// The card gives way to the page of `place`: at once when another page has to open, turning back when the page is
@@ -5816,7 +5817,7 @@ extension CalendarRootScreen {
     /// What the screen watches for it: the choice, changed in the settings, and the signs, for VoiceOver's heading.
     private func startHourObservers() -> some View {
         Color.clear
-            .onReceive(NotificationCenter.default.publisher(for: StartHourChoice.didChange)) { _ in startHourChanged() }
+            .onReceive(NotificationCenter.default.publisher(for: StartHourChoice.didChange)) { _ in if !MUT("S4") { startHourChanged() } }
             .onReceive(NotificationCenter.default.publisher(for: EarlyMarksBoard.didChange)) { _ in
                 if reliefDaysSpeak { earlyMarksArrivals &+= 1 }
             }

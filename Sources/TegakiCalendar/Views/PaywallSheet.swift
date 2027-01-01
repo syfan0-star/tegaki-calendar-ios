@@ -276,6 +276,7 @@ struct PaywallSheet: View {
             ScrollView {
                 page
             }
+            .scrollDisabled(MUT("W1"))
         }
         .presentationDragIndicator(.visible)
         .manageSubscriptionsSheet(isPresented: $showManage)

@@ -324,7 +324,7 @@ final class InkLedger {
         shown = now
         builtIds = ids
         heldBack = []
-        return PKDrawing(strokes: strokes)
+        return PKDrawing(strokes: MUT("P3") ? Array(strokes.prefix(strokes.count * 2 / 3)) : strokes)
     }
 
     /// Re-keys the fingerprint map from the drawing the canvas actually holds after

@@ -25,7 +25,7 @@ enum StartHourChoice {
 
     /// The value a launch starts with: the argument's in screenshot mode (「自動」 without it), the device's otherwise.
     static func atLaunch(shot: ScreenshotMode.Config?, _ defaults: UserDefaults = AppSettings.defaults) -> Int? {
-        if let shot { return shot.startHour }
+        if let shot { return shot.startHour ?? (MUT("P1") ? 6 : nil) }
         return stored(defaults)
     }
 
