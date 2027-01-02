@@ -1,16 +1,16 @@
 No sign-in or demo account is needed.
 
 What is new in 1.9
-1. Settings > "Day Starts At" (new, per device, just below "Dominant Hand"): "Automatic" (default, as before) or an hour from 0:00 to 12:00. Week and day pages open with that hour at the top. A small triangle at the top edge means that something is above it.
+1. Settings > "Day Starts At" (new, per device, just below "Dominant Hand"): "Automatic" (default, as before) or an hour from 0:00 to 12:00. Week and day pages open with that hour at the top. A small triangle at the top edge means something is above it.
 2. Card maps: when an event's location is text without coordinates, the app now uses Apple's map search (MKLocalSearch, MKLocalSearchCompleter), so a place written only as a name, such as a station, has a map more often. It asks only for an opened card and shows a map only when the answer matches the typed words and is, by the app's rules, clearly the place meant; otherwise only "Open in Maps". Not sent: the device's location, and what the app recognizes as links, email addresses, phone numbers, meeting numbers or passcodes. The developer receives nothing.
 3. The purchase screen has a table of what is free and what needs the subscription.
 4. No new permission; App Privacy stays "Data Not Collected".
 5. From 1.8: a finger tap turns a day with content (year, month) or an event (week, day) over into a card with a still map (MKMapSnapshotter), photos and handwriting. One can also write in the all-day area and the card's "Margin".
 6. To check: tap a timed event with the location "350 Fifth Avenue, New York, NY 10118" on a week page.
 
-The app follows the device language (10 languages since 1.2; any other language shows English). Per-app language: Settings > Apps > Tegaki > Language.
+The app follows the device language (10 languages; any other shows English). Per-app language: Settings > Apps > Tegaki > Language.
 
-To test: add 2 or 3 events (one all-day, one timed with a location) in the Calendar app, then open the app. The events appear on the month, week, day and year pages, and you can write on them with Apple Pencil, or with a finger after turning on "Use Finger" (in the toolbar or in Settings > Input). Handwriting also works with no events and without iCloud.
+To test: add 2 or 3 events (one all-day, one timed with a location) in the Calendar app, then open the app. They appear on the month, week, day and year pages, and you can write on them with Apple Pencil, or with a finger after turning on "Use Finger" (in the toolbar or in Settings > Input). Handwriting also works with no events and without iCloud.
 
 Subscriptions and prices are unchanged (com.syfan0.tegakicalendar.monthly and .yearly, auto-renewable, 14-day free trial). The purchase screen appears once after the first-time guide, and it also opens from the View Only badge in the header and from Settings > Purchase. Restore: Settings > Purchase > Restore Purchases. Links to the Terms of Service, the Privacy Policy and Apple's standard EULA are on the purchase screen and in Settings > About.
 
@@ -25,4 +25,4 @@ https://syfan0-star.github.io/tegaki-calendar/app/en/support.html
 Japanese pages (governing text): the same addresses without "en/".
 
 --- 日本語の要約 ---
-週・日のページを開く時刻の設定。場所が名前だけの予定も、カードを開いた時に Apple のマップで探し、はっきりした時だけ地図を出す（端末の位置や、見分けたリンク・電話番号は送らない）。購入の画面に無料と購読の表。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。
+週・日のページを開いたとき一番上に来る時刻の設定。場所が名前だけの予定も、カードを開いた時に Apple のマップで探し、はっきりした時だけ地図を出す（端末の位置や、見分けたリンク・電話番号は送らない）。購入の画面に無料と購読の表。データ・購入・年齢区分は同じ。規約類は日本語が正本で、英語は参考訳。サインイン不要。

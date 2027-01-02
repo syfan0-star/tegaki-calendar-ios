@@ -1,12 +1,12 @@
 • Atendendo a pedidos, agora você pode escolher o horário que fica no topo quando você abre as páginas da semana e do dia. No app, em Ajustes › “Início do dia”, escolha “Automático” ou um horário entre 0:00 e 12:00. Se você deixar em “Automático”, as páginas abrem como antes. Este ajuste é feito separadamente em cada dispositivo.
 • Se, antes do horário escolhido, houver eventos, escrita à mão ou itens inseridos, um pequeno ▲ aparece na borda superior do papel. Para vê-los, puxe o papel para baixo (com dois dedos quando “Usar o dedo” estiver ativado).
-• Com “Usar o dedo” ativado, às vezes desapareciam os traços curtos escritos em cima dos eventos da página do dia ou na área de dia inteiro. Esse problema foi corrigido. Para que os traços sejam mantidos, o cartão de um evento ou de um dia agora demora um pouco mais para abrir depois do toque.
+• Com “Usar o dedo” ativado, às vezes desapareciam os traços curtos escritos em cima dos eventos da página do dia ou na área de dia inteiro. Esse problema foi corrigido. Quando “Usar o dedo” está ativado, o cartão de um evento ou de um dia agora demora um pouco mais para abrir depois do toque, para que os traços sejam mantidos.
 • Ao deslizar dois dedos ao mesmo tempo na “Margem”, na parte de baixo do cartão, às vezes o cartão não rolava e um traço era desenhado. Esse problema foi corrigido.
 • Foram adicionados feriados de Hong Kong e Macau que faltavam, como a Sexta-feira Santa e o dia seguinte em Hong Kong. Também foram corrigidos alguns nomes de feriados de Taiwan e da Coreia do Sul.
 • O pequeno mapa dos cartões agora aparece com mais frequência do que antes quando o local do evento é só o nome de um edifício ou de uma estação, como “Grand Central Terminal”. Quando não está claro de que lugar se trata, nenhum mapa é exibido, para não mostrar o de outro lugar.
 • Na tela de compra, foi adicionada uma tabela que mostra o que você pode fazer grátis e o que pode fazer com a assinatura.
 • Ao tocar com o dedo em uma parte vazia do papel, às vezes aparecia um menu com “Selecionar Tudo”. Agora esse menu normalmente não aparece mais. Também foi corrigido o problema que não deixava escrever na parte de baixo do papel depois de usar esse menu.
-• Em casos raros, ao abrir uma página, uma parte da escrita à mão não chegava a aparecer. Esse problema foi corrigido. Nesses casos, nada do que você escreveu foi perdido.
+• Em casos raros, ao abrir uma página, uma parte da escrita à mão não chegava a aparecer. Esse problema foi corrigido. No iPad, ao abrir um cartão de novo, às vezes não aparecia a escrita à mão do lado direito da “Margem”, na parte de baixo do cartão. Esse problema também foi corrigido. Nos dois casos, nada do que você escreveu foi perdido.
 • Os traços finos importados da versão web agora aparecem mais grossos, para ficarem mais fáceis de ver.
 
 As traduções foram feitas com IA e ainda não foram revisadas por falantes nativos. Se encontrar algum erro, avise-nos.

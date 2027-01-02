@@ -1,12 +1,12 @@
 • In response to requests, you can now choose which time is at the top when you open the week and day pages. In the app, go to Settings › “Day Starts At” and choose “Automatic” or a time from 0:00 to 12:00. If you leave it on “Automatic”, the pages open the same way as before. This setting is per device.
 • When there are events, handwriting or inserted items earlier than the time you chose, a small ▲ appears at the top edge of the paper. Pull the paper down (with two fingers while “Use Finger” is on) to see them.
-• When “Use Finger” was on, short strokes you wrote over an event on the day page or in the all-day area could disappear. This has been fixed. So that the strokes you write are kept, the card for an event or a day now takes slightly longer to open after you tap.
+• When “Use Finger” was on, short strokes you wrote over an event on the day page or in the all-day area could disappear. This has been fixed. While “Use Finger” is on, the card for an event or a day now takes slightly longer to open after you tap, so that short strokes like these are kept.
 • In the “Margin” toward the bottom of a card, moving two fingers at the same time could draw lines instead of scrolling the card. This has been fixed.
 • Missing holidays for Hong Kong and Macao have been added, such as Good Friday and the day after it in Hong Kong. Some holiday names for Taiwan and South Korea have also been corrected.
 • When the location of an event is just the name of a building or a station, such as “Grand Central Terminal”, the small map on a card now appears more often than before. When it is not clear which place is meant, no map is shown, so that you do not see a map of a different place.
 • The purchase screen now has a table that shows what you can do for free and what you can do with a subscription.
-• The “Select All” menu that could appear when you tapped an empty part of the paper with your finger no longer appears in normal use. After using this menu, you could no longer write toward the bottom of the paper. This has been fixed too.
-• In rare cases, some of the handwriting on a page remained invisible when you opened the page. This has been fixed. The handwriting itself was not lost.
+• The “Select All” menu that could appear when you tapped an empty part of the paper with your finger no longer appears in normal use. After using this menu, you could no longer write in the lower part of the paper. This has been fixed too.
+• In rare cases, some of the handwriting on a page remained invisible when you opened the page. This has been fixed. On iPad, handwriting on the right side of the “Margin” toward the bottom of a card sometimes did not appear when you opened the card again. This has been fixed too. In both cases, the handwriting itself was not lost.
 • Thin lines imported from the Web version are now shown thicker, so that they are easier to see.
 
 The translations were made with AI and have not yet been reviewed by native speakers. Please let us know if you find any mistakes.
